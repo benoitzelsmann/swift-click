@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swift Click — Utilisez votre Zwift Click avec MyWhoosh sur Windows (gratuit)</title>
+<meta name="description" content="Swift Click est une application Windows gratuite pour utiliser une Zwift Click V2 (droite) ou Click V1 avec MyWhoosh : changements de vitesse virtuels, direction, choix aux intersections, intensité ERG, commandes multimédia, raccourcis clavier et routines en un appui. Sans compte ni abonnement.">
+<link rel="canonical" href="https://benoitzelsmann.github.io/swift-click/fr/">
+<link rel="alternate" hreflang="en" href="https://benoitzelsmann.github.io/swift-click/">
+<link rel="alternate" hreflang="fr" href="https://benoitzelsmann.github.io/swift-click/fr/">
+<link rel="alternate" hreflang="x-default" href="https://benoitzelsmann.github.io/swift-click/">
+<meta name="google-site-verification" content="0iAB3sMhUX_ZPPivFHxk-Fyz12uVrb-d21KKqjJ2uBg">
+<meta name="msvalidate.01" content="01E8C645C51907858967F6520EFC6310">
+<link rel="icon" href="../images/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/icon-128.png">
+<meta name="theme-color" content="#111214">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Swift Click — la Zwift Click pour MyWhoosh sur Windows">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:description" content="Application Windows gratuite : changez de vitesse, dirigez-vous, choisissez vos intersections, réglez l’intensité ERG et pilotez votre musique depuis une Zwift Click V2 ou V1 en roulant sur MyWhoosh.">
+<meta property="og:url" content="https://benoitzelsmann.github.io/swift-click/fr/">
+<meta property="og:image" content="https://benoitzelsmann.github.io/swift-click/images/og.png">
+<meta property="og:image:width" content="1640">
+<meta property="og:image:height" content="856">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Swift Click",
+  "applicationCategory": "SportsApplication",
+  "operatingSystem": "Windows 10 22H2, Windows 11 (x64)",
+  "description": "Application Windows gratuite qui relie une manette Zwift Click V2 (droite) ou Click V1 à MyWhoosh pour les changements de vitesse virtuels, la direction, les intersections, l’intensité ERG, les commandes multimédia, les raccourcis clavier et les routines.",
+  "inLanguage": "fr",
+  "url": "https://benoitzelsmann.github.io/swift-click/fr/",
+  "downloadUrl": "https://github.com/benoitzelsmann/swift-click/releases/latest",
+  "softwareVersion": "3.5.0",
+  "image": "https://benoitzelsmann.github.io/swift-click/images/og.png",
+  "author": {"@type": "Person", "name": "Benoît Zelsmann", "url": "https://github.com/benoitzelsmann"},
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "fr",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "Swift Click est-il vraiment gratuit ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Oui. Sans compte, sans abonnement, sans limite d’actions par jour et sans télémétrie. Les réglages, positions et journaux restent sur votre PC. S’il rend vos sorties plus agréables, vous pouvez m’offrir un café sur Ko-fi."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Quelles manettes sont prises en charge ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "La Zwift Click V2 droite (boutons Y, A, B, Z et +) et la Zwift Click V1 (+ et −). Les Zwift Play et Zwift Ride ne sont pas prises en charge."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Pourquoi la Click V2 gauche n’est-elle pas prise en charge ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "La Click V2 gauche reste verrouillée tant que l’application Zwift ne l’a pas fait déverrouiller par les serveurs de Zwift avec votre compte, environ une fois par jour. Ce déverrouillage est signé par Zwift et ne peut pas être reproduit hors ligne : Swift Click utilise donc le côté droit, qui n’est jamais verrouillé."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Est-ce que ça marche sur Mac, iPad, Android ou Apple TV ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Swift Click fonctionne sous Windows. La bêta Swift Click 4.0 fonctionne aussi sur les Mac Apple Silicon (M1 ou plus récent, macOS 13 ou plus récent) ; elle n’a pas encore été confirmée sur un vrai Mac. MyWhoosh peut tourner sur le même PC ou sur un autre appareil du même réseau."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Est-ce que ça marche avec Zwift, Rouvy ou d’autres applications ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Swift Click est conçu pour MyWhoosh. Si vous aimeriez une autre application, proposez-la dans la communauté."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "MyWhoosh ne se connecte pas.",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Vérifiez que les deux sont sur le même réseau. Dans Swift Click, choisissez Connecter pour MyWhoosh, puis cliquez sur l’icône OpenBikeControl dans MyWhoosh et acceptez avec YES. Si Windows le demande, autorisez Swift Click sur les réseaux privés. Toujours rien ? Redémarrez MyWhoosh et reconnectez-vous."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Je ne peux mettre qu’une action par bouton.",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Seul Simple est actif par défaut. Allez dans Paramètres → Boutons → Gérer les appuis, cochez Double, Long ou Maintien, choisissez Terminer, puis attribuez des actions aux nouveaux emplacements."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Les boutons d’intersection ne font rien.",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "MyWhoosh doit être visible à l’écran quand les vignettes de direction apparaissent. Si la direction demandée n’est pas proposée, rien n’est cliqué, volontairement."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Windows signale un éditeur inconnu.",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "L’installateur n’est pas encore signé. Choisissez Informations complémentaires, puis Exécuter quand même. Ne le téléchargez que depuis la page officielle des versions sur GitHub ; la somme de contrôle SHA-256 figure dans les notes de version."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Est-ce open source ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Les sources de l’interface sont publiques sur GitHub. Le moteur Bluetooth reste privé pour l’instant."
+   }
+  }
+ ]
+}
+</script>
+<style>
+/* VOICE occasion, product landing page for riders: calm, technical, sporty
+   IDEA the button map printed in a bike component manual: the controller with leader lines to what each press does
+   PICTURE the Zwift Click V2 photo with drawn leader lines to five callouts (example layout from the app)
+   COLOUR white ground, near-black ink like the controller, the four button colours only where they mean a button, orange Z as the one accent
+   TYPE Barlow Condensed 700 display (road-sign, bike-computer lettering) + Barlow text
+   LAYOUT laptop: title and actions across the top, button map full width beneath; phone: title, controller, callouts in two columns */
+@font-face{font-family:'Barlow';font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/barlow-400.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/barlow-500.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/barlow-600.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/barlow-condensed-600.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(../fonts/barlow-condensed-700.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+:root{--bg:#ffffff;--ink:#111214;--muted:#555b65;--rule:#e3e5e9;--panel:#f4f5f7;--accent:#e4572e;--y:#1aa7dc;--z:#e4572e;--a:#5bb543;--b:#cf3a9b;--plus:#111214;--btn:#111214;--on-btn:#ffffff;--plate:transparent}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1012;--ink:#eef0f3;--muted:#a2a8b3;--rule:#262930;--panel:#17191d;--btn:#eef0f3;--on-btn:#0f1012;--plus:#eef0f3;--plate:#24272d}}
+:root[data-theme=dark]{--bg:#0f1012;--ink:#eef0f3;--muted:#a2a8b3;--rule:#262930;--panel:#17191d;--btn:#eef0f3;--on-btn:#0f1012;--plus:#eef0f3;--plate:#24272d}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Barlow,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+img{max-width:100%;height:auto;display:block}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{color:var(--accent)}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",Barlow,sans-serif;font-weight:700;line-height:1.05;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(40px,5.2vw,70px)}
+h2{font-size:clamp(32px,4vw,48px);margin-bottom:16px}
+h3{font-size:24px;font-weight:600;margin-bottom:6px}
+p{margin:0 0 14px}
+.in{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.band{padding-block:clamp(56px,7vw,104px)}
+.band+.band{border-top:1px solid var(--rule)}
+.muted{color:var(--muted)}
+.lead{font-size:19px;color:var(--muted);max-width:620px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:10px 20px;border-radius:8px;font-weight:600;font-size:16px;text-decoration:none;border:1.5px solid var(--btn);white-space:nowrap}
+.btn svg{width:18px;height:18px;flex:none}
+.btn-solid{background:var(--btn);color:var(--on-btn)}
+.btn-solid:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-line{color:var(--ink)}
+.btn-line:hover{border-color:var(--accent);color:var(--accent)}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.btn:focus-visible,.menu-btn:focus-visible,summary:focus-visible,.nav a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+
+/* strip + header */
+.strip{background:#111214;color:#fff;font-size:15px}
+.strip .in{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:center;min-height:40px;padding-block:6px}
+.strip a{color:#fff;font-weight:600}
+.strip a:hover{color:#ffb39c}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
+header .in{display:flex;align-items:center;gap:24px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:24px;text-decoration:none;color:var(--ink)}
+.brand img{width:30px;height:30px}
+.brand:hover{color:var(--ink)}
+.nav{display:flex;gap:4px;margin-left:auto}
+.nav a{padding:8px 12px;border-radius:6px;text-decoration:none;font-weight:500;font-size:16px;color:var(--muted)}
+.nav a:hover,.nav a.on{color:var(--ink);background:var(--panel)}
+.head-cta{min-height:40px;padding:6px 16px}
+.lang{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border:1px solid var(--rule);border-radius:6px;font-weight:600;font-size:15px;text-decoration:none;color:var(--muted)}
+.lang:hover{color:var(--ink);border-color:var(--ink)}
+.menu-btn{display:none;margin-left:auto;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1.5px solid var(--rule);border-radius:8px;background:none;color:var(--ink);font:600 16px Barlow,sans-serif;cursor:pointer}
+.menu-btn svg{width:18px;height:18px}
+.drawer{border-top:1px solid var(--rule);background:var(--bg)}
+.drawer a{display:block;padding:14px 0;border-bottom:1px solid var(--rule);text-decoration:none;font-weight:600;font-size:18px}
+.drawer .btn{margin:16px 0 20px;width:100%;justify-content:center}
+
+/* hero */
+.hero{padding-top:clamp(40px,6vw,80px);padding-bottom:clamp(40px,5vw,72px)}
+.hero-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 56px;align-items:start}
+.hero-top .lead{margin:0}
+.req{font-size:15px;color:var(--muted);margin:14px 0 0}
+.map{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,340px) minmax(0,1fr);gap:0 48px;align-items:center;margin-top:24px}
+.map svg.lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
+.map .pod{position:relative;border-radius:50%;background:var(--plate);padding:6%}
+.col{display:flex;flex-direction:column;gap:28px}
+.col.l{align-items:flex-end;text-align:right}
+.call{width:100%;max-width:300px;position:relative;z-index:1;background:var(--bg)}
+.call h3{display:flex;align-items:center;gap:10px;font-size:22px;margin-bottom:6px}
+.col.l .call h3{justify-content:flex-end}
+.key{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#fff;font:700 15px Barlow,sans-serif;flex:none}
+.call dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 12px;font-size:15px}
+.col.l .call dl{grid-template-columns:minmax(0,1fr) max-content;grid-auto-flow:dense}
+.col.l .call dt{grid-column:2}
+.col.l .call dd{grid-column:1}
+.call dt{color:var(--muted)}
+.call dd{margin:0;font-weight:500}
+.map-note{text-align:center;font-size:14px;color:var(--muted);margin:24px 0 0}
+
+
+/* features */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:40px 64px;align-items:start}
+.feat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}
+.feat div{border-top:1px solid var(--rule);padding:20px 0 22px}
+.feat p{margin:0;color:var(--muted)}
+
+/* gestures timeline */
+.timing{margin-top:8px}
+.trow{display:grid;grid-template-columns:84px minmax(0,1fr);gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--rule)}
+.trow>b{font:600 20px "Barlow Condensed",sans-serif}
+.track{position:relative;height:30px;background:repeating-linear-gradient(90deg,var(--rule) 0 1px,transparent 1px 10%)}
+.seg{position:absolute;top:5px;height:20px;border-radius:4px;background:var(--ink)}
+.tick{position:absolute;top:0;bottom:0;width:2px;background:var(--accent)}
+.tlabel{grid-column:2;font-size:14px;color:var(--muted);margin-top:-4px}
+.axis{display:grid;grid-template-columns:84px minmax(0,1fr);gap:16px;font-size:13px;color:var(--muted)}
+.axis div{position:relative;height:22px}
+.axis div span{position:absolute;top:4px;transform:translateX(-50%);white-space:nowrap}
+.axis div span:first-child{transform:none}
+.axis div span:last-child{transform:translateX(-100%)}
+
+/* product rows */
+.row{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px 64px;align-items:center}
+.row+.row{margin-top:clamp(56px,7vw,96px)}
+.row.flip>:first-child{order:2}
+.row ul{margin:0;padding:0;list-style:none}
+.row li{padding:10px 0;border-top:1px solid var(--rule)}
+.row li:last-child{border-bottom:1px solid var(--rule)}
+.row p{color:var(--muted)}
+.shot{border-radius:10px;border:1px solid var(--rule);background:var(--panel)}
+.ctrl-list li{display:flex;gap:12px;align-items:baseline}
+.ctrl-list .key{width:auto;min-width:28px;padding:0 9px;border-radius:14px;height:26px;font-size:13px;background:var(--ink);color:var(--bg)}
+.ctrl-list .no{background:transparent;color:var(--muted);border:1.5px solid var(--rule)}
+
+/* install */
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;padding:16px 0;border-top:1px solid var(--rule)}
+.steps li::before{content:counter(s);font:700 40px/1 "Barlow Condensed",sans-serif;color:var(--accent)}
+.dl{border:1.5px solid var(--ink);border-radius:10px;overflow:hidden}
+.dl>div{padding:20px 22px}
+.dl>div+div{border-top:1px solid var(--rule)}
+.dl h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.tag{font:600 13px Barlow,sans-serif;padding:2px 8px;border-radius:4px;background:var(--panel);color:var(--ink)}
+.tag.beta{background:var(--accent);color:#fff}
+.dl p{font-size:15px;color:var(--muted);margin:4px 0 14px}
+.dl .btn{min-height:44px}
+.dl .actions{margin-top:0;gap:10px}
+.fine{font-size:15px;color:var(--muted);margin-top:18px}
+
+/* faq */
+details{border-top:1px solid var(--rule)}
+details:last-child{border-bottom:1px solid var(--rule)}
+summary{cursor:pointer;list-style:none;padding:18px 40px 18px 0;font-weight:600;font-size:18px;position:relative}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";position:absolute;right:6px;top:26px;width:10px;height:10px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg);transition:transform .15s}
+details[open] summary::after{transform:rotate(-135deg);top:30px}
+details p{color:var(--muted);margin:0 0 20px;max-width:680px}
+.sticky{position:sticky;top:96px}
+
+/* community + footer */
+.dark{background:#111214;color:#f3f4f6}
+.dark .muted{color:#b0b6c0}
+.dark .btn{border-color:#f3f4f6}
+.dark .btn-solid{background:#f3f4f6;color:#111214}
+.dark .btn-solid:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.dark .btn-line{color:#f3f4f6}
+.dark .btn-line:hover{border-color:#ffb39c;color:#ffb39c}
+.dark a:hover{color:#ffb39c}
+.kofi{display:grid;grid-template-columns:56px minmax(0,1fr);gap:18px;margin-top:36px;padding:24px;border:1px solid #2e3239;border-radius:12px;background:#191b1f}
+.kofi h3{color:#fff;margin-bottom:6px}
+.kofi p{color:#b0b6c0;margin:0 0 16px}
+.kofi .btn img{width:22px;height:22px}
+footer{padding-block:40px 56px;font-size:15px;color:var(--muted)}
+footer .in{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));gap:32px}
+footer h3{font-size:18px;color:var(--ink);margin-bottom:10px}
+footer ul{list-style:none;margin:0;padding:0}
+footer li{margin-bottom:6px}
+footer a{text-decoration:none}
+
+@media (max-width:1040px){
+  .nav,.head-cta{display:none}
+  .menu-btn{display:inline-flex;margin-left:8px}
+  .lang{margin-left:auto}
+  .map{gap:0 28px}
+}
+@media (max-width:860px){
+  .hero-top,.two,.row{grid-template-columns:minmax(0,1fr)}
+  .row.flip>:first-child{order:0}
+  .sticky{position:static}
+  footer .in{grid-template-columns:repeat(2,minmax(0,1fr))}
+  footer .in>:first-child{grid-column:1/-1}
+}
+@media (max-width:960px){
+  .map{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 20px}
+  .map .pod{grid-column:1/-1;grid-row:1;width:min(300px,78%);justify-self:center}
+  .map svg.lines{display:none}
+  .col{display:contents}
+  .col.l{text-align:left}
+  .col.l .call h3{justify-content:flex-start}
+  .col.l .call dl{grid-template-columns:max-content minmax(0,1fr)}
+  .col.l .call dt{grid-column:1}
+  .col.l .call dd{grid-column:2}
+  .call{max-width:none}
+}
+@media (max-width:600px){
+  body{font-size:16px}
+  .feat{grid-template-columns:minmax(0,1fr)}
+  .actions .btn{flex:1 1 100%;justify-content:center}
+  .trow,.axis{grid-template-columns:64px minmax(0,1fr)}
+}
+@media (max-width:420px){
+  .map{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="strip"><div class="in"><span>Swift Click 4.0 bêta est disponible pour Windows et Mac.</span><a href="https://github.com/benoitzelsmann/swift-click/releases/tag/v4.0.0">Lire les notes de version</a></div></div>
+<header>
+  <div class="in">
+    <a class="brand" href="#top"><img src="../images/icon.svg" alt="" width="30" height="30">Swift Click</a>
+    <nav class="nav" aria-label="Principal">
+      <a href="#features">Fonctions</a>
+      <a href="#presses">Appuis</a>
+      <a href="#mywhoosh">MyWhoosh</a>
+      <a href="#routines">Routines</a>
+      <a href="#install">Installer</a>
+      <a href="#faq">FAQ</a>
+      <a href="#community">Communauté</a>
+    </nav>
+    <a class="lang" href="../" hreflang="en" lang="en" title="English version">EN</a>
+    <a class="btn btn-solid head-cta" href="#install">Télécharger</a>
+    <button class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
+  </div>
+  <div class="drawer" id="drawer" hidden>
+    <div class="in">
+      <a href="#features">Fonctions</a>
+      <a href="#presses">Appuis</a>
+      <a href="#mywhoosh">MyWhoosh</a>
+      <a href="#routines">Routines</a>
+      <a href="#install">Installer</a>
+      <a href="#faq">FAQ</a>
+      <a href="#community">Communauté</a>
+      <a class="btn btn-solid" href="#install">Télécharger</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div class="in">
+    <div class="hero-top">
+      <h1>Roulez sur MyWhoosh avec votre Zwift Click.</h1>
+      <div>
+        <p class="lead">Swift Click est une application gratuite qui transforme les boutons d’une Zwift Click V2 ou Click V1 en changements de vitesse, direction, choix aux intersections, intensité ERG, commandes de musique et routines en un appui.</p>
+        <div class="actions">
+          <a class="btn btn-solid" href="https://github.com/benoitzelsmann/swift-click/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>Télécharger pour Windows</a>
+          <a class="btn btn-line" href="https://github.com/benoitzelsmann/swift-click/releases/tag/v4.0.0">4.0 bêta pour Windows et Mac</a>
+        </div>
+        <p class="req"><strong>Entièrement gratuit, sans compte.</strong> Sans abonnement ni télémétrie. Windows 10 22H2 ou 11 (64 bits) avec Bluetooth.</p>
+      </div>
+    </div>
+    <div class="map" id="map">
+      <svg class="lines" id="lines" aria-hidden="true"></svg>
+      <div class="col l"><div class="call" data-k="Y"><h3><span class="key" style="background:var(--y)">Y</span>Bouton Y</h3><dl><dt>Simple</dt><dd>Vitesse +</dd><dt>Double</dt><dd>Intersection · tout droit</dd><dt>Long</dt><dd>Avancer la vidéo</dd></dl></div><div class="call" data-k="Z"><h3><span class="key" style="background:var(--z)">Z</span>Bouton Z</h3><dl><dt>Simple</dt><dd>Volume −</dd><dt>Double</dt><dd>Intersection · gauche</dd><dt>Long</dt><dd>Piste précédente</dd></dl></div><div class="call" data-k="B"><h3><span class="key" style="background:var(--b)">B</span>Bouton B</h3><dl><dt>Simple</dt><dd>Vitesse −</dd><dt>Double</dt><dd>Intensité ERG +</dd><dt>Long</dt><dd>Reculer la vidéo</dd></dl></div></div>
+      <div class="pod"><img id="pod" src="../images/controller.png" alt="Manette Zwift Click V2 droite avec les boutons Y, Z, A, B et +" width="640" height="640"></div>
+      <div class="col r"><div class="call" data-k="A"><h3><span class="key" style="background:var(--a)">A</span>Bouton A</h3><dl><dt>Simple</dt><dd>Volume +</dd><dt>Double</dt><dd>Intersection · droite</dd><dt>Long</dt><dd>Piste suivante</dd></dl></div><div class="call" data-k="+"><h3><span class="key" style="background:var(--plus);color:var(--bg)">+</span>Bouton +</h3><dl><dt>Simple</dt><dd>Lecture / pause</dd><dt>Double</dt><dd>Muet / réactiver le son</dd><dt>Long</dt><dd>Passer la pub et revenir</dd></dl></div></div>
+    </div>
+    <p class="map-note">Exemple de configuration. Chaque appui se règle dans Paramètres → Boutons.</p>
+  </div>
+</section>
+
+<section class="band" id="features">
+  <div class="in two">
+    <div>
+      <h2>Tout depuis le guidon</h2>
+      <p class="muted">MyWhoosh est gratuit, mais la Click ne s’y associe pas pour changer de vitesse. Swift Click lit la manette en Bluetooth et dialogue avec MyWhoosh sur votre réseau local grâce au protocole OpenBikeControl.</p>
+    </div>
+    <div class="feat">
+      <div><h3>Vitesses virtuelles</h3><p>Montez et descendez les vitesses dans MyWhoosh par le réseau, même quand MyWhoosh n’est pas au premier plan.</p></div>
+      <div><h3>Direction et intersections</h3><p>Décalez-vous sur la route tant que vous maintenez, et choisissez gauche, tout droit ou droite aux intersections : Swift Click lit les vignettes de direction et clique sur la bonne.</p></div>
+      <div><h3>Intensité ERG</h3><p>Augmentez ou baissez l’intensité d’une séance ERG sans lâcher le guidon, de 1 % à 10 % par appui.</p></div>
+      <div><h3>Musique et vidéo</h3><p>Volume, muet, lecture / pause, piste précédente / suivante et déplacement dans la vidéo, avec Spotify, Deezer, YouTube, Netflix et d’autres.</p></div>
+      <div><h3>Souris et clavier</h3><p>Cliquez sur un endroit enregistré de l’écran, comme un bouton « Ignorer l’annonce », puis le pointeur revient à sa place. Ou rejouez n’importe quel raccourci clavier, comme Ctrl + Maj + S.</p></div>
+      <div><h3>Routines</h3><p>Enchaînez plusieurs étapes en un appui : afficher YouTube, passer la pub, revenir à MyWhoosh.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="presses">
+  <div class="in">
+    <div class="row">
+      <div>
+        <h2>Quatre appuis sur chaque bouton</h2>
+        <p>Seul <em>Simple</em> est actif par défaut, pour que chaque appui réagisse aussitôt. Choisissez <strong>Gérer les appuis</strong> pour activer Double, Long ou Maintien là où vous en avez besoin. Les délais se règlent dans Paramètres → Général.</p>
+      </div>
+      <div class="timing" role="img" aria-label="Délais des appuis : Simple se déclenche au relâchement d’un appui court, Double correspond à deux appuis en moins de 300 millisecondes, Long se déclenche après 650 millisecondes, Maintien commence après 1,5 seconde et se répète tant qu’on maintient">
+        <div class="trow"><b>Simple</b><div class="track"><span class="seg" style="left:0;width:12%"></span></div><span class="tlabel">Appui court, déclenché au relâchement</span></div>
+        <div class="trow"><b>Double</b><div class="track"><span class="seg" style="left:0;width:5%"></span><span class="seg" style="left:9%;width:5%"></span></div><span class="tlabel">Deux appuis en moins de 300 ms</span></div>
+        <div class="trow"><b>Long</b><div class="track"><span class="seg" style="left:0;width:40%"></span><span class="tick" style="left:32.5%"></span></div><span class="tlabel">Maintenu plus de 650 ms</span></div>
+        <div class="trow"><b>Maintien</b><div class="track"><span class="seg" style="left:0;width:100%;background:linear-gradient(90deg,var(--ink) 75%,var(--accent) 75%)"></span><span class="tick" style="left:75%"></span></div><span class="tlabel">Maintenu plus de 1,5 s, se répète tant qu’on maintient</span></div>
+        <div class="axis"><div></div><div><span style="left:0">0</span><span style="left:15%">300 ms</span><span style="left:32.5%">650 ms</span><span style="left:75%">1,5 s</span><span style="left:100%">2 s</span></div></div>
+      </div>
+    </div>
+    <div class="row flip" id="controllers">
+      <div>
+        <h2>Click V1 ou Click V2</h2>
+        <p>Sur la page <strong>Connexions</strong>, choisissez <em>Détection auto</em>, <em>Zwift Click V1</em> ou <em>Zwift Click V2 · côté droit</em>, puis connectez. <strong>Oublier cette manette</strong> permet d’en changer à tout moment, et chaque bouton garde ses actions.</p>
+        <ul class="ctrl-list">
+          <li><span class="key">V2 droite</span>Y, A, B, Z et +</li>
+          <li><span class="key">V1</span>+ et −</li>
+          <li><span class="key no">V2 gauche</span><span class="muted">Non prise en charge : elle exige un déverrouillage quotidien par les serveurs de Zwift</span></li>
+        </ul>
+      </div>
+      <img class="shot" src="../images/connections.png" alt="Page Connexions de Swift Click : choisir Détection auto, Zwift Click V1 ou Zwift Click V2 côté droit, puis connecter la manette et MyWhoosh" width="900" height="620" loading="lazy">
+    </div>
+    <div class="row">
+      <div>
+        <h2>Votre manette, votre configuration</h2>
+        <p>Cliquez sur un appui dans le schéma de votre manette et choisissez son action. Chaque bouton affiche ses appuis actifs côte à côte : toute la configuration tient sur un écran.</p>
+      </div>
+      <img class="shot" src="../images/controller-buttons.png" alt="Page Boutons de Swift Click : chaque appui de Y, A, B, Z et + attribué à des actions MyWhoosh, multimédia et de routine" width="1060" height="800" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section class="band" id="mywhoosh">
+  <div class="in">
+    <div class="row flip">
+      <div>
+        <h2>Tout MyWhoosh sur votre manette</h2>
+        <p>Toutes les actions MyWhoosh tiennent sur un écran. Un badge coloré indique quel bouton et quel appui l’utilisent déjà, par exemple <em>Y ×2</em>.</p>
+        <ul>
+          <li><strong>Vitesse + / −</strong>, envoyée par le réseau</li>
+          <li><strong>Décaler à gauche / à droite</strong> sur la route tant que vous maintenez</li>
+          <li><strong>Intersections</strong> : à gauche, tout droit, à droite</li>
+          <li><strong>Intensité ERG − / +</strong>, de 1 % à 10 % par appui</li>
+        </ul>
+      </div>
+      <img class="shot" src="../images/mywhoosh-actions.png" alt="Actions MyWhoosh dans Swift Click : vitesses, déplacements, intersections et intensité ERG, avec un badge pour les boutons qui les utilisent" width="900" height="640" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section class="band" id="routines">
+  <div class="in">
+    <div class="row">
+      <div>
+        <h2>Des routines en un appui</h2>
+        <p>Construisez une routine visuellement : glissez les étapes dans la séquence, choisissez leur cible, réordonnez-les, puis testez avant d’enregistrer.</p>
+        <ul>
+          <li><strong>Ouvrir</strong> ou <strong>afficher</strong> une application ou un onglet de site</li>
+          <li><strong>Basculer</strong> entre deux fenêtres à chaque appui</li>
+          <li><strong>Cliquer</strong> sur une position enregistrée, après avoir vérifié qu’elle est visible</li>
+          <li><strong>Avancer ou reculer</strong> dans une vidéo, <strong>attendre</strong>, <strong>réduire</strong> ou <strong>fermer</strong> une fenêtre</li>
+        </ul>
+        <p style="margin-top:16px">Si vous changez de fenêtre vous-même, la routine s’arrête au lieu de reprendre la main. MyWhoosh n’est jamais réduit ni déplacé.</p>
+      </div>
+      <img class="shot" src="../images/routine-editor.png" alt="Éditeur visuel de routine : afficher YouTube, cliquer sur Ignorer, revenir à MyWhoosh" width="900" height="640" loading="lazy">
+    </div>
+    <div class="row flip">
+      <div>
+        <h2>Applications et sites</h2>
+        <p>Enregistrez MyWhoosh, n’importe quelle application ou un onglet de navigateur comme YouTube, Netflix ou Deezer. Les onglets sont reconnus par leur adresse : un nouveau titre de vidéo ne les perd pas, et le bon onglet est sélectionné dans Edge ou Chrome.</p>
+      </div>
+      <img class="shot" src="../images/windows.png" alt="Page Applications et médias : MyWhoosh et un onglet YouTube dans Edge" width="900" height="640" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section class="band" id="install">
+  <div class="in two">
+    <div>
+      <h2>Installation en deux minutes</h2>
+      <p class="muted">Il vous faut une Zwift Click V2 droite ou une Zwift Click V1, le Bluetooth, et MyWhoosh sur le même PC ou le même réseau local.</p>
+      <ol class="steps">
+        <li><span>Téléchargez l’installateur ci-dessous et lancez-le. Python est inclus.</span></li>
+        <li><span>Dans <strong>Connexions</strong>, choisissez votre manette (ou laissez <em>Détection auto</em>), réveillez-la et choisissez <strong>Connecter</strong>.</span></li>
+        <li><span>Choisissez <strong>Connecter</strong> pour MyWhoosh, puis dans MyWhoosh cliquez sur l’icône de guidon <strong>OpenBikeControl</strong> et acceptez avec <strong>YES</strong>.</span></li>
+        <li><span>Attribuez vos boutons dans <strong>Paramètres → Boutons</strong>, et roulez.</span></li>
+      </ol>
+    </div>
+    <div>
+      <div class="dl">
+        <div>
+          <h3>Swift Click 3.5.0 <span class="tag">Stable</span></h3>
+          <p>Windows 10 22H2 ou Windows 11, 64 bits. La version proposée par <em>Rechercher une mise à jour</em>.</p>
+          <div class="actions"><a class="btn btn-solid" href="https://github.com/benoitzelsmann/swift-click/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>Télécharger pour Windows</a></div>
+        </div>
+        <div>
+          <h3>Swift Click 4.0.0 <span class="tag beta">Bêta</span></h3>
+          <p>Ajoute la prise en charge de la Click V1, les raccourcis clavier, un déplacement plus fluide dans les vidéos quand vous maintenez un bouton, une liaison MyWhoosh plus stable et une version pour les Mac Apple Silicon (M1 ou plus récent, macOS 13 ou plus récent). Pas encore testée pendant une sortie, et la version Mac n’a pas encore été confirmée sur un vrai Mac.</p>
+          <div class="actions"><a class="btn btn-line" href="https://github.com/benoitzelsmann/swift-click/releases/download/v4.0.0/SwiftClick-4.0.0-Setup.exe">Windows : SwiftClick-4.0.0-Setup.exe</a><a class="btn btn-line" href="https://github.com/benoitzelsmann/swift-click/releases/download/v4.0.0/SwiftClick-4.0.0-macOS-arm64.dmg">Mac : SwiftClick-4.0.0-macOS-arm64.dmg</a></div>
+        </div>
+      </div>
+      <p class="fine">L’installateur n’est pas encore signé : Windows peut afficher un avertissement, choisissez alors <strong>Informations complémentaires → Exécuter quand même</strong>. Sur Mac, le premier lancement passe par <strong>Réglages Système → Confidentialité et sécurité → Ouvrir quand même</strong>. Ne téléchargez Swift Click que depuis la page GitHub officielle ; la mise à jour conserve vos réglages.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="faq">
+  <div class="in two">
+    <div class="sticky">
+      <h2>Questions</h2>
+      <p class="muted">D’autres réponses et de l’aide en direct dans la <a href="https://www.facebook.com/groups/1113287361465366/">communauté</a>.</p>
+    </div>
+    <div>
+      <details><summary>Swift Click est-il vraiment gratuit ?</summary><p>Oui. Sans compte, sans abonnement, sans limite d’actions par jour et sans télémétrie. Les réglages, positions et journaux restent sur votre PC. S’il rend vos sorties plus agréables, vous pouvez <a href="https://ko-fi.com/E0R52AQP7G">m’offrir un café sur Ko-fi</a>.</p></details>
+      <details><summary>Quelles manettes sont prises en charge ?</summary><p>La Zwift Click V2 droite (boutons Y, A, B, Z et +) et la Zwift Click V1 (+ et −). Les Zwift Play et Zwift Ride ne sont pas prises en charge.</p></details>
+      <details><summary>Pourquoi la Click V2 gauche n’est-elle pas prise en charge ?</summary><p>La Click V2 gauche reste verrouillée tant que l’application Zwift ne l’a pas fait déverrouiller par les serveurs de Zwift avec votre compte, environ une fois par jour. Ce déverrouillage est signé par Zwift et ne peut pas être reproduit hors ligne : Swift Click utilise donc le côté droit, qui n’est jamais verrouillé.</p></details>
+      <details><summary>Est-ce que ça marche sur Mac, iPad, Android ou Apple TV ?</summary><p>Swift Click fonctionne sous Windows. La <a href="https://github.com/benoitzelsmann/swift-click/releases/tag/v4.0.0">bêta Swift Click 4.0</a> fonctionne aussi sur les Mac Apple Silicon (M1 ou plus récent, macOS 13 ou plus récent) ; elle n’a pas encore été confirmée sur un vrai Mac. MyWhoosh peut tourner sur le même PC ou sur un autre appareil du même réseau.</p></details>
+      <details><summary>Est-ce que ça marche avec Zwift, Rouvy ou d’autres applications ?</summary><p>Swift Click est conçu pour MyWhoosh. Si vous aimeriez une autre application, proposez-la dans la communauté.</p></details>
+      <details><summary>MyWhoosh ne se connecte pas.</summary><p>Vérifiez que les deux sont sur le même réseau. Dans Swift Click, choisissez Connecter pour MyWhoosh, puis cliquez sur l’icône OpenBikeControl dans MyWhoosh et acceptez avec YES. Si Windows le demande, autorisez Swift Click sur les réseaux privés. Toujours rien ? Redémarrez MyWhoosh et reconnectez-vous.</p></details>
+      <details><summary>Je ne peux mettre qu’une action par bouton.</summary><p>Seul Simple est actif par défaut. Allez dans Paramètres → Boutons → Gérer les appuis, cochez Double, Long ou Maintien, choisissez Terminer, puis attribuez des actions aux nouveaux emplacements.</p></details>
+      <details><summary>Les boutons d’intersection ne font rien.</summary><p>MyWhoosh doit être visible à l’écran quand les vignettes de direction apparaissent. Si la direction demandée n’est pas proposée, rien n’est cliqué, volontairement.</p></details>
+      <details><summary>Windows signale un éditeur inconnu.</summary><p>L’installateur n’est pas encore signé. Choisissez Informations complémentaires, puis Exécuter quand même. Ne le téléchargez que depuis la page officielle des versions sur GitHub ; la somme de contrôle SHA-256 figure dans les notes de version.</p></details>
+      <details><summary>Est-ce open source ?</summary><p>Les sources de l’interface sont publiques sur GitHub. Le moteur Bluetooth reste privé pour l’instant.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="band dark" id="community">
+  <div class="in two">
+    <h2>Rejoignez la communauté Swift Click</h2>
+    <div>
+      <p class="muted" style="font-size:19px">Obtenez de l’aide pour l’installation, partagez vos configurations et vos routines, proposez des idées et testez les nouvelles versions avant leur sortie.</p>
+      <div class="actions">
+        <a class="btn btn-solid" href="https://www.facebook.com/groups/1113287361465366/">Rejoindre sur Facebook</a>
+        <a class="btn btn-line" href="https://github.com/benoitzelsmann/swift-click/issues">Signaler un problème</a>
+      </div>
+      <div class="kofi">
+        <img src="../images/coffee.svg" alt="" width="56" height="56">
+        <div>
+          <h3>Soutenir Swift Click</h3>
+          <p>Swift Click est gratuit. S’il rend vos sorties plus agréables, vous pouvez m’offrir un café.</p>
+          <a class="btn btn-solid" href="https://ko-fi.com/E0R52AQP7G"><img src="../images/coffee.svg" alt="" width="22" height="22">Offrir un café</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="in">
+    <div>
+      <a class="brand" href="#top"><img src="../images/icon.svg" alt="" width="30" height="30">Swift Click</a>
+      <p style="margin-top:12px">© Benoît Zelsmann. Swift Click est un projet indépendant, sans lien avec Zwift ni MyWhoosh. Les noms de produits appartiennent à leurs propriétaires.</p>
+    </div>
+    <div>
+      <h3>Télécharger</h3>
+      <ul>
+        <li><a href="https://github.com/benoitzelsmann/swift-click/releases/latest">Télécharger la 3.5.0</a></li>
+        <li><a href="https://github.com/benoitzelsmann/swift-click/releases/tag/v4.0.0">4.0 bêta</a></li>
+        <li><a href="https://github.com/benoitzelsmann/swift-click">Sources sur GitHub</a></li>
+        <li><a href="https://github.com/benoitzelsmann/swift-click/blob/main/docs/PRIVACY.md">Confidentialité</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Contact</h3>
+      <ul>
+        <li><a href="https://github.com/benoitzelsmann/swift-click/issues">GitHub Issues</a></li>
+        <li><a href="https://www.facebook.com/groups/1113287361465366/">Communauté Facebook</a></li>
+        <li><a href="https://ko-fi.com/E0R52AQP7G">Offrir un café sur Ko-fi</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<script>
+{
+  const btn = document.getElementById('menu-btn'), drawer = document.getElementById('drawer');
+  const setOpen = open => { drawer.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
+  btn.addEventListener('click', () => setOpen(drawer.hidden));
+  drawer.addEventListener('click', e => { if (e.target.closest('a')) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+
+  const map = document.getElementById('map'), svg = document.getElementById('lines'), pod = document.getElementById('pod');
+  const spots = {Y:[.5,.297], Z:[.344,.453], A:[.653,.453], B:[.5,.606], '+':[.5,.811]};
+  const draw = () => {
+    if (getComputedStyle(svg).display === 'none') { svg.innerHTML = ''; return; }
+    const m = map.getBoundingClientRect(), p = pod.getBoundingClientRect();
+    const r = p.width * .075;
+    let out = '';
+    map.querySelectorAll('.call').forEach(c => {
+      const k = c.dataset.k, h = c.querySelector('h3').getBoundingClientRect(), left = !!c.closest('.col.l');
+      const sx = (left ? h.right + 12 : h.left - 12) - m.left, sy = h.top + h.height / 2 - m.top;
+      const bx = p.left + spots[k][0] * p.width - m.left, by = p.top + spots[k][1] * p.height - m.top;
+      const ex = bx + (left ? -r : r) * (k === 'Z' || k === 'A' ? 1 : .9);
+      const kx = left ? Math.min(ex - 24, p.left - m.left + p.width * .12) : Math.max(ex + 24, p.right - m.left - p.width * .12);
+      out += '<polyline points="' + [sx, sy, kx, sy, ex, by].map(n => n.toFixed(1)).join(' ') + '" fill="none" stroke="currentColor" stroke-width="1.25"/>';
+      out += '<circle cx="' + ex.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="4.5" fill="var(--bg)" stroke="currentColor" stroke-width="1.5"/>';
+    });
+    svg.innerHTML = out;
+  };
+  const ro = new ResizeObserver(draw);
+  ro.observe(map);
+  ro.observe(pod);
+  map.querySelectorAll('.call').forEach(c => ro.observe(c));
+  pod.addEventListener('load', draw);
+  addEventListener('load', draw);
+  if (document.fonts) document.fonts.ready.then(draw);
+
+  const links = document.querySelectorAll('.nav a');
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id));
+  }), {rootMargin: '-45% 0px -50% 0px'});
+  document.querySelectorAll('main section[id]').forEach(s => io.observe(s));
+}
+</script>
+</body>
+</html>
