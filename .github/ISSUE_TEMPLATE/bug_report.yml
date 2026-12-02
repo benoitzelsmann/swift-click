@@ -6,14 +6,14 @@ body:
     id: version
     attributes:
       label: Swift Click version
-      placeholder: '1.1.0'
+      placeholder: '4.0.0'
     validations:
       required: true
   - type: input
     id: windows
     attributes:
-      label: Windows version
-      description: Include the version/build, without your computer name or account name.
+      label: Windows or macOS version
+      description: Include the version/build (and the Mac model on a Mac), without your computer name or account name.
     validations:
       required: true
   - type: textarea

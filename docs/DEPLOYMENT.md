@@ -1,9 +1,9 @@
-# Swift Click 3.0 deployment
+# Swift Click 4.0 deployment on Windows
 
 ## Supported target
 
-Windows 10 22H2 (build 19045) or Windows 11, x64, Intel or AMD, and the right-hand Zwift Click
-V2 controller. The installer bundles its runtime. Installation is per Windows user
+Windows 10 22H2 (build 19045) or Windows 11, x64, Intel or AMD, with the right-hand Zwift Click
+V2 or a Zwift Click V1 controller. The installer bundles its runtime. Installation is per Windows user
 and requires no administrator privileges. Bluetooth and the MyWhoosh local network
 connection must be available to that user.
 
@@ -17,7 +17,7 @@ version, architecture, minimum OS, size and whether the package is signed.
 Run in the target user's interactive or user deployment context:
 
 ```powershell
-$installer = 'C:\Packages\SwiftClick-3.0.0-Setup.exe'
+$installer = 'C:\Packages\SwiftClick-4.0.0-Setup.exe'
 $setup = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LOG="C:\Packages\SwiftClick-install.log"' -WindowStyle Hidden -Wait -PassThru
 if ($setup.ExitCode -ne 0) { throw "Swift Click installation failed ($($setup.ExitCode)). See the installer log." }
 ```
@@ -43,6 +43,11 @@ preserves it during upgrades. Uninstalling removes program files and preserves
 user settings. To remove user data, close the app and remove that user's SwiftClick
 data directory according to your retention policy.
 
+Upgrading from 3.5.0 converts the settings once and keeps the previous file as
+`controller.pre-v6.json` in the same folder. Version 3.5.0 cannot read the converted
+settings: to roll back, copy `controller.pre-v6.json` over `controller.json` before
+starting 3.5.0. Later betas (3.5.1 to 4.0.0 beta) already use the same format.
+
 Roll out to a small group first, verify Bluetooth/network access and the user's
 saved assignments, then expand deployment. Keep the previous installer and exported
 configuration available for rollback. A previous application may not understand
@@ -55,3 +60,6 @@ organization's application-control policy may block unsigned executables. For su
 environments, request a package signed with an approved identity from the maintainer
 before rollout. Checksums provide integrity, not publisher identity.
 No signing certificate is distributed with this repository.
+
+The macOS disk image is described in INSTALLATION.md; it is signed ad hoc, not
+notarized, and is not covered by this Windows deployment procedure.

@@ -1,10 +1,12 @@
 # Swift Click
 
-Ride **MyWhoosh on Windows with a right-hand Zwift Click V2 or a Zwift Click V1**. Swift Click turns its buttons into gear changes, lateral moves, junction choices, media controls, keyboard shortcuts, mouse clicks and complete routines, so you never have to leave the saddle to reach the keyboard or the mouse.
+Ride **MyWhoosh on Windows or Mac with a right-hand Zwift Click V2 or a Zwift Click V1**. Swift Click turns its buttons into gear changes, lateral moves, junction choices, media controls, keyboard shortcuts, mouse clicks and complete routines, so you never have to leave the saddle to reach the keyboard or the mouse.
 
-[Download for Windows](https://github.com/benoitzelsmann/swift-click/releases/latest) · [Website](https://benoitzelsmann.github.io/swift-click/) · [Community](https://www.facebook.com/groups/1113287361465366/) · [Report an issue](https://github.com/benoitzelsmann/swift-click/issues) · [Installation](docs/INSTALLATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Privacy](docs/PRIVACY.md)
+[Download for Windows and Mac](https://github.com/benoitzelsmann/swift-click/releases/latest) · [Website](https://benoitzelsmann.github.io/swift-click/) · [Community](https://www.facebook.com/groups/1113287361465366/) · [Report an issue](https://github.com/benoitzelsmann/swift-click/issues) · [Installation](docs/INSTALLATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Privacy](docs/PRIVACY.md)
 
 <a href="https://ko-fi.com/E0R52AQP7G"><img height="36" style="border:0px;height:36px;" src="https://storage.ko-fi.com/cdn/kofi6.png?v=6" border="0" alt="Buy Me a Coffee at ko-fi.com" /></a>
+
+> **Swift Click 4.0 is out**, for Windows and for Macs with Apple Silicon. Using 3.5? Close Swift Click and run the 4.0 installer over it: your settings are kept. See [what's new](https://github.com/benoitzelsmann/swift-click/releases/tag/v4.0.0) and [how to upgrade](docs/INSTALLATION.md#upgrading-from-35-or-a-beta).
 
 ![Controller buttons: every gesture of Y, A, B, Z and + assigned to MyWhoosh, media and routine actions](docs/images/controller-buttons.png)
 
@@ -61,7 +63,7 @@ To assign an action, click the gesture's slot on the diagram and pick a category
 Control what plays next to MyWhoosh without touching the keyboard:
 
 - **Volume up / down** (repeats while held) and **Mute / unmute**.
-- **Play / pause**, **Previous track**, **Next track** — work with Spotify, Deezer, YouTube, Netflix and any player that reports to Windows' media controls.
+- **Play / pause**, **Previous track**, **Next track** — work with Spotify, Deezer, YouTube, Netflix and any player that responds to the system media keys.
 - **Seek backward / forward** — jumps in the video of the window you set as your media target, a few seconds per press or continuously while held.
 
 ## Mouse clicks
@@ -73,11 +75,11 @@ To save a point, open **Actions → Mouse positions**, name it and choose **Capt
 
 ## Keyboard shortcuts
 
-Choose **Keyboard** in the action picker and press the shortcut you want, for example *Ctrl + Shift + S* or *Alt + Tab*: Swift Click replays it when you press the button, in whichever window is in front. Modifier buttons (Ctrl, Alt, Shift, Win) let you add **Win** when Windows keeps a Win shortcut for itself. Shortcuts are stored as physical keys, so they work the same on AZERTY and QWERTY keyboards.
+Choose **Keyboard** in the action picker and press the shortcut you want, for example *Ctrl + Shift + S* or *Alt + Tab*: Swift Click replays it when you press the button, in whichever window is in front. Modifier buttons (Ctrl, Alt, Shift, Win) let you add **Win** when Windows keeps a Win shortcut for itself. Shortcuts are stored as physical keys, so they work the same on AZERTY and QWERTY keyboards. On a Mac, **Win** is Command and **Alt** is Option.
 
 ## Applications and media targets
 
-Save the programs and websites you want to reach under **Actions → Applications and media**: MyWhoosh, any application, or a website (YouTube, Netflix, Deezer or your own address). Websites are matched by address, so a new video title doesn't break them, and the right tab is selected in Edge or Chrome. **Detect** finds MyWhoosh and the media players already open. Swift Click never minimizes or moves MyWhoosh.
+Save the programs and websites you want to reach under **Actions → Applications and media**: MyWhoosh, any application, or a website (YouTube, Netflix, Deezer or your own address). Websites are matched by address, so a new video title doesn't break them, and the right tab is selected in Edge or Chrome (also Safari and Brave on a Mac). **Detect** finds MyWhoosh and the media players already open. Swift Click never minimizes or moves MyWhoosh.
 
 ![Applications and media](docs/images/windows.png)
 
@@ -105,7 +107,7 @@ More detail in the [windows, clicks and routines guide](docs/ACTIONS.md).
 
 ## Settings
 
-- **Appearance**: light, dark or follow Windows.
+- **Appearance**: light, dark or follow the system.
 - **Language**: English or French, asked at first launch.
 - **Gesture timings**: double-press window, long-press and hold thresholds, repeat speed for volume and video.
 - **Advanced controls**: lateral moves over the network (default) or with the A / D keys.
@@ -115,17 +117,21 @@ More detail in the [windows, clicks and routines guide](docs/ACTIONS.md).
 
 ## Install
 
-1. Download the file ending in **Setup.exe** from [Releases](https://github.com/benoitzelsmann/swift-click/releases/latest) and run it. Python is included.
+1. Download from [Releases](https://github.com/benoitzelsmann/swift-click/releases/latest):
+   - **Windows**: the file ending in **Setup.exe**, then run it. Python is included.
+   - **Mac** (Apple Silicon): the file ending in **macOS-arm64.dmg**, then drag Swift Click to Applications. The first time, open it from System Settings → Privacy & Security → **Open Anyway**, then allow Bluetooth, Local Network, Accessibility, Screen Recording and browser Automation when asked.
 2. In **Connections**, choose your controller (or leave *Auto-detect*), wake it and choose **Connect**.
 3. Choose **Connect** for MyWhoosh, then in MyWhoosh click the **OpenBikeControl** handlebar icon and accept with **YES**.
 4. Assign your buttons under **Settings → Buttons**.
 
-Requires Windows 10 22H2 or Windows 11 (x64) with Bluetooth, and MyWhoosh on the same PC or local network. The installer is unsigned: Windows may warn before running it. Check the SHA-256 checksum in the release notes. Upgrading keeps your settings.
+Requires Windows 10 22H2 or Windows 11 (x64), or a Mac with Apple Silicon (M1 and later, macOS 13 or newer), with Bluetooth, and MyWhoosh on the same computer or local network. The Windows installer is unsigned and the Mac app is not notarized: the system may warn before opening them. Check the SHA-256 checksums attached to the release.
+
+**Upgrading from 3.5:** close Swift Click and run the new installer over it. Every assignment, position, application and routine is kept, and your 3.5 settings are saved as `controller.pre-v6.json`. The [installation guide](docs/INSTALLATION.md) explains how to go back if needed.
 
 ## Good to know
 
 - **Keep awake** is an optional, experimental mode for the right Click V2 with firmware 1.2.0. It uses the firmware-update mechanism and asks for your consent first.
-- **Everything stays local.** Settings, positions and logs live in your Windows account; nothing is uploaded.
+- **Everything stays local.** Settings, positions and logs live in your user account on your computer; nothing is uploaded.
 
 ## Community
 
@@ -149,7 +155,7 @@ The same card is in the app under **Settings → Contact**:
 
 ## Compared with BikeControl
 
-[BikeControl](https://bikecontrol.app/) supports many controllers and apps and is a useful OpenBikeControl reference. Swift Click focuses on one setup — Click V1 or right Click V2, MyWhoosh, Windows — and is free with no daily action limit. See [BikeControl's pricing](https://bikecontrol.app/pricing/) for its current plans.
+[BikeControl](https://bikecontrol.app/) supports many controllers and apps and is a useful OpenBikeControl reference. Swift Click focuses on one setup — Click V1 or right Click V2, MyWhoosh, Windows or Mac — and is free with no daily action limit. See [BikeControl's pricing](https://bikecontrol.app/pricing/) for its current plans.
 
 ## This repository
 

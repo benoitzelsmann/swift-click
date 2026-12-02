@@ -1,11 +1,11 @@
 # Swift Click privacy
 
 Swift Click reads the controller over Bluetooth and sends gear changes to MyWhoosh
-on the local network. PC commands are sent directly to Windows.
+on the local network. Computer commands are sent directly to Windows or macOS.
 
 Named mouse positions, display characteristics, button assignments, the controller's
-Bluetooth reference and activity logs are stored locally in the Windows user
-account. A local mouse-motion detector preserves physical pointer movements when
+Bluetooth reference and activity logs are stored locally in your Windows or macOS
+user account. A local mouse-motion detector preserves physical pointer movements when
 restoring the pointer after a click. When you capture a mouse position, Swift Click
 saves a small still image around that point and the window's identity with the
 position. The image stays in your local settings and is replaced on recapture.
@@ -44,9 +44,15 @@ The app requires no Swift Click account and includes no telemetry or remote
 analytics. The local status page is off by default. Starting Swift Click with
 `--panel` enables it, only through the local loopback interface.
 
-The uninstaller removes the program and keeps preferences and configuration
+On a Mac, macOS asks your permission before Swift Click can read window titles and
+screen pixels (Screen Recording, used for window titles and junction and ERG
+intensity detection) or ask a browser for its tab addresses (Automation). These
+permissions can be withdrawn at any time in System Settings → Privacy & Security.
+
+The Windows uninstaller removes the program and keeps preferences and configuration
 backups for reinstallation. To remove them, close Swift Click and delete its
-SwiftClick folder in the Windows account's local application data.
+SwiftClick folder in the Windows account's local application data. On a Mac, delete
+`~/Library/Application Support/SwiftClick` and `~/Library/Logs/SwiftClick`.
 
 If you submit an issue on GitHub, it is public. Remove Bluetooth addresses, personal
 screen content and account names or private paths from any logs you attach.
