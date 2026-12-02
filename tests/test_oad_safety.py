@@ -201,6 +201,37 @@ class OadSafetyTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(controller.oad_status, KEEP_AWAKE_ENDED)
         self.assertTrue(controller.idle_recovery_due(time.monotonic()))
 
+    async def test_switch_applies_on_the_live_link_once_per_connect(self):
+        from swift_click.ble.controller import KEEP_AWAKE_ENDED
+        from tools.simulated_endurance import Peer
+        client = Peer()
+        controller = Controller(AsyncMock())
+        controller.config["address"] = "simulated"
+        controller.firmware = "1.2.0"
+        controller.maintenance_change = asyncio.Event()
+        worker = asyncio.create_task(controller.apply_maintenance_changes(client))
+        async def settled(condition):
+            for _ in range(200):
+                if condition():
+                    return
+                await asyncio.sleep(.01)
+            self.fail("change not applied")
+        try:
+            controller.set_maintenance(True)
+            await settled(lambda: controller.monitor_oad)
+            self.assertEqual(controller.oad_status, "Keep awake active")
+            controller.set_maintenance(False)
+            await settled(lambda: not controller.oad_pending)
+            self.assertFalse(controller.monitor_oad)
+            # Switching on again in the same Connect does not open a second session.
+            controller.set_maintenance(True)
+            await settled(lambda: controller.oad_status == KEEP_AWAKE_ENDED)
+            self.assertEqual([data for _, data in client.writes],
+                             [bytes([1]), HEADER, bytes([3]), bytes([5])])
+        finally:
+            worker.cancel()
+            await asyncio.gather(worker, return_exceptions=True)
+
     async def test_start_is_refused_while_stop_finishes_the_keep_awake_exit(self):
         controller = Controller(AsyncMock())
         controller.config["address"] = "01:02"

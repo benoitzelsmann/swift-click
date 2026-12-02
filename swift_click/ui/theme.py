@@ -107,9 +107,10 @@ QPushButton#primary { background:@accent; color:@on_accent; border:1px solid @ac
 QPushButton#primary:hover { background:@accent_hover; border-color:@accent_hover; }
 QPushButton#primary:disabled { color:@disabled; background:@disabled_surface; border-color:@border; }
 QPushButton#danger { color:@danger; }
-QToolButton#support { background:@support; color:@on_support; border:1px solid @support; border-radius:9px; padding:6px 12px; font-weight:600; }
-QToolButton#support:hover { background:@support_hover; border-color:@support_hover; }
-QToolButton#support:focus { border-color:@text; }
+QFrame#supportGroup { background:@nav; border:1px solid @border; border-radius:12px; }
+QToolButton#support { background:transparent; color:@muted; border:1px solid transparent; border-radius:9px; padding:5px 12px; font-size:13px; font-weight:500; min-height:18px; }
+QToolButton#support:hover { color:@text; background:@hover; }
+QToolButton#support:focus { border-color:@accent; }
 QPushButton#danger:hover { border-color:@danger; background:@surface; }
 QPushButton#danger:disabled { color:@disabled; background:@disabled_surface; border-color:@border; }
 QPushButton#quiet { border:1px solid transparent; background:transparent; color:@muted; padding:4px 8px; }

@@ -205,6 +205,11 @@ class CompactSupport(QObject):
         self.fitting = False
 
     def fits(self, header):
+        # The button sits in its own frame: refresh that frame's size first.
+        container = self.button.parentWidget()
+        if container is not header and container.layout() is not None:
+            container.layout().invalidate()
+            container.layout().activate()
         layout = header.layout()
         layout.invalidate()
         layout.activate()
@@ -885,19 +890,25 @@ def build_ui(w):
     donate = about_view.donate_link()
     w.support_button = None
     if donate:
-        # Ko-fi stays one click away; below 940 px only the mug shows, with the label as tooltip.
+        # Ko-fi stays one click away but quiet: same frame and height as the navigation group.
+        # Below 940 px only the mug shows, with the label as tooltip.
+        support_group = QFrame()
+        support_group.setObjectName("supportGroup")
+        support_row = QHBoxLayout(support_group)
+        support_row.setContentsMargins(4, 4, 4, 4)
         w.support_button = QToolButton()
         w.support_button.setObjectName("support")
         w.support_button.setText("Support")
         w.support_button.setToolTip("Support Swift Click on Ko-fi")
         w.support_button.setAccessibleName("Support Swift Click on Ko-fi")
-        w.support_button.setIcon(coffee_icon(plate=True))
-        w.support_button.setIconSize(QSize(22, 22))
+        w.support_button.setIcon(coffee_icon())
+        w.support_button.setIconSize(QSize(16, 16))
         w.support_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         w.support_button.setCursor(Qt.CursorShape.PointingHandCursor)
         w.support_button.clicked.connect(lambda: about_view.open_link(donate))
         nav.addSpacing(6)
-        nav.addWidget(w.support_button, 0, Qt.AlignmentFlag.AlignVCenter)
+        support_row.addWidget(w.support_button)
+        nav.addWidget(support_group, 0, Qt.AlignmentFlag.AlignVCenter)
         w.support_compact = CompactSupport(w.support_button, w.version_label, header)
         header.installEventFilter(w.support_compact)
     outer.addWidget(header)
@@ -1214,7 +1225,8 @@ def refresh_ui(w):
         if running and busy
         else "Start session"
     )
-    w.maintenance.setEnabled(not (busy or w.connecting_ble or stopping))
+    # Changes apply on the live link too; only the exit at Disconnect must not race.
+    w.maintenance.setEnabled(not stopping)
     w.connect_button.setEnabled(not (busy or w.connecting_ble or stopping))
     w.connect_button.setText("Searching…" if w.connecting_ble else "Connect")
     w.disconnect_button.setEnabled(busy and not stopping)

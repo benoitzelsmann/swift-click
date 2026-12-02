@@ -300,6 +300,8 @@ class Controller:
         # Keep-awake opens at most one OAD session per Connect: each opening may erase
         # the secondary firmware slot. Preventive reconnection covers the rest.
         self.keep_awake_opened = False
+        # Set while a link is up, so the switch can be changed without reconnecting.
+        self.maintenance_change = None
         self.last_exit_result = ""
         self.gatt_lock = asyncio.Lock()
         self.task = None
@@ -535,6 +537,28 @@ class Controller:
         else:
             marker.unlink(missing_ok=True)
         self.maintenance_allowed = enabled
+        if self.maintenance_change is not None:
+            self.maintenance_change.set()
+
+    async def apply_maintenance_changes(self, client):
+        """Apply the switch on the live link; the one-session-per-Connect rule still holds."""
+        while True:
+            await self.maintenance_change.wait()
+            self.maintenance_change.clear()
+            async with self.gatt_lock:
+                if self.maintenance_allowed:
+                    if not self.monitor_oad:
+                        await self.prepare_maintenance(client)
+                elif self.oad_pending:
+                    self.monitor_oad = False
+                    try:
+                        await self.finish_oad(client)
+                    except Exception as exc:
+                        self.oad_status = "Keep awake not confirmed"
+                        self.event(f"OAD exit not confirmed · {exc or type(exc).__name__}")
+                else:
+                    self.monitor_oad = False
+                    self.oad_status = ""
 
     async def prepare_maintenance(self, client):
         # Keep-awake was qualified on the right Click V2 1.2.0 only.
@@ -668,9 +692,11 @@ class Controller:
     async def session(self, client, disconnected):
         # Keep link monitoring independent of action delivery; react immediately to
         # disconnects or failed writes and clean up every task before reconnect.
+        self.maintenance_change = asyncio.Event()
         tasks = [asyncio.create_task(self.check_connection(client)),
                  asyncio.create_task(self.receive()),
-                 asyncio.create_task(disconnected.wait())]
+                 asyncio.create_task(disconnected.wait()),
+                 asyncio.create_task(self.apply_maintenance_changes(client))]
         # The 0x18 reboot was observed on the Click V2 only; a Click V1 is left to
         # sleep and is found again by the reconnection loop on the next press.
         # It also runs with keep-awake: it waits while a session is active and
@@ -682,6 +708,7 @@ class Controller:
             for task in done:
                 task.result()
         finally:
+            self.maintenance_change = None
             self.router.reset()
             for task in tasks:
                 task.cancel()

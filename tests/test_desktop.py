@@ -986,6 +986,18 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(self.window.maintenance.grab().toImage(),focused_switch)
         QTest.mouseClick(toggle, Qt.MouseButton.LeftButton)
 
+    def test_maintenance_switch_stays_usable_while_connected(self):
+        show_page(self.window, PAGE_CONTROLLER)
+        controller = self.window.controller
+        controller.connected = True
+        try:
+            self.window.refresh()
+            self.assertTrue(self.window.maintenance.isEnabled())
+            self.assertFalse(self.window.connect_button.isEnabled())
+        finally:
+            controller.connected = False
+            self.window.refresh()
+
     def test_maintenance_switch_reverts_rejection_and_keeps_confirmation_for_activation(self):
         show_page(self.window, PAGE_CONTROLLER)
         switch = self.window.maintenance
