@@ -1,0 +1,100 @@
+"""MyWhoosh junctions: read the on-screen arrows at press time, then click inside MyWhoosh."""
+import copy
+import unittest
+from pathlib import Path
+
+from PySide6.QtGui import QImage
+
+from swift_click.mywhoosh import junction_vision
+from swift_click.core.settings import ACTIONS, DEFAULT, validate
+from tests.test_window_actions import WindowTests
+
+# Band cut from a real MyWhoosh junction (1917 × 1077 view): a left turn and straight on.
+FIXTURE = Path(__file__).with_name("fixtures") / "junction-two.png"
+VIEW_HEIGHT = 1077
+
+
+def arrows(image):
+    image = image.convertToFormat(QImage.Format.Format_ARGB32)
+    raw = bytes(image.constBits())[: image.bytesPerLine() * image.height()]
+    return junction_vision.find_arrows(raw, image.width(), image.height(), image.bytesPerLine(), VIEW_HEIGHT)
+
+
+class JunctionVisionTests(unittest.TestCase):
+    def setUp(self):
+        self.image = QImage(str(FIXTURE))
+        self.assertFalse(self.image.isNull())
+
+    def test_reads_two_buttons_and_their_directions(self):
+        found = arrows(self.image)
+        self.assertEqual([direction for _, _, direction in found], ["left", "straight"])
+        # Centred tiles: the left turn sits left of the straight-on button.
+        self.assertLess(found[0][0], found[1][0])
+
+    def test_mirrored_junction_reads_as_straight_then_right(self):
+        found = arrows(self.image.flipped(Qt_horizontal()))
+        self.assertEqual([direction for _, _, direction in found], ["straight", "right"])
+
+    def test_empty_road_has_no_buttons(self):
+        blank = QImage(self.image.size(), QImage.Format.Format_ARGB32)
+        blank.fill(0xFF5A6470)
+        self.assertEqual(arrows(blank), [])
+
+
+def Qt_horizontal():
+    from PySide6.QtCore import Qt
+    return Qt.Orientation.Horizontal
+
+
+class JunctionSettingsTests(unittest.TestCase):
+    def test_junction_actions_are_assignable(self):
+        for side in ("left", "straight", "right"):
+            self.assertIn("junction_" + side, ACTIONS)
+
+    def test_settings_from_the_capture_preview_still_load(self):
+        cfg = copy.deepcopy(DEFAULT)
+        cfg["navigation"]["junctions"] = {"left": "c0ffee00-0000-4000-8000-000000000000"}
+        self.assertEqual(validate(cfg)["navigation"]["junctions"], {})
+
+
+class JunctionClickTests(WindowTests):
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.native.client_rect = lambda handle: (0, 0, 1920, 1080)
+        self.located = []
+
+        def locate(direction, client):
+            self.located.append((direction, client))
+            return {"name": "Junction " + direction}, (80, 60)
+        self.service.junction = locate
+
+    async def test_junction_reads_the_screen_and_clicks_inside_mywhoosh(self):
+        await self.service.run("junction_left", self.config)
+        self.assertEqual(self.native.active, 10)
+        self.assertEqual(self.located, [("left", (0, 0, 1920, 1080))])
+        self.mouse.assert_called_once()
+        self.assertEqual(self.mouse.call_args.args[0]["name"], "Junction left")
+
+    async def test_missing_option_sends_no_click(self):
+        def missing(direction, client):
+            raise RuntimeError("No right turn at this junction")
+        self.service.junction = missing
+        with self.assertRaisesRegex(RuntimeError, "No right turn"):
+            await self.service.run("junction_right", self.config)
+        self.mouse.assert_not_called()
+
+    async def test_covered_button_sends_no_click(self):
+        self.native.visible = False
+        with self.assertRaises(RuntimeError):
+            await self.service.run("junction_straight", self.config)
+        self.mouse.assert_not_called()
+
+
+# Only the junction cases run from this module; the inherited suite runs from its own file.
+for name in [n for n in dir(WindowTests) if n.startswith("test_")]:
+    setattr(JunctionClickTests, name, None)
+del WindowTests
+
+
+if __name__ == "__main__":
+    unittest.main()

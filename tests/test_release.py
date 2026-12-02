@@ -1,0 +1,85 @@
+"""Release gates independent of the interface and Bluetooth hardware."""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from release import download_page
+from release.artifacts import sha256, verify_payload
+from release.prepare import version_tuple
+
+
+class ReleaseTests(unittest.TestCase):
+    def test_windows_version_is_bounded_and_unambiguous(self):
+        self.assertEqual(version_tuple("0.15.0"), (0, 15, 0, 0))
+        for version in ("0.15", "0.15.0-beta", "65536.0.0", "0.1.2\nmalformed"):
+            with self.assertRaises(ValueError):
+                version_tuple(version)
+
+    def test_payload_check_covers_every_bundled_file(self):
+        import re
+        from glob import glob
+
+        from release import artifacts
+        spec = (artifacts.ROOT / "release/SwiftClick.spec").read_text(encoding="utf8")
+        datas = re.search(r"DATAS = \[(.*?)\n\]", spec, re.DOTALL).group(1)
+        bundled = []
+        for source, folder in re.findall(r"\('([^']+)',\s*'([^']+)'\)", datas):
+            for path in glob(str(artifacts.ROOT / source)):
+                name = Path(path).name
+                bundled.append(f"_internal/{name}" if folder == "." else f"_internal/{folder}/{name}")
+        captured = []
+        with tempfile.TemporaryDirectory() as temporary, \
+             patch.object(Path, "is_file", lambda self: captured.append(self) or False):
+            with self.assertRaises(ValueError):
+                verify_payload(Path(temporary), "0.15.0")
+        checked = {path.relative_to(temporary).as_posix() for path in captured}
+        self.assertGreater(len(bundled), 8)
+        self.assertEqual(sorted(set(bundled) - checked), [])
+
+    def test_lock_files_skip_comments_and_share_versions(self):
+        from release.notices import ROOT, locked
+        windows = dict(locked(ROOT / "requirements/windows.lock.txt"))
+        mac = dict(locked(ROOT / "requirements/macos.lock.txt"))
+        self.assertIn("bleak", mac)
+        normal = lambda name: name.lower().replace("_", "-")
+        windows = {normal(k): v for k, v in windows.items()}
+        for name, version in mac.items():
+            # PySide6 stays on 6.11 on macOS: 6.12 publishes macOS 14+ wheels only.
+            if normal(name) in windows and normal(name) not in ("pyside6-essentials", "shiboken6"):
+                self.assertEqual(windows[normal(name)], version, name)
+
+    def test_licenses_are_found_beside_the_exe_and_in_the_mac_bundle(self):
+        from swift_click.ui.about_view import notices_dir
+        self.assertEqual(notices_dir("win32", "C:/App/SwiftClick.exe", True), Path("C:/App/notices"))
+        self.assertEqual(notices_dir("darwin", "/Applications/Swift Click.app/Contents/MacOS/SwiftClick", True),
+                         Path("/Applications/Swift Click.app/Contents/Resources/notices"))
+
+    def test_incomplete_payload_cannot_be_published(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            with self.assertRaisesRegex(ValueError, "Paquet incomplet"):
+                verify_payload(Path(temporary), "0.15.0")
+
+    def test_support_link_does_not_mislabel_unsigned_download(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "dist").mkdir()
+            (root / "docs").mkdir()
+            (root / "VERSION").write_text("0.15.0")
+            (root / "docs/PRIVACY.md").write_text("Titre\n\nConfidentialité", encoding="utf8")
+            installer = root / "dist/SwiftClick-0.15.0-Setup.exe"
+            installer.write_bytes(b"installer fixture")
+            manifest = {"version": "0.15.0", "signed": False, "sha256": sha256(installer)}
+            manifest_path = root / "dist/SwiftClick-0.15.0-release.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf8")
+            with patch.object(download_page, "ROOT", root):
+                download_page.render("https://example.com/support")
+                self.assertIn("unsigned", (root / "dist/index.html").read_text(encoding="utf8"))
+                installer.write_bytes(b"different installer")
+                with self.assertRaisesRegex(ValueError, "manifest"):
+                    download_page.render("https://example.com/support")
+
+
+if __name__ == "__main__":
+    unittest.main()

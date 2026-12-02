@@ -1,0 +1,32 @@
+name: Promote release
+# Turns the published beta of a version into the stable release that the app's
+# "Check for updates" offers (it reads releases/latest). Same tag and files, new title
+# and notes from docs/release-notes/<version>.md.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to promote, for example 4.0.0
+        required: true
+permissions:
+  contents: write
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - name: Make the beta stable and latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid version: $VERSION"; exit 1; }
+          notes="docs/release-notes/$VERSION.md"
+          test -f "$notes" || { echo "Missing $notes"; exit 1; }
+          test "$(gh release view "v$VERSION" --json isPrerelease --jq .isPrerelease)" = true || { echo "v$VERSION is not a published beta"; exit 1; }
+          cp "$notes" "$RUNNER_TEMP/notes.md"
+          if ! gh release download "v$VERSION" --pattern "*-release.json" --output - | grep -q '"signed": true'; then
+            printf '\nThis installer is unsigned. Windows may display a publisher warning.\n' >> "$RUNNER_TEMP/notes.md"
+          fi
+          gh release edit "v$VERSION" --prerelease=false --latest --title "Swift Click $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "v$VERSION"

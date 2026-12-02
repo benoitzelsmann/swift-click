@@ -2,7 +2,7 @@
 
 Ride **MyWhoosh on Windows or Mac with a right-hand Zwift Click V2 or a Zwift Click V1**. Swift Click turns its buttons into gear changes, lateral moves, junction choices, media controls, keyboard shortcuts, mouse clicks and complete routines, so you never have to leave the saddle to reach the keyboard or the mouse.
 
-[Download for Windows and Mac](https://github.com/benoitzelsmann/swift-click/releases/latest) · [Website](https://benoitzelsmann.github.io/swift-click/) · [Community](https://www.facebook.com/groups/1113287361465366/) · [Report an issue](https://github.com/benoitzelsmann/swift-click/issues) · [Installation](docs/INSTALLATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Privacy](docs/PRIVACY.md)
+[Download for Windows and Mac](https://github.com/benoitzelsmann/swift-click/releases/latest) · [Website](https://benoitzelsmann.github.io/swift-click/) · [Community](https://www.facebook.com/groups/1113287361465366/) · [Report an issue](https://github.com/benoitzelsmann/swift-click/issues) · [Installation](docs/INSTALLATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Privacy](docs/PRIVACY.md) · [Open source (GPL-3.0)](#open-source)
 
 <a href="https://ko-fi.com/E0R52AQP7G"><img height="36" style="border:0px;height:36px;" src="https://storage.ko-fi.com/cdn/kofi6.png?v=6" border="0" alt="Buy Me a Coffee at ko-fi.com" /></a>
 
@@ -12,7 +12,7 @@ Ride **MyWhoosh on Windows or Mac with a right-hand Zwift Click V2 or a Zwift Cl
 
 ## Why Swift Click
 
-Many smart trainers ship with Zwift Cog and Click hardware. [MyWhoosh is free to ride](https://www.mywhoosh.com/docs/is-there-a-membership-fee-to-use-mywhoosh/), but the Click does not pair with it for shifting. Swift Click bridges the two: it reads the controller over Bluetooth and talks to MyWhoosh on your local network through the OpenBikeControl protocol. No account, subscription, daily limit or telemetry.
+Many smart trainers ship with Zwift Cog and Click hardware. [MyWhoosh is free to ride](https://www.mywhoosh.com/docs/is-there-a-membership-fee-to-use-mywhoosh/), but the Click does not pair with it for shifting. Swift Click bridges the two: it reads the controller over Bluetooth and talks to MyWhoosh on your local network through the OpenBikeControl protocol. Free and open source, with no account, subscription or telemetry.
 
 **Supported controllers:** the right-hand Zwift Click V2 (buttons **Y, A, B, Z, +**) and the Zwift Click V1 (buttons **+** and **−**). Zwift Play and Zwift Ride are not supported.
 
@@ -153,12 +153,67 @@ The same card is in the app under **Settings → Contact**:
 
 ![Contact page in Swift Click: feedback, community and the Support Swift Click card with its Buy me a coffee button](docs/images/contact.png)
 
-## Compared with BikeControl
+## Open source
 
-[BikeControl](https://bikecontrol.app/) supports many controllers and apps and is a useful OpenBikeControl reference. Swift Click focuses on one setup — Click V1 or right Click V2, MyWhoosh, Windows or Mac — and is free with no daily action limit. See [BikeControl's pricing](https://bikecontrol.app/pricing/) for its current plans.
+Swift Click is free and open-source software, released under the [GNU General Public License v3.0](LICENSE). This repository holds all of it: the Bluetooth engine, the MyWhoosh link, the interface, the tests and the build scripts. To run it from source or build the installers, see the [development guide](docs/DEVELOPMENT.md); the [codebase map](#codebase) below shows where everything lives. Bug reports, ideas and pull requests are welcome.
 
-## This repository
+## Codebase
 
-Public distribution and issue tracking. `ui/` holds the PySide6 interface sources; the Bluetooth engine and system controls are private, so these files don't run on their own — use the installer. Publishing the UI sources doesn't grant an open-source license.
+Python 3.12 with PySide6 for the interface, [Bleak](https://github.com/hbldh/bleak) for Bluetooth and
+python-zeroconf for the MyWhoosh link. Qt and Bluetooth share one asyncio loop through qasync.
+
+```text
+swift_click/                    the application · run it with  python -m swift_click
+├── __main__.py                 entry point (also of the installed app)
+├── app.py                      main window, startup and shutdown, the shared Qt/asyncio loop
+├── core/                       shared logic, no interface
+│   ├── settings.py             configuration (schema 6): defaults, validation, migrations, actions
+│   ├── destinations.py         saved applications and websites, matched by identity or address
+│   ├── i18n.py                 English source text, French applied at run time
+│   └── paths.py                bundled resources, VERSION, per-user settings and log folders
+├── ble/                        the Bluetooth engine
+│   ├── controller.py           Zwift Click V1 / right V2: scan, connect, decode buttons,
+│   │                           gestures (simple, double, long, hold), reconnection
+│   └── oad.py                  optional keep-awake session for the right Click V2 1.2.0
+├── mywhoosh/                   everything that talks to MyWhoosh
+│   ├── server.py               OpenBikeControl service on TCP, announced by mDNS
+│   ├── junction_vision.py      reads the junction arrows on screen
+│   ├── intensity_vision.py     finds the ERG intensity − / + buttons on screen
+│   └── local_http.py           optional status page for developers (--panel)
+├── system/                     actions on Windows and macOS
+│   ├── window_actions.py       runs actions and routines on windows, tabs and saved clicks
+│   ├── window_discovery.py     finds MyWhoosh and media windows
+│   ├── browser_tabs.py         browser tab control (helper process on Windows, Apple Events on macOS)
+│   ├── browser_worker.py       the Windows UI Automation helper, frozen as SwiftClickAccess.exe
+│   ├── media_controls.py       media keys
+│   ├── keyboard_shortcuts.py   recorded keyboard shortcuts
+│   ├── mouse_controls.py       pointer moves and clicks
+│   ├── app_launcher.py         opens installed applications
+│   └── mac_native.py, mac_browser.py   macOS backends (Quartz, AppKit, Accessibility)
+├── ui/                         the interface
+│   ├── desktop.py              pages, navigation, dashboard, button editor
+│   ├── controls.py · theme.py · icons.py   shared widgets, light/dark colours, painted icons
+│   ├── about_view.py · app_support.py      General, Credits and Contact pages, update check
+│   ├── mouse_view.py · routine_view.py · window_catalog.py · timing_view.py   Actions and Settings pages
+│   └── connection_help.py · language_picker.py · shortcut_dialog.py · …     guides and dialogs
+└── resources/                  icons, help screenshots, locales/fr.json, product.json, panel.html
+
+tests/                          unit tests and image fixtures (no hardware needed)
+tools/                          manual checks with real hardware or windows, screenshot renderers
+release/                        packaging
+├── SwiftClick.spec             PyInstaller build, shared by Windows and macOS
+├── windows/                    build.ps1, Inno Setup script, installer test
+├── macos/                      build.sh (app bundle, ad hoc signature, .dmg)
+└── *.py                        version resource, payload check, licence notices, download page
+requirements/                   base.txt, build.txt and the pinned Windows and macOS locks
+docs/                           user guides and images, DEVELOPMENT.md, release-notes/, maintainers/
+site/                           the website, published on the gh-pages branch
+.github/workflows/              verify (every push), release (on a version tag), promote
+```
+
+A press travels like this: `ble/controller.py` decodes the Bluetooth notification and recognises the
+gesture, then looks up its action in the settings. Gear and steering commands go to MyWhoosh through
+`mywhoosh/server.py`; media keys, shortcuts, clicks and routines go through `system/`. Start with
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) to run it from source, test and build it.
 
 Swift Click is an independent project by [benoitzelsmann](https://github.com/benoitzelsmann), not affiliated with Zwift or MyWhoosh. Product names and logos belong to their owners. Website: [benoitzelsmann.github.io/swift-click](https://benoitzelsmann.github.io/swift-click/). Feedback: [Facebook community](https://www.facebook.com/groups/1113287361465366/), [GitHub Issues](https://github.com/benoitzelsmann/swift-click/issues) or **Settings → Contact** in the app.

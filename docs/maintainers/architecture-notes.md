@@ -1,0 +1,13 @@
+# Swift Click — notes d’architecture
+
+L’interface PySide6, le Bluetooth et MyWhoosh partagent la boucle asyncio de qasync. settings.py valide le schéma 6, migre les schémas précédents et vérifie les positions nommées. controller.py gère les gestes exclusifs et le maintien. media_controls.py envoie les touches Windows. mouse_controls.py utilise les pixels physiques du bureau ; un crochet souris posé le temps d’un clic seulement détecte les mouvements physiques de la souris.
+
+Les envois Windows sont effectués sur un thread pour garder la boucle réactive. Chaque appui possède un signal d’annulation. Une perte Bluetooth ou la fermeture annule les tâches de répétition et les actions en attente. La fermeture attend au plus 30 secondes la manette et le réseau, puis quitte dans tous les cas.
+
+server.py écoute sur le port 8080, ou sur un port libre si un autre programme l’occupe ; le port réellement utilisé est annoncé en mDNS. Un jeu qui se reconnecte depuis le même appareil remplace son ancienne connexion ; un autre appareil ne peut pas déconnecter le jeu. Le panneau d’état local (127.0.0.1:8765) ne démarre qu’avec l’option --panel. L’interface se rafraîchit dès qu’un état change, sinon une fois par seconde.
+
+La séquence de maintien éveillé est restreinte à la Click V2 droite 1.2.0 et à l’accord enregistré. Elle peut effacer l’emplacement secondaire du firmware. Aucun bloc d’image ni commande d’activation de firmware n’est transféré. Une seule session est ouverte par connexion (bouton Connecter) : chaque ouverture peut effacer l’emplacement secondaire. Quand la manette répond 08 05 (session terminée) ou que l’ouverture échoue, la reprise préventive selon idle_recovery_s prend le relais jusqu’à la prochaine connexion ; la session n’est jamais rouverte automatiquement. La fermeture tente de confirmer l’annulation, y compris après une reconnexion bornée si la liaison a été interrompue.
+
+La séquence a été mesurée pendant dix minutes sur une manette physique. L’endurance d’une séance complète et l’usure à long terme restent à qualifier. Un fonctionnement sans maintien utilise la reprise préventive du contrôleur selon idle_recovery_s.
+
+Les anciennes versions sont conservées dans Git. Voir design-notes.md pour les gestes et la migration, et QUALIFICATION.md pour la livraison.

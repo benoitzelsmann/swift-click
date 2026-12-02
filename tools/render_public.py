@@ -1,0 +1,213 @@
+"""Render shareable, English UI examples without using personal settings or input."""
+import argparse
+import copy
+import ctypes
+import json
+import os
+import tempfile
+import time
+from ctypes import wintypes
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT=Path(__file__).resolve().parents[1]
+
+
+def executable_icon(path):
+    """Read the app icon even when Qt's offscreen platform has no shell icon provider."""
+    from PySide6.QtGui import QIcon, QImage, QPixmap
+
+    extract = ctypes.WinDLL("shell32").ExtractIconExW
+    extract.argtypes = [wintypes.LPCWSTR, ctypes.c_int, ctypes.POINTER(wintypes.HICON),
+                        ctypes.POINTER(wintypes.HICON), wintypes.UINT]
+    extract.restype = wintypes.UINT
+    destroy = ctypes.WinDLL("user32").DestroyIcon
+    destroy.argtypes = [wintypes.HICON]
+    destroy.restype = wintypes.BOOL
+    handle = wintypes.HICON()
+    extract(str(path), 0, ctypes.byref(handle), None, 1)
+    if not handle.value:
+        raise RuntimeError(f"Could not read the executable icon from {path.name}")
+    try:
+        image = QImage.fromHICON(handle.value)
+        if image.isNull():
+            raise RuntimeError(f"Could not render the executable icon from {path.name}")
+        return QIcon(QPixmap.fromImage(image))
+    finally:
+        destroy(handle)
+
+
+parser=argparse.ArgumentParser()
+parser.add_argument('--controller-config',type=Path)
+parser.add_argument('--real-config',type=Path,help='Use these routines, applications and positions (previews removed)')
+parser.add_argument('--output',type=Path,default=ROOT/'docs/images')
+args=parser.parse_args()
+os.environ['QT_QPA_PLATFORM']='offscreen'
+with tempfile.TemporaryDirectory() as data:
+    os.environ['SWIFT_CLICK_DATA_DIR']=data
+    from PySide6.QtCore import QBuffer, QByteArray, QIODevice, Qt
+    from PySide6.QtGui import QColor, QFontDatabase, QIcon, QPainter, QPen
+    from PySide6.QtWidgets import QApplication, QLabel, QWidget
+
+    from swift_click.app import MainWindow
+    from swift_click.ui.desktop import (
+        PAGE_BUTTONS,
+        PAGE_CONNECTIONS,
+        PAGE_CONTACT,
+        PAGE_GENERAL,
+        PAGE_MOUSE,
+        PAGE_ROUTINES,
+        PAGE_WINDOWS,
+        STYLE,
+        show_page,
+    )
+    from swift_click.core.settings import validate
+    from swift_click.ui.icons import _CACHE
+    from swift_click.system.window_actions import Window
+    qt=QApplication([])
+    qt.setStyle('Fusion')
+    qt.setStyleSheet(STYLE)
+    for name in ('segoeui.ttf','segoeuib.ttf'):
+        QFontDatabase.addApplicationFont(str(Path('C:/Windows/Fonts')/name))
+    w=MainWindow(auto_start=False)
+    w.timer.stop()
+    w.change_language('en')
+    cfg=w.controller.config
+    point_id='c056ae84-8c21-4ec4-9d43-7b08bb185572'
+    routine_id='f603c5cf-c63c-48c1-813e-5f77a950f54b'
+    seek_id='453ff64c-678e-4763-94d0-afda3311adcc'
+    browser=Window(2,'C:/Demo/msedge.exe','Training playlist - YouTube')
+    cfg['windows']={'mywhoosh':{'name':'MyWhoosh','path':'C:/Demo/MyWhoosh.exe','title':'MyWhoosh'},
+                    'video':dict(browser.identity(),name='YouTube',tab_match='YouTube')}
+    cfg['window_roles']={'mywhoosh':'mywhoosh','video':'video'}
+    cfg['positions'][point_id]={'name':'Skip ad','x':1680,'y':850,
+        'screen':{'device':'DISPLAY2','identity':'demo-display','width':1920,'height':1080,'dpi_x':96,'dpi_y':96},
+        'window':browser.identity(),'window_id':'video'}
+    sample = QWidget()
+    sample.setStyleSheet("background:#26384a")
+    sample.resize(192,108)
+    skip = QLabel("Skip ad  ›", sample)
+    skip.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    skip.setStyleSheet("background:#172430;color:white;border:1px solid #6e7a86;border-radius:5px;font-weight:600")
+    skip.setGeometry(105,65,78,30)
+    sample_image = sample.grab()
+    painter = QPainter(sample_image)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(QPen(QColor("#a7f3c7"),2))
+    painter.drawEllipse(168,74,12,12)
+    painter.end()
+    preview = QByteArray()
+    buffer = QBuffer(preview)
+    buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+    if not sample_image.save(buffer, "JPEG"):
+        raise RuntimeError("Could not render the example mouse preview")
+    cfg['positions'][point_id]['preview'] = bytes(preview.toBase64()).decode("ascii")
+    cfg['routines'][routine_id]={'name':'Skip ad and return','steps':[
+        {'action':'activate','window_id':'video'},
+        {'action':'click','window_id':'video','position_id':point_id}], 'return':True}
+    cfg['routines'][seek_id]={'name':'Open YouTube and seek forward','steps':[
+        {'action':'open','window_id':'video'},
+        {'action':'seek_forward','window_id':'video'}],'return':False}
+    maps={'y':{'short':'shift_up','long':'seek_forward','double':'junction_straight'},
+          'b':{'short':'shift_down','long':'seek_back','double':'intensity_up'},
+          'z':{'short':'volume_down','long':'media_previous','hold':'volume_down','double':'junction_left'},
+          'a':{'short':'volume_up','long':'media_next','hold':'volume_up','double':'junction_right'},
+          'plus':{'short':'media_play_pause','double':'volume_mute','long':{'action':'routine','routine_id':routine_id}}}
+    for key,mapping in maps.items():
+        cfg['buttons'][key].update(mapping)
+        cfg['enabled'][key].update({kind:True for kind in mapping})
+    if args.real_config:
+        # The rider's own routines and destinations; captured screen previews never leave the PC.
+        real=validate(json.loads(args.real_config.read_text(encoding='utf8')))
+        for key in ('windows','window_roles','positions','routines'):
+            cfg[key]=copy.deepcopy(real[key])
+        for point in cfg['positions'].values():
+            point.pop('preview',None)
+        routine_id=next((ident for ident,r in cfg['routines'].items() if len(r['steps'])>1),next(iter(cfg['routines'])))
+        point_id=next(iter(cfg['positions']),point_id)
+        cfg['buttons']['plus']['long']={'action':'routine','routine_id':routine_id}
+    w.controller.config=validate(cfg)
+    w.controller.router.config=w.controller.config
+    _CACHE[('app','C:/Demo/MyWhoosh.exe')]=QIcon(str(ROOT/'assets/mywhoosh.png'))
+    installed_edge = Path(os.environ.get('ProgramFiles(x86)','C:/Program Files (x86)')) / 'Microsoft/Edge/Application/msedge.exe'
+    _CACHE[('app',browser.path)]=executable_icon(installed_edge)
+    for target in w.controller.config['windows'].values():
+        name=Path(target['path']).name.casefold()
+        if 'mywhoosh' in name:
+            _CACHE[('app',target['path'])]=QIcon(str(ROOT/'assets/mywhoosh.png'))
+        elif name=='msedge.exe':
+            _CACHE[('app',target['path'])]=executable_icon(installed_edge)
+    w.load_bindings()
+    w.mouse_page.reload(point_id)
+    output=args.output
+    output.mkdir(parents=True,exist_ok=True)
+    w.show()
+    def capture(name):
+        size = (1060,800) if name == 'controller-buttons.png' else (900,560) if name == 'connections.png' else (900,740) if name in ('languages.png', 'dark-appearance.png') else (900,820) if name == 'contact.png' else (900,640)
+        w.resize(*size)
+        w.refresh()
+        qt.processEvents()
+        if not w.grab().save(str(output/name)):
+            raise RuntimeError('Could not save '+name)
+    windows=[Window(1,'C:/Demo/MyWhoosh.exe','MyWhoosh'),browser]
+    with patch.object(w.controller.windows.native,'list',return_value=windows),patch('swift_click.system.mouse_controls.is_valid',return_value=True):
+        for page,name in ((PAGE_BUTTONS,'controller-buttons.png'),(PAGE_WINDOWS,'windows.png'),(PAGE_MOUSE,'mouse-positions.png'),(PAGE_GENERAL,'languages.png')):
+            example=w.controller.config
+            if page==PAGE_BUTTONS and args.controller_config:
+                prepared=validate(json.loads(args.controller_config.read_text(encoding='utf8')))
+                actual=copy.deepcopy(example)
+                for key in ('buttons','enabled','positions','routines'):
+                    actual[key]=copy.deepcopy(prepared[key])
+                w.controller.config=validate(actual)
+                w.load_bindings()
+            show_page(w,page)
+            if page==PAGE_MOUSE: w.mouse_page.reload(point_id)
+            if page==PAGE_WINDOWS: w.windows_page.reload(next(iter(w.controller.config['windows'])) if args.real_config else 'video')
+            capture(name)
+            if page==PAGE_BUTTONS and args.controller_config:
+                w.controller.config=example
+                w.load_bindings()
+        show_page(w,PAGE_WINDOWS)
+        chooser = w.windows_page
+        chooser.tab_cache[(browser.handle,browser.path)] = (time.monotonic()+60,[
+            {'title':'Training playlist - YouTube','selected':True},
+            {'title':'Now playing - Deezer','selected':False}], "")
+        chooser.edit()
+        capture('browser-tabs.png')
+        chooser.finish()
+        show_page(w,PAGE_MOUSE)
+        w.mouse_page.reload(point_id)
+        w.mouse_page.edit_selected()
+        w.mouse_page.name.clearFocus()
+        capture('position-editor.png')
+        w.mouse_page.cancel()
+        show_page(w,PAGE_ROUTINES)
+        w.routines_page.reload(routine_id)
+        capture('routines.png')
+        w.routines_page.reload(routine_id)
+        w.routines_page.edit()
+        w.routines_page.flow.setCurrentRow(1)
+        w.routines_page.choose_action()
+        capture('routine-editor.png')
+        show_page(w,PAGE_BUTTONS)
+        for key in ('a','z'):
+            w.controller.config['buttons'][key]['hold']='none'
+        w.bindings['plus','double'].click()
+        w.editor.show_group('Media')
+        capture('media-actions.png')
+        w.editor.end_edit()
+        w.bindings['b','double'].click()
+        w.editor.show_group('MyWhoosh')
+        capture('mywhoosh-actions.png')
+        # Controller choice (Auto-detect / Click V1 / Click V2 right) on Connections.
+        show_page(w,PAGE_CONNECTIONS)
+        capture('connections.png')
+        # Feedback, community and the Ko-fi card.
+        show_page(w,PAGE_CONTACT)
+        capture('contact.png')
+        w.change_appearance('dark')
+        show_page(w,PAGE_GENERAL)
+        capture('dark-appearance.png')
+    if w.tray: w.tray.hide()
+    w.hide()
+    print('Rendered 13 screenshots with isolated example data.')

@@ -8,7 +8,7 @@ features, completed checks and hardware qualification still in progress.
 | --- | --- |
 | Operating system | Windows 10 22H2 or Windows 11, x64, Intel or AMD; macOS 13 or newer on Apple Silicon |
 | Controller | Zwift Click V2 right, Y/A/B/Z/+, tested firmware 1.2.0 |
-| Click V1 | + and −, firmware 1.1.0 or later; protocol from OpenBikeControl/bikecontrol, keep-awake and idle reconnection not used |
+| Click V1 | + and −, firmware 1.1.0 or later; keep-awake and idle reconnection not used |
 | Controller choice | Auto-detect, Click V1 or Click V2 right; Forget clears the saved controller |
 | Other controllers | Left Click V2 (needs Zwift's daily server-signed unlock), Play and Ride are not supported |
 | Keyboard shortcuts | Ctrl / Alt / Shift / Win plus one key, sent to the window in front (SendInput on Windows; Win is Command and Alt is Option on a Mac) |

@@ -1,0 +1,4 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Swift Click · Status</title>
+<style>body{font:16px system-ui;max-width:700px;margin:50px auto;padding:20px;background:#f4f5f7;color:#18202b}pre{white-space:pre-wrap;background:white;padding:20px;border-radius:14px}</style>
+<h1>Swift Click</h1><pre id="status">Loading…</pre>
+<script>async function refresh(){try{const s=await(await fetch('/status')).json();document.querySelector('#status').textContent='MyWhoosh · '+s.clients+' client(s)\nController · '+s.bluetooth.state+'\n\n'+s.bluetooth.events.join('\n')}catch(e){document.querySelector('#status').textContent='Server stopped'}}refresh();setInterval(refresh,2000)</script></html>

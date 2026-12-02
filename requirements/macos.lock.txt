@@ -1,0 +1,26 @@
+# macOS (Apple Silicon, macOS 13+) build and test dependencies, resolved from
+# requirements/build.txt with the Windows lock as constraints. PySide6 stays on 6.11:
+# 6.12 publishes macOS 14+ wheels only. pyobjc-core matches the 11.x frameworks.
+# Regenerate: uv pip compile requirements/build.txt -c requirements/windows.lock.txt
+#   --python-platform aarch64-apple-darwin --python-version 3.12 (MACOSX_DEPLOYMENT_TARGET=13.0)
+altgraph==0.17.5
+bleak==2.1.1
+ifaddr==0.2.0
+macholib==1.16.4
+packaging==26.3
+pillow==11.3.0
+platformdirs==4.14.3
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.9
+pyobjc-core==11.1
+pyobjc-framework-applicationservices==11.1
+pyobjc-framework-cocoa==11.1
+pyobjc-framework-corebluetooth==11.1
+pyobjc-framework-coretext==11.1
+pyobjc-framework-libdispatch==11.1
+pyobjc-framework-quartz==11.1
+pyside6-essentials==6.11.3
+qasync==0.28.0
+setuptools==84.2.1
+shiboken6==6.11.3
+zeroconf==0.153.0

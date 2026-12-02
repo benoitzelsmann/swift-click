@@ -1,0 +1,58 @@
+# Releasing Swift Click
+
+Everything lives in one public repository, **benoitzelsmann/swift-click**: source (GPL-3.0),
+issues, releases and the website (`gh-pages` branch). Releases are built and published by GitHub
+Actions; no token or local build is needed.
+
+| Workflow | Trigger | Does |
+|---|---|---|
+| `verify.yml` | every push and pull request | tests on Windows and macOS, frozen build of each |
+| `release.yml` | a `v<VERSION>` tag (or manually, build only) | Windows installer + install test, macOS disk image, then a GitHub **prerelease** |
+| `promote.yml` | manually, with a version | turns that prerelease into the stable, latest release |
+
+Commit with the GitHub no-reply address (`<id>+<login>@users.noreply.github.com`): every commit
+of a public repository shows its author email.
+
+## Publish a beta
+
+1. Set `VERSION` (three integers) and write `docs/release-notes/<VERSION>-beta.md`; its text must
+   contain "Swift Click <VERSION>".
+2. Update the documentation and screenshots (`tools/render_public.py` writes `docs/images`).
+3. Commit, push `main` and wait for **Verify Swift Click** to pass.
+4. Tag and push: `git tag v<VERSION> && git push origin v<VERSION>`.
+
+The **Release** workflow checks that the tag matches `VERSION`, builds both platforms, installs,
+upgrades and uninstalls an isolated Windows copy, verifies every checksum and publishes
+"Swift Click <VERSION> beta" with five files: `Setup.exe`, its `SHA256SUMS.txt` and `release.json`,
+the macOS `.dmg` and its `macOS-SHA256SUMS.txt`. An unsigned build gets a line saying so in the notes.
+
+A prerelease is never marked latest, so the app's **Check for updates** (which reads
+`releases/latest`) does not offer it.
+
+## Make it stable
+
+Write `docs/release-notes/<VERSION>.md`, push it, then run **Actions → Promote release → Run
+workflow** with the version. The same tag and files become "Swift Click <VERSION>", marked latest,
+and the workflow checks that `releases/latest` now names it. Announce it on the website and in the
+Facebook community: the app only checks for updates when asked.
+
+## Replace a release that nobody should keep
+
+A published version is not rebuilt in place. If a release must be redone, delete it and its tag
+on GitHub (Releases → the release → Delete, then `git push origin :refs/tags/v<VERSION>`), then tag
+the corrected commit again.
+
+## Website
+
+`site/` on `main` is published at the root of the `gh-pages` branch. After a change:
+
+    git fetch origin gh-pages
+    git push origin $(git commit-tree HEAD:site -p origin/gh-pages -m "Website for Swift Click <VERSION>"):refs/heads/gh-pages
+
+## Signing
+
+`release\windows\build.ps1 -Installer -Public -CertificateThumbprint <thumbprint> -TimestampUrl <https-url> -SupportUrl <https-url>`
+signs both executables, the installer and the uninstaller with an existing code-signing
+certificate, on a machine that holds it. The CI build is unsigned, and `release.json` says so.
+
+See [DEPLOYMENT.md](../DEPLOYMENT.md) for managed installation, verification and upgrades.
