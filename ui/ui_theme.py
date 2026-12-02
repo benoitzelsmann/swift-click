@@ -11,12 +11,14 @@ PALETTES = {
         subtle="#f0f2f5", hover="#e8ebf0", pressed="#dfe3ea", border="#e2e5ea",
         strong_border="#b4bac5", accent="#2563eb", accent_hover="#1d4fd8", on_accent="#ffffff",
         selection="#e7effd", focus="#2563eb", disabled="#8a909b", disabled_surface="#eef0f3",
-        track="#eef0f3", thumb="#c3c8d1", success="#1f7a45", danger="#c0262d", nav="#eff1f4"),
+        track="#eef0f3", thumb="#c3c8d1", success="#1f7a45", danger="#c0262d", nav="#eff1f4",
+        support="#e4572e", support_hover="#c94820", on_support="#ffffff"),
     "dark": dict(text="#eef0f3", muted="#a3aab6", canvas="#111317", surface="#1a1d22",
         subtle="#22262c", hover="#2a2f36", pressed="#323840", border="#2c3138",
         strong_border="#5d6470", accent="#6ea8fe", accent_hover="#8bb9ff", on_accent="#0b1220",
         selection="#1d3354", focus="#6ea8fe", disabled="#7d838e", disabled_surface="#1f2227",
-        track="#1a1d22", thumb="#474d57", success="#6fd39a", danger="#ff8a8a", nav="#1e2126"),
+        track="#1a1d22", thumb="#474d57", success="#6fd39a", danger="#ff8a8a", nav="#1e2126",
+        support="#e4572e", support_hover="#f06a43", on_support="#ffffff"),
 }
 _current = "light"
 
@@ -105,6 +107,9 @@ QPushButton#primary { background:@accent; color:@on_accent; border:1px solid @ac
 QPushButton#primary:hover { background:@accent_hover; border-color:@accent_hover; }
 QPushButton#primary:disabled { color:@disabled; background:@disabled_surface; border-color:@border; }
 QPushButton#danger { color:@danger; }
+QToolButton#support { background:@support; color:@on_support; border:1px solid @support; border-radius:9px; padding:6px 12px; font-weight:600; }
+QToolButton#support:hover { background:@support_hover; border-color:@support_hover; }
+QToolButton#support:focus { border-color:@text; }
 QPushButton#danger:hover { border-color:@danger; background:@surface; }
 QPushButton#danger:disabled { color:@disabled; background:@disabled_surface; border-color:@border; }
 QPushButton#quiet { border:1px solid transparent; background:transparent; color:@muted; padding:4px 8px; }

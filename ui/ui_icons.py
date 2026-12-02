@@ -453,27 +453,36 @@ def _paint_coffee(painter):
     painter.drawPath(heart)
 
 
-def coffee_pixmap(size, ratio=2.0):
+def coffee_pixmap(size, ratio=2.0, plate=False):
     pixmap = QPixmap(round(size*ratio),round(size*ratio))
     pixmap.setDevicePixelRatio(ratio)
     pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.scale(size/64,size/64)
+    if plate:
+        # White tile so the mug stays legible on the orange Support button.
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor("#ffffff"))
+        painter.drawRoundedRect(QRectF(0,0,64,64),14,14)
+        painter.translate(32,33)
+        painter.scale(.86,.86)
+        painter.translate(-31,-31)
     _paint_coffee(painter)
     painter.end()
     return pixmap
 
 
-def coffee_icon():
-    """Colour mug for the Ko-fi button; it keeps its colours in light and dark appearances."""
-    if "coffee_colour" not in _CACHE:
+def coffee_icon(plate=False):
+    """Colour mug for the Ko-fi buttons; it keeps its colours in light and dark appearances."""
+    key = "coffee_plate" if plate else "coffee_colour"
+    if key not in _CACHE:
         result = QIcon()
         for size in (16,20,24,32):
-            result.addPixmap(coffee_pixmap(size,1.0))
-            result.addPixmap(coffee_pixmap(size,2.0))
-        _CACHE["coffee_colour"] = result
-    return _CACHE["coffee_colour"]
+            result.addPixmap(coffee_pixmap(size,1.0,plate))
+            result.addPixmap(coffee_pixmap(size,2.0,plate))
+        _CACHE[key] = result
+    return _CACHE[key]
 
 
 def application_icon(path):

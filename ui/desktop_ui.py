@@ -4,6 +4,8 @@ import copy
 from pathlib import Path
 
 from PySide6.QtCore import (
+    QEvent,
+    QObject,
     QRectF,
     QSize,
     Qt,
@@ -20,6 +22,7 @@ from PySide6.QtWidgets import (
     QSizePolicy,
     QStackedWidget,
     QTextEdit,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -189,6 +192,49 @@ def push(text, callback, primary=False):
     widget.setCursor(Qt.CursorShape.PointingHandCursor)
     widget.clicked.connect(callback)
     return widget
+
+
+class CompactSupport(QObject):
+    """Keep the header on one line in every language: when the bar is too narrow the Support
+    button shows only its mug, then the version badge steps aside (Credits still shows it)."""
+
+    def __init__(self, button, version, parent):
+        super().__init__(parent)
+        self.button = button
+        self.version = version
+        self.fitting = False
+
+    def fits(self, header):
+        layout = header.layout()
+        layout.invalidate()
+        layout.activate()
+        widgets = [layout.itemAt(i).widget() for i in range(layout.count())]
+        # A fixed-size widget (the app mark) may hint wider than it is allowed to be.
+        return all(widget.width() >= min(widget.sizeHint().width(), widget.maximumWidth())
+                   for widget in widgets if widget is not None and widget.isVisibleTo(header))
+
+    def fit(self, header):
+        if self.fitting:
+            return
+        self.fitting = True
+        try:
+            # Widest first: label and version, then mug only, then mug without the version badge.
+            for style, version in ((Qt.ToolButtonStyle.ToolButtonTextBesideIcon, True),
+                                   (Qt.ToolButtonStyle.ToolButtonIconOnly, True),
+                                   (Qt.ToolButtonStyle.ToolButtonIconOnly, False)):
+                if self.button.toolButtonStyle() != style:
+                    self.button.setToolButtonStyle(style)
+                if self.version.isVisibleTo(header) != version:
+                    self.version.setVisible(version)
+                if self.fits(header):
+                    break
+        finally:
+            self.fitting = False
+
+    def eventFilter(self, watched, event):
+        if event.type() in (QEvent.Type.Resize, QEvent.Type.LayoutRequest):
+            self.fit(watched)
+        return False
 
 
 def card():
@@ -809,7 +855,9 @@ def build_ui(w):
     mark = ControllerImage("app-mark.png", "Swift Click")
     mark.setFixedSize(30, 30)
     nav.addWidget(mark)
-    nav.addWidget(label("Swift Click", "brand"))
+    brand = label("Swift Click", "brand")
+    brand.setWordWrap(False)
+    nav.addWidget(brand)
     w.version_label = label(f"v{w.app_version}","version")
     w.version_label.setWordWrap(False)
     nav.addWidget(w.version_label, 0, Qt.AlignmentFlag.AlignVCenter)
@@ -832,6 +880,26 @@ def build_ui(w):
         group_row.addWidget(item)
         w.nav[index] = item
     nav.addWidget(group, 0, Qt.AlignmentFlag.AlignVCenter)
+    import about_view
+    from ui_icons import coffee_icon
+    donate = about_view.donate_link()
+    w.support_button = None
+    if donate:
+        # Ko-fi stays one click away; below 940 px only the mug shows, with the label as tooltip.
+        w.support_button = QToolButton()
+        w.support_button.setObjectName("support")
+        w.support_button.setText("Support")
+        w.support_button.setToolTip("Support Swift Click on Ko-fi")
+        w.support_button.setAccessibleName("Support Swift Click on Ko-fi")
+        w.support_button.setIcon(coffee_icon(plate=True))
+        w.support_button.setIconSize(QSize(22, 22))
+        w.support_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        w.support_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        w.support_button.clicked.connect(lambda: about_view.open_link(donate))
+        nav.addSpacing(6)
+        nav.addWidget(w.support_button, 0, Qt.AlignmentFlag.AlignVCenter)
+        w.support_compact = CompactSupport(w.support_button, w.version_label, header)
+        header.installEventFilter(w.support_compact)
     outer.addWidget(header)
     w.subnav_frame = QFrame()
     w.subnav_frame.setObjectName("subnav")
