@@ -156,7 +156,7 @@ BUTTON_ICONS = {
     "Test": "play", "Show": "eye", "Save": "check", "Save window": "check", "Save directions": "check",
     "Save action": "check", "Done": "check", "Confirm action": "check", "Refresh": "refresh",
     "Refresh networks": "refresh", "Reset": "reset", "Reset timings": "reset", "Restore MyWhoosh link": "reset",
-    "Start session": "play", "Stop": "stop", "Open MyWhoosh": "open", "Open GitHub": "code", "Visit website": "globe", "Join the community": "community",
+    "Start session": "play", "Stop": "stop", "Open MyWhoosh": "open", "Open GitHub": "code", "Visit website": "globe", "Join the community": "community", "Buy me a coffee": "coffee",
     "View release": "open", "Third-party licenses": "document", "Check for updates": "update",
     "Send an email": "mail", "Report a problem": "bug", "Suggest an improvement": "idea",
     "Copy technical details": "copy", "Export settings": "export", "Restore settings": "import",

@@ -4,6 +4,8 @@ Ride **MyWhoosh on Windows with a right-hand Zwift Click V2 or a Zwift Click V1*
 
 [Download for Windows](https://github.com/benoitzelsmann/swift-click/releases/latest) · [Website](https://benoitzelsmann.github.io/swift-click/) · [Community](https://www.facebook.com/groups/1113287361465366/) · [Report an issue](https://github.com/benoitzelsmann/swift-click/issues) · [Installation](docs/INSTALLATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Privacy](docs/PRIVACY.md)
 
+<a href="https://ko-fi.com/E0R52AQP7G"><img height="36" style="border:0px;height:36px;" src="https://storage.ko-fi.com/cdn/kofi6.png?v=6" border="0" alt="Buy Me a Coffee at ko-fi.com" /></a>
+
 ![Controller buttons: every gesture of Y, A, B, Z and + assigned to MyWhoosh, media and routine actions](docs/images/controller-buttons.png)
 
 ## Why Swift Click
@@ -109,7 +111,7 @@ More detail in the [windows, clicks and routines guide](docs/ACTIONS.md).
 - **Advanced controls**: lateral moves over the network (default) or with the A / D keys.
 - **Settings backup**: export everything to one local file and restore it later; a recovery copy is kept before every restore.
 - **Updates**: checked only when you ask.
-- **Contact**: report a problem or suggest an improvement; *Copy technical details* adds versions and connection states without any personal data.
+- **Contact**: report a problem or suggest an improvement; *Copy technical details* adds versions and connection states without any personal data. The same page links to the community and to Ko-fi if you'd like to support the project.
 
 ## Install
 
@@ -128,6 +130,8 @@ Requires Windows 10 22H2 or Windows 11 (x64) with Bluetooth, and MyWhoosh on the
 ## Community
 
 Join the [Swift Click Community on Facebook](https://www.facebook.com/groups/1113287361465366/) to get help with setup, share your button layouts and routines, suggest features, and test new versions before they're released. Bugs can also be reported on [GitHub Issues](https://github.com/benoitzelsmann/swift-click/issues). For a quick overview to share with friends, see the [Swift Click website](https://benoitzelsmann.github.io/swift-click/).
+
+Swift Click is free and built in my spare time. If it makes your rides better, you can [buy me a coffee on Ko-fi](https://ko-fi.com/E0R52AQP7G) ☕
 
 ## Compared with BikeControl
 

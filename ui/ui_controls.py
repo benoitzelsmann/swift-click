@@ -201,6 +201,17 @@ def show_message(parent, title, text, *, warning=False):
     message_box(parent, title, text, warning=warning).exec()
 
 
+def open_message(parent, title, text, *, warning=False):
+    """Window-modal message that returns at once.
+
+    Use it from asyncio tasks: under qasync, exec() inside a task stops every other
+    task that wakes meanwhile (Bluetooth input, hold repeats, the MyWhoosh link)."""
+    box = message_box(parent, title, text, warning=warning)
+    box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+    box.open()
+    return box
+
+
 class CountdownOverlay(QFrame):
     def __init__(self, title):
         super().__init__(None, Qt.WindowType.ToolTip | Qt.WindowType.FramelessWindowHint |

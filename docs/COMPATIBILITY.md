@@ -1,6 +1,6 @@
-# Swift Click 3.7.0 compatibility
+# Swift Click 4.0.0 compatibility
 
-3.7.0 is a beta for Windows, with an unsigned installer, and for macOS on Apple Silicon, with a disk image
+4.0.0 is a beta for Windows, with an unsigned installer, and for macOS on Apple Silicon, with a disk image
 that is not notarized. 3.5.0 remains the stable Windows release. The following separates implemented
 features, completed checks and hardware qualification still in progress.
 
@@ -31,7 +31,7 @@ Five editable timing controls were added in 1.4.0. Existing configurations recei
 
 ## Completed checks
 
-- 276 automated tests cover gesture boundaries/exclusivity, mute assignment,
+- 304 automated tests cover gesture boundaries/exclusivity, mute assignment,
   multimedia key pairs, migration, saved references, routine editing/reordering,
   cancellation, activation denial, covered clicks and held-key release. Version 3.0
   also covers backup/recovery, catalogue filtering, routine duplication, system

@@ -37,6 +37,10 @@ def export_backup(path, configuration):
 def restore_backup(controller, configuration):
     """Validate first, preserve current data, then commit using the controller."""
     restored = validate(configuration)
+    from controller import address_usable
+    if not address_usable(restored["address"]):
+        # Saved on the other system (MAC address vs macOS UUID): find the controller again.
+        restored["address"] = ""
     if controller.connected or (controller.task and not controller.task.done()) or controller.oad_pending or controller.windows.lock.locked():
         raise ValueError("Disconnect the controller before restoring a backup.")
     directory = config_dir() / "backups"
@@ -95,6 +99,10 @@ def choose_import(window):
         window.route_duration.setValue(configuration["navigation"]["press_ms"])
         window.intensity_clicks.setValue(configuration["navigation"]["intensity_clicks"])
         window.route_via.setCurrentIndex(max(0, window.route_via.findData(configuration["navigation"]["route_via"])))
+        blocked = window.model_choice.blockSignals(True)
+        window.model_choice.setCurrentIndex(max(0, window.model_choice.findData(
+            window.controller.config.get("preferred_model", "auto"))))
+        window.model_choice.blockSignals(blocked)
         window.refresh()
         show_message(window, "Settings restored", tr("Your previous settings were saved to:") + "\n" + str(recovery))
     except (OSError, ValueError) as exc:

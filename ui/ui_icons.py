@@ -351,6 +351,21 @@ def _render_icon(name, color):
         path.cubicTo(11.5,15,9,12.5,3,12)
         path.cubicTo(9,11.5,11.5,9,12,3)
         painter.drawPath(path)
+    elif name == "coffee":
+        path = QPainterPath(QPointF(4,10))
+        path.lineTo(17,10)
+        path.lineTo(17,15)
+        path.cubicTo(17,18.5,14.5,20.5,10.5,20.5)
+        path.cubicTo(6.5,20.5,4,18.5,4,15)
+        path.closeSubpath()
+        painter.drawPath(path)
+        handle = QPainterPath(QPointF(17,11.5))
+        handle.cubicTo(21.5,11.5,21.5,16.5,17,16.5)
+        painter.drawPath(handle)
+        for x in (8,12):
+            steam = QPainterPath(QPointF(x,7.5))
+            steam.cubicTo(x-1.5,6,x+1.5,5,x,3.5)
+            painter.drawPath(steam)
     elif name == "bike":
         painter.drawEllipse(QPointF(6,16),4,4)
         painter.drawEllipse(QPointF(18,16),4,4)

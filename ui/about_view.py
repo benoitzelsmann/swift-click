@@ -21,6 +21,23 @@ def contact_email():
     return value if re.fullmatch(r"[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+", value) else ""
 
 
+def donate_link():
+    value = metadata().get("donate", "").strip()
+    return value if value.startswith("https://") else ""
+
+
+def notices_dir(platform=None, executable=None, frozen=None):
+    """Third-party license folder: next to SwiftClick.exe, or in the .app Resources."""
+    platform = platform or sys.platform
+    executable = Path(executable or sys.executable)
+    frozen = getattr(sys, "frozen", False) if frozen is None else frozen
+    if not frozen:
+        return Path(__file__).parent / "dist/notices"
+    if platform == "darwin":
+        return executable.parent.parent / "Resources" / "notices"
+    return executable.parent / "notices"
+
+
 def open_link(url):
     return QDesktopServices.openUrl(QUrl(url))
 
@@ -137,7 +154,7 @@ def build_about_pages(w):
     w.update_status = label("", "muted")
     update_content.addWidget(w.update_status)
     box.addWidget(update_surface)
-    notices = Path(sys.executable).parent / "notices" if getattr(sys, "frozen", False) else Path(__file__).parent / "dist/notices"
+    notices = notices_dir()
     licenses = push("Third-party licenses", lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(notices))))
     licenses.setEnabled(notices.is_dir())
     links.insertWidget(2, licenses)
@@ -168,6 +185,18 @@ def build_about_pages(w):
     community_row.addStretch()
     community_content.addLayout(community_row)
     box.addWidget(community_surface)
+    donate = donate_link()
+    if donate:
+        donate_surface, donate_content = card()
+        donate_content.addWidget(label("Support Swift Click", size=18))
+        donate_content.addWidget(label("Swift Click is free. If it makes your rides better, you can buy me a coffee.", "muted"))
+        donate_row = QHBoxLayout()
+        donate_row.setSpacing(10)
+        w.donate_button = push("Buy me a coffee", lambda: open_link(donate))
+        donate_row.addWidget(w.donate_button)
+        donate_row.addStretch()
+        donate_content.addLayout(donate_row)
+        box.addWidget(donate_surface)
     w.support_status = label("", "muted")
     content.addWidget(w.support_status)
     email = contact_email()

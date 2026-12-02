@@ -513,7 +513,11 @@ class RoutinesPage(QWidget):
             for gesture,binding in mapping.items():
                 if isinstance(binding,dict) and binding.get("routine_id") == self.ident:
                     mapping[gesture] = "none"
-        self.owner.controller.save(cfg)
+        try:
+            self.owner.controller.save(cfg)
+        except (ValueError, OSError) as exc:
+            self.owner.show_error(str(exc))
+            return
         self.ident = None
         self.reload()
         self.owner.load_bindings()
