@@ -143,7 +143,9 @@ Join the [Swift Click Community on Facebook](https://www.facebook.com/groups/111
   </tr>
 </table>
 
-The same card is in the app under **Settings → Contact**.
+The same card is in the app under **Settings → Contact**:
+
+![Contact page in Swift Click: feedback, community and the Support Swift Click card with its Buy me a coffee button](docs/images/contact.png)
 
 ## Compared with BikeControl
 
