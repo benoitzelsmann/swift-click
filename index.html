@@ -119,7 +119,7 @@ header .in{display:flex;align-items:center;gap:24px;height:64px}
 .drawer .btn{margin:16px 0 20px;width:100%;justify-content:center}
 
 /* hero */
-.hero{padding-top:clamp(40px,6vw,80px);padding-bottom:24px}
+.hero{padding-top:clamp(40px,6vw,80px);padding-bottom:clamp(40px,5vw,72px)}
 .hero-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 56px;align-items:start}
 .hero-top .lead{margin:0}
 .req{font-size:15px;color:var(--muted);margin:14px 0 0}
@@ -140,12 +140,6 @@ header .in{display:flex;align-items:center;gap:24px;height:64px}
 .call dd{margin:0;font-weight:500}
 .map-note{text-align:center;font-size:14px;color:var(--muted);margin:24px 0 0}
 
-/* spec row */
-.specs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink);margin-top:56px}
-.specs div{padding:18px 20px 0 0;border-right:1px solid var(--rule);margin-right:20px}
-.specs div:last-child{border-right:0;margin-right:0}
-.specs b{display:block;font:700 clamp(34px,4vw,48px)/1 "Barlow Condensed",sans-serif;white-space:nowrap}
-.specs span{display:block;color:var(--muted);font-size:15px;margin-top:6px}
 
 /* features */
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:40px 64px;align-items:start}
@@ -159,7 +153,6 @@ header .in{display:flex;align-items:center;gap:24px;height:64px}
 .trow>b{font:600 20px "Barlow Condensed",sans-serif}
 .track{position:relative;height:30px;background:repeating-linear-gradient(90deg,var(--rule) 0 1px,transparent 1px 10%)}
 .seg{position:absolute;top:5px;height:20px;border-radius:4px;background:var(--ink)}
-.seg.ghost{background:transparent;border:1.5px dashed var(--muted)}
 .tick{position:absolute;top:0;bottom:0;width:2px;background:var(--accent)}
 .tlabel{grid-column:2;font-size:14px;color:var(--muted);margin-top:-4px}
 .axis{display:grid;grid-template-columns:84px minmax(0,1fr);gap:16px;font-size:13px;color:var(--muted)}
@@ -235,9 +228,6 @@ footer a{text-decoration:none}
   .hero-top,.two,.row{grid-template-columns:minmax(0,1fr)}
   .row.flip>:first-child{order:0}
   .sticky{position:static}
-  .specs{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .specs div:nth-child(2){border-right:0;margin-right:0}
-  .specs div:nth-child(n+3){border-top:1px solid var(--rule);margin-top:18px}
   footer .in{grid-template-columns:repeat(2,minmax(0,1fr))}
   footer .in>:first-child{grid-column:1/-1}
 }
@@ -306,7 +296,7 @@ footer a{text-decoration:none}
           <a class="btn btn-solid" href="https://github.com/benoitzelsmann/swift-click/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>Download for Windows</a>
           <a class="btn btn-line" href="https://github.com/benoitzelsmann/swift-click/releases/tag/v4.0.0">4.0 beta for Windows and Mac</a>
         </div>
-        <p class="req">Windows 10 22H2 or 11 (64-bit) with Bluetooth. No account, no subscription.</p>
+        <p class="req"><strong>Completely free, no account.</strong> No subscription, no telemetry. Windows 10 22H2 or 11 (64-bit) with Bluetooth.</p>
       </div>
     </div>
     <div class="map" id="map">
@@ -316,12 +306,6 @@ footer a{text-decoration:none}
       <div class="col r"><div class="call" data-k="A"><h3><span class="key" style="background:var(--a)">A</span>Button A</h3><dl><dt>Simple</dt><dd>Volume up</dd><dt>Double</dt><dd>Junction right</dd><dt>Long</dt><dd>Next track</dd></dl></div><div class="call" data-k="+"><h3><span class="key" style="background:var(--plus);color:var(--bg)">+</span>Plus</h3><dl><dt>Simple</dt><dd>Play / pause</dd><dt>Double</dt><dd>Mute / unmute</dd><dt>Long</dt><dd>Skip ad and return</dd></dl></div></div>
     </div>
     <p class="map-note">An example layout. Every press is yours to assign under Settings → Buttons.</p>
-    <div class="specs">
-      <div><b>€0</b><span>No account, no subscription, no telemetry</span></div>
-      <div><b>5 × 4</b><span>Buttons on the Click V2, presses per button</span></div>
-      <div><b>1–10 %</b><span>ERG intensity change per press</span></div>
-      <div><b>2</b><span>Languages: English and French</span></div>
-    </div>
   </div>
 </section>
 
@@ -351,7 +335,7 @@ footer a{text-decoration:none}
       </div>
       <div class="timing" role="img" aria-label="Press timings: Simple fires on release of a short press, Double is two presses within 300 milliseconds, Long fires after 650 milliseconds, Hold starts after 1.5 seconds and repeats while held">
         <div class="trow"><b>Simple</b><div class="track"><span class="seg" style="left:0;width:12%"></span></div><span class="tlabel">Short press, fires on release</span></div>
-        <div class="trow"><b>Double</b><div class="track"><span class="seg ghost" style="left:0;width:15%"></span><span class="seg" style="left:0;width:5%"></span><span class="seg" style="left:9%;width:5%"></span></div><span class="tlabel">Two presses within 300 ms</span></div>
+        <div class="trow"><b>Double</b><div class="track"><span class="seg" style="left:0;width:5%"></span><span class="seg" style="left:9%;width:5%"></span></div><span class="tlabel">Two presses within 300 ms</span></div>
         <div class="trow"><b>Long</b><div class="track"><span class="seg" style="left:0;width:40%"></span><span class="tick" style="left:32.5%"></span></div><span class="tlabel">Held past 650 ms</span></div>
         <div class="trow"><b>Hold</b><div class="track"><span class="seg" style="left:0;width:100%;background:linear-gradient(90deg,var(--ink) 75%,var(--accent) 75%)"></span><span class="tick" style="left:75%"></span></div><span class="tlabel">Held past 1.5 s, repeats while held</span></div>
         <div class="axis"><div></div><div><span style="left:0">0</span><span style="left:15%">300 ms</span><span style="left:32.5%">650 ms</span><span style="left:75%">1.5 s</span><span style="left:100%">2 s</span></div></div>
