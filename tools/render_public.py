@@ -128,13 +128,13 @@ with tempfile.TemporaryDirectory() as data:
         cfg['buttons']['plus']['long']={'action':'routine','routine_id':routine_id}
     w.controller.config=validate(cfg)
     w.controller.router.config=w.controller.config
-    _CACHE[('app','C:/Demo/MyWhoosh.exe')]=QIcon(str(ROOT/'assets/mywhoosh.png'))
+    _CACHE[('app','C:/Demo/MyWhoosh.exe')]=QIcon(str(ROOT/'swift_click/resources/assets/mywhoosh.png'))
     installed_edge = Path(os.environ.get('ProgramFiles(x86)','C:/Program Files (x86)')) / 'Microsoft/Edge/Application/msedge.exe'
     _CACHE[('app',browser.path)]=executable_icon(installed_edge)
     for target in w.controller.config['windows'].values():
         name=Path(target['path']).name.casefold()
         if 'mywhoosh' in name:
-            _CACHE[('app',target['path'])]=QIcon(str(ROOT/'assets/mywhoosh.png'))
+            _CACHE[('app',target['path'])]=QIcon(str(ROOT/'swift_click/resources/assets/mywhoosh.png'))
         elif name=='msedge.exe':
             _CACHE[('app',target['path'])]=executable_icon(installed_edge)
     w.load_bindings()
