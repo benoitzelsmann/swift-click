@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Swift Click — Use your Zwift Click with MyWhoosh on Windows (free)</title>
-<meta name="description" content="Swift Click is a free Windows app that lets you use a Zwift Click V2 controller with MyWhoosh: virtual shifting, steering, junction choices, ERG intensity, media controls and one-press routines. No account, no subscription.">
+<meta name="description" content="Swift Click is a free Windows app that lets you use a Zwift Click V2 (right) or Click V1 with MyWhoosh: virtual shifting, steering, junction choices, ERG intensity, media controls, keyboard shortcuts and one-press routines. No account, no subscription.">
 <link rel="canonical" href="https://benoitzelsmann.github.io/swift-click/">
 <meta name="google-site-verification" content="0iAB3sMhUX_ZPPivFHxk-Fyz12uVrb-d21KKqjJ2uBg">
 <meta name="msvalidate.01" content="01E8C645C51907858967F6520EFC6310">
@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#2563eb">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Swift Click — Zwift Click for MyWhoosh on Windows">
-<meta property="og:description" content="Free Windows app: shift gears, steer, choose junctions, set ERG intensity and control your music from a Zwift Click V2 while riding MyWhoosh.">
+<meta property="og:description" content="Free Windows app: shift gears, steer, choose junctions, set ERG intensity and control your music from a Zwift Click V2 or V1 while riding MyWhoosh.">
 <meta property="og:url" content="https://benoitzelsmann.github.io/swift-click/">
 <meta property="og:image" content="https://benoitzelsmann.github.io/swift-click/images/og.png">
 <meta property="og:image:width" content="1640">
@@ -26,7 +26,7 @@
   "name": "Swift Click",
   "applicationCategory": "SportsApplication",
   "operatingSystem": "Windows 10 22H2, Windows 11 (x64)",
-  "description": "Free Windows app that connects a Zwift Click V2 controller to MyWhoosh for virtual shifting, steering, junction choices, ERG intensity, media controls and routines.",
+  "description": "Free Windows app that connects a Zwift Click V2 (right) or Click V1 controller to MyWhoosh for virtual shifting, steering, junction choices, ERG intensity, media controls, keyboard shortcuts and routines.",
   "url": "https://benoitzelsmann.github.io/swift-click/",
   "downloadUrl": "https://github.com/benoitzelsmann/swift-click/releases/latest",
   "softwareVersion": "3.5.0",
@@ -41,13 +41,13 @@
   "@type": "FAQPage",
   "mainEntity": [
     {"@type": "Question", "name": "Can I use a Zwift Click with MyWhoosh?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Yes, on Windows, with Swift Click. It reads the right-hand Zwift Click V2 over Bluetooth and sends gear changes and steering to MyWhoosh through the OpenBikeControl protocol."}},
+     "acceptedAnswer": {"@type": "Answer", "text": "Yes, on Windows, with Swift Click. It reads the right-hand Zwift Click V2 or a Zwift Click V1 over Bluetooth and sends gear changes and steering to MyWhoosh through the OpenBikeControl protocol."}},
     {"@type": "Question", "name": "Is Swift Click free?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Yes. No account, no subscription, no daily action limit and no telemetry."}},
+     "acceptedAnswer": {"@type": "Answer", "text": "Yes. No account, no subscription, no daily action limit and no telemetry. If you'd like to support the project, you can buy the developer a coffee on Ko-fi."}},
     {"@type": "Question", "name": "Which controllers are supported?",
-     "acceptedAnswer": {"@type": "Answer", "text": "The right-hand Zwift Click V2 (buttons Y, A, B, Z and +). The left-hand controller, Click V1, Zwift Play and Zwift Ride are not supported."}},
+     "acceptedAnswer": {"@type": "Answer", "text": "The right-hand Zwift Click V2 (buttons Y, A, B, Z and +) and the Zwift Click V1 (+ and −). The left-hand Click V2 needs a daily unlock from Zwift's servers, so it is not supported; neither are Zwift Play and Zwift Ride."}},
     {"@type": "Question", "name": "Does Swift Click work on Mac, iPad, Android or Apple TV?",
-     "acceptedAnswer": {"@type": "Answer", "text": "No. Swift Click runs on Windows 10 22H2 or Windows 11 (64-bit) with Bluetooth. MyWhoosh can run on the same PC or on another device on the same network."}},
+     "acceptedAnswer": {"@type": "Answer", "text": "Swift Click runs on Windows 10 22H2 or Windows 11 (64-bit) with Bluetooth. The Swift Click 4.0 beta also runs on Macs with Apple Silicon (M1 and later, macOS 13 or newer); download it from the GitHub releases page. The Mac version has not yet been confirmed on a real Mac. MyWhoosh can run on the same PC or on another device on the same network."}},
     {"@type": "Question", "name": "Can I choose my direction at junctions in MyWhoosh with the Zwift Click?",
      "acceptedAnswer": {"@type": "Answer", "text": "Yes. Swift Click reads MyWhoosh's direction tiles on screen when you press and clicks the left, straight or right arrow, whether two or three tiles are shown."}},
     {"@type": "Question", "name": "Can I change the ERG intensity in MyWhoosh with the Zwift Click?",
@@ -109,6 +109,9 @@ nav.links a:hover { color:#fff; text-decoration:none; }
 .hero h1 { font-size:clamp(36px, 5.4vw, 60px); line-height:1.06; margin:0 0 20px; letter-spacing:-.02em; }
 .hero p.lead { font-size:19px; color:#c9d6ee; margin:0 0 30px; max-width:560px; }
 .cta { display:flex; flex-wrap:wrap; gap:12px; }
+.beta-pill { display:inline-flex; align-items:center; gap:8px; margin:0 0 18px; padding:6px 14px 6px 6px; border-radius:999px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.18); color:#dbe6f8; font-size:14px; font-weight:500; }
+.beta-pill:hover { background:rgba(255,255,255,.14); text-decoration:none; }
+.beta-pill b { background:#2563eb; color:#fff; border-radius:999px; padding:2px 10px; font-size:12px; letter-spacing:.06em; text-transform:uppercase; }
 .badges { display:flex; flex-wrap:wrap; gap:8px 18px; margin-top:26px; color:#a9bfe3; font-size:14px; }
 .badges span::before { content:"✓ "; color:#6ea8fe; font-weight:700; }
 .hero-art { position:relative; display:flex; justify-content:center; }
@@ -210,8 +213,9 @@ footer nav { display:flex; gap:18px; flex-wrap:wrap; }
   <div class="wrap">
     <div>
       <p class="eyebrow">Free · Windows · No account</p>
+      <a class="beta-pill" href="https://github.com/benoitzelsmann/swift-click/releases/tag/v4.0.0"><b>New</b>Swift Click 4.0 beta for Windows and Mac →</a>
       <h1>Ride MyWhoosh with your Zwift Click.</h1>
-      <p class="lead">Swift Click turns the five buttons of a Zwift Click V2 into gear changes, steering, junction choices, ERG intensity, music controls and one-press routines, so you never leave the saddle to reach the keyboard or the mouse.</p>
+      <p class="lead">Swift Click turns the buttons of a Zwift Click V2 or Click V1 into gear changes, steering, junction choices, ERG intensity, music controls, keyboard shortcuts and one-press routines, so you never leave the saddle to reach the keyboard or the mouse.</p>
       <div class="cta">
         <a class="btn btn-primary" href="https://github.com/benoitzelsmann/swift-click/releases/latest">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>
@@ -220,7 +224,7 @@ footer nav { display:flex; gap:18px; flex-wrap:wrap; }
         <a class="btn btn-ghost" href="https://www.facebook.com/groups/1113287361465366/">Join the community</a>
         <a class="btn btn-ghost" href="https://github.com/benoitzelsmann/swift-click">GitHub</a>
       </div>
-      <div class="badges"><span>Virtual shifting</span><span>Steering &amp; junctions</span><span>ERG intensity</span><span>Media controls</span><span>No subscription</span></div>
+      <div class="badges"><span>Virtual shifting</span><span>Steering &amp; junctions</span><span>ERG intensity</span><span>Media controls</span><span>Keyboard shortcuts</span><span>No subscription</span></div>
     </div>
     <div class="hero-art"><img src="images/controller.png" alt="Zwift Click V2 right controller with Y, Z, A, B and + buttons" width="640" height="640"></div>
   </div>
@@ -231,7 +235,7 @@ footer nav { display:flex; gap:18px; flex-wrap:wrap; }
     <h2>Why Swift Click</h2>
     <p class="sub">Many smart trainers ship with a Zwift Click. MyWhoosh is free to ride, but the Click doesn't pair with it for shifting. Swift Click bridges the two: it reads the controller over Bluetooth and talks to MyWhoosh on your local network through the OpenBikeControl protocol.</p>
     <div class="steps">
-      <div class="step"><h3>Connect</h3><p>Pair the controller and MyWhoosh once, on a single Connections page with step-by-step guides.</p></div>
+      <div class="step"><h3>Connect</h3><p>Choose Click V1 or Click V2, then pair it and MyWhoosh once, on a single Connections page with step-by-step guides.</p></div>
       <div class="step"><h3>Assign</h3><p>Pick an action for each gesture of each button on a visual diagram of the controller.</p></div>
       <div class="step"><h3>Ride</h3><p>Swift Click runs quietly in the background and sends every action the moment you press.</p></div>
     </div>
@@ -241,7 +245,7 @@ footer nav { display:flex; gap:18px; flex-wrap:wrap; }
 <section class="alt" id="features">
   <div class="wrap">
     <h2>Everything from the handlebars</h2>
-    <p class="sub">Five buttons, four gestures each: Simple, Double, Long and Hold. Up to twenty actions on one small controller.</p>
+    <p class="sub">Five buttons on the Click V2, two on the Click V1, four gestures each: Simple, Double, Long and Hold. Up to twenty actions on one small controller.</p>
     <div class="grid">
       <div class="card">
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></div>
@@ -265,8 +269,8 @@ footer nav { display:flex; gap:18px; flex-wrap:wrap; }
       </div>
       <div class="card">
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l7 17 2.5-7.5L21 11z"/></svg></div>
-        <h3>Mouse clicks</h3>
-        <p>Click a saved spot on screen, like a "Skip ad" button, then the pointer goes back where it was. It never clicks a covered window.</p>
+        <h3>Mouse &amp; keyboard</h3>
+        <p>Click a saved spot on screen, like a "Skip ad" button, and the pointer goes back where it was. Or record any keyboard shortcut, such as Ctrl + Shift + S, and replay it with a press.</p>
       </div>
       <div class="card">
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></div>
@@ -277,8 +281,20 @@ footer nav { display:flex; gap:18px; flex-wrap:wrap; }
   </div>
 </section>
 
-<section>
+<section id="controllers">
   <div class="wrap">
+    <div class="split reverse">
+      <div>
+        <h2>Click V1 or Click V2</h2>
+        <p>On the <strong>Connections</strong> page, pick <em>Auto-detect</em>, <em>Zwift Click V1</em> or <em>Zwift Click V2 · right side</em>, then connect. <strong>Forget this controller</strong> lets you switch pods at any time, and every button keeps its actions.</p>
+        <ul>
+          <li><strong>Click V2 right</strong>: Y, A, B, Z and +</li>
+          <li><strong>Click V1</strong>: + and −</li>
+          <li><strong>Click V2 left</strong>: not supported, because it needs a daily unlock from Zwift's servers</li>
+        </ul>
+      </div>
+      <img class="shot" src="images/connections.png" alt="Swift Click Connections page: choose Auto-detect, Zwift Click V1 or Zwift Click V2 right side, then connect the controller and MyWhoosh" width="900" height="620" loading="lazy">
+    </div>
     <div class="split">
       <div>
         <h2>Your controller, your layout</h2>
@@ -342,14 +358,15 @@ footer nav { display:flex; gap:18px; flex-wrap:wrap; }
 <section id="install">
   <div class="wrap">
     <h2>Install in two minutes</h2>
-    <p class="sub">Windows 10 22H2 or Windows 11 (64-bit) with Bluetooth, a right-hand Zwift Click V2, and MyWhoosh on the same PC or local network.</p>
+    <p class="sub">Windows 10 22H2 or Windows 11 (64-bit) with Bluetooth, a right-hand Zwift Click V2 or a Zwift Click V1, and MyWhoosh on the same PC or local network.</p>
     <ol class="install">
       <li><span>Download the file ending in <strong>Setup.exe</strong> from the <a href="https://github.com/benoitzelsmann/swift-click/releases/latest">latest release</a> and run it. Python is included.</span></li>
-      <li><span>In <strong>Connections</strong>, wake the controller and choose <strong>Connect</strong>.</span></li>
+      <li><span>In <strong>Connections</strong>, choose your controller (or leave <em>Auto-detect</em>), wake it and choose <strong>Connect</strong>.</span></li>
       <li><span>Choose <strong>Connect</strong> for MyWhoosh, then in MyWhoosh click the <strong>OpenBikeControl</strong> handlebar icon and accept with <strong>YES</strong>.</span></li>
       <li><span>Assign your buttons under <strong>Settings → Buttons</strong>, and ride.</span></li>
     </ol>
     <p class="note">The installer isn't code-signed yet, so Windows may show a warning: choose <strong>More info → Run anyway</strong>. Only download Swift Click from the official GitHub page. Updating keeps your settings.</p>
+    <p class="note"><strong>Swift Click 4.0 beta.</strong> Want the newest version? The <a href="https://github.com/benoitzelsmann/swift-click/releases/tag/v4.0.0">4.0 beta</a> brings Zwift Click V1 support, keyboard shortcuts, smoother video seeking while you hold a button, a steadier MyWhoosh link and a version for Macs with Apple Silicon (M1 and later, macOS 13 or newer). Download <strong>SwiftClick-4.0.0-Setup.exe</strong> for Windows or <strong>SwiftClick-4.0.0-macOS-arm64.dmg</strong> for a Mac. It is a beta: it has not yet been tested during a ride, and the Mac version has not yet been confirmed on a real Mac. The stable download above stays on 3.5.0, and installing the beta keeps your settings.</p>
   </div>
 </section>
 
@@ -357,9 +374,10 @@ footer nav { display:flex; gap:18px; flex-wrap:wrap; }
   <div class="wrap">
     <h2>Frequently asked questions</h2>
     <p class="sub">More answers and live help in the community.</p>
-    <details><summary>Is Swift Click really free?</summary><p>Yes. No account, no subscription, no daily action limit and no telemetry. Settings, positions and logs stay on your PC.</p></details>
-    <details><summary>Which controllers are supported?</summary><p>The right-hand Zwift Click V2 (buttons Y, A, B, Z and +). The left-hand controller, Click V1, Zwift Play and Zwift Ride are not supported yet.</p></details>
-    <details><summary>Does it work on Mac, iPad, Android or Apple TV?</summary><p>Swift Click runs on Windows only. MyWhoosh itself can run on the same PC or on another device on the same network.</p></details>
+    <details><summary>Is Swift Click really free?</summary><p>Yes. No account, no subscription, no daily action limit and no telemetry. Settings, positions and logs stay on your PC. If it makes your rides better, you can <a href="https://ko-fi.com/E0R52AQP7G">buy me a coffee on Ko-fi</a>.</p></details>
+    <details><summary>Which controllers are supported?</summary><p>The right-hand Zwift Click V2 (buttons Y, A, B, Z and +) and the Zwift Click V1 (+ and −). Zwift Play and Zwift Ride are not supported.</p></details>
+    <details><summary>Why isn't the left Click V2 supported?</summary><p>The left-hand Click V2 stays locked until the Zwift app has it unlocked by Zwift's servers with your Zwift account, about once a day. That unlock is signed by Zwift and can't be reproduced offline, so Swift Click uses the right-hand side, which is never locked.</p></details>
+    <details><summary>Does it work on Mac, iPad, Android or Apple TV?</summary><p>Swift Click runs on Windows. The <a href="https://github.com/benoitzelsmann/swift-click/releases/tag/v4.0.0">Swift Click 4.0 beta</a> also runs on Macs with Apple Silicon (M1 and later, macOS 13 or newer); it has not yet been confirmed on a real Mac. MyWhoosh itself can run on the same PC or on another device on the same network.</p></details>
     <details><summary>Does it work with Zwift, Rouvy or other apps?</summary><p>Swift Click is built for MyWhoosh. If you'd like another app, suggest it in the community.</p></details>
     <details><summary>MyWhoosh won't connect.</summary><p>Make sure both are on the same network. In Swift Click choose Connect for MyWhoosh, then click the OpenBikeControl icon in MyWhoosh and accept with YES. If Windows asks, allow Swift Click on private networks. Still nothing? Restart MyWhoosh and connect again.</p></details>
     <details><summary>I can only set one action per button.</summary><p>Only Simple is on by default. Go to Settings → Buttons → Manage presses, tick Double, Long or Hold, choose Done, then assign actions to the new slots.</p></details>
@@ -378,6 +396,10 @@ footer nav { display:flex; gap:18px; flex-wrap:wrap; }
       <div class="cta">
         <a class="btn btn-primary" href="https://www.facebook.com/groups/1113287361465366/">Join on Facebook</a>
         <a class="btn btn-ghost" href="https://github.com/benoitzelsmann/swift-click/issues">Report an issue</a>
+        <a class="btn btn-ghost" href="https://ko-fi.com/E0R52AQP7G">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h13v5c0 3.5-2.5 5.5-6.5 5.5S4 18.5 4 15zM17 11.5c4.5 0 4.5 5 0 5M8 7.5c-1.5-1.5 1.5-2.5 0-4M12 7.5c-1.5-1.5 1.5-2.5 0-4"/></svg>
+          Buy me a coffee
+        </a>
       </div>
     </div>
   </div>
@@ -392,6 +414,7 @@ footer nav { display:flex; gap:18px; flex-wrap:wrap; }
       <a href="https://github.com/benoitzelsmann/swift-click/releases/latest">Download</a>
       <a href="https://github.com/benoitzelsmann/swift-click/blob/main/docs/PRIVACY.md">Privacy</a>
       <a href="https://www.facebook.com/groups/1113287361465366/">Community</a>
+      <a href="https://ko-fi.com/E0R52AQP7G">Support</a>
     </nav>
   </div>
 </footer>
