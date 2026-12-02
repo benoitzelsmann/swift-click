@@ -131,7 +131,19 @@ Requires Windows 10 22H2 or Windows 11 (x64) with Bluetooth, and MyWhoosh on the
 
 Join the [Swift Click Community on Facebook](https://www.facebook.com/groups/1113287361465366/) to get help with setup, share your button layouts and routines, suggest features, and test new versions before they're released. Bugs can also be reported on [GitHub Issues](https://github.com/benoitzelsmann/swift-click/issues). For a quick overview to share with friends, see the [Swift Click website](https://benoitzelsmann.github.io/swift-click/).
 
-Swift Click is free and built in my spare time. If it makes your rides better, you can [buy me a coffee on Ko-fi](https://ko-fi.com/E0R52AQP7G) ☕
+## Support Swift Click
+
+<table>
+  <tr>
+    <td width="72" valign="top"><img src="docs/images/coffee.svg" width="56" height="56" alt="Coffee cup with a heart"></td>
+    <td>
+      <strong>Swift Click is free.</strong> It is built in my spare time, with no account, subscription or telemetry. If it makes your rides better, you can buy me a coffee.<br><br>
+      <a href="https://ko-fi.com/E0R52AQP7G"><img height="36" style="border:0px;height:36px;" src="https://storage.ko-fi.com/cdn/kofi6.png?v=6" border="0" alt="Buy Me a Coffee at ko-fi.com" /></a>
+    </td>
+  </tr>
+</table>
+
+The same card is in the app under **Settings → Contact**.
 
 ## Compared with BikeControl
 
