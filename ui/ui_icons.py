@@ -418,6 +418,64 @@ def icon(name, color=None, role="muted"):
     return _render_icon(name, color) if color else QIcon(ThemeIconEngine(name, role))
 
 
+def _paint_coffee(painter):
+    """Cream mug with a Ko-fi heart, drawn on a 64-unit grid; same drawing as site/images/coffee.svg."""
+    brown = QColor("#5b3a24")
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.setPen(QPen(QColor("#9aa3ad"),2.6,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap))
+    for x in (23,35):
+        steam = QPainterPath(QPointF(x,20))
+        steam.cubicTo(x-4,16,x+4,12,x,7)
+        painter.drawPath(steam)
+    outline = QPen(brown,3,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap,Qt.PenJoinStyle.RoundJoin)
+    handle = QPainterPath(QPointF(46,30))
+    handle.cubicTo(55,30,55,43,46,43)
+    painter.setPen(outline)
+    painter.drawPath(handle)
+    body = QPainterPath(QPointF(12,26))
+    body.lineTo(46,26)
+    body.lineTo(46,40)
+    body.cubicTo(46,49,39,55,29,55)
+    body.cubicTo(19,55,12,49,12,40)
+    body.closeSubpath()
+    painter.setBrush(QColor("#fff7ec"))
+    painter.drawPath(body)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QColor("#8b5a3c"))
+    painter.drawRect(QRectF(13.5,27.5,31,4))
+    heart = QPainterPath(QPointF(29,47))
+    heart.cubicTo(22,42,22,36,26,36)
+    heart.cubicTo(28,36,29,38,29,38)
+    heart.cubicTo(29,38,30,36,32,36)
+    heart.cubicTo(36,36,36,42,29,47)
+    heart.closeSubpath()
+    painter.setBrush(QColor("#ff5e5b"))
+    painter.drawPath(heart)
+
+
+def coffee_pixmap(size, ratio=2.0):
+    pixmap = QPixmap(round(size*ratio),round(size*ratio))
+    pixmap.setDevicePixelRatio(ratio)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.scale(size/64,size/64)
+    _paint_coffee(painter)
+    painter.end()
+    return pixmap
+
+
+def coffee_icon():
+    """Colour mug for the Ko-fi button; it keeps its colours in light and dark appearances."""
+    if "coffee_colour" not in _CACHE:
+        result = QIcon()
+        for size in (16,20,24,32):
+            result.addPixmap(coffee_pixmap(size,1.0))
+            result.addPixmap(coffee_pixmap(size,2.0))
+        _CACHE["coffee_colour"] = result
+    return _CACHE["coffee_colour"]
+
+
 def application_icon(path):
     key = ("app",path)
     if key not in _CACHE:

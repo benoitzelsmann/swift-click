@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from urllib.parse import quote
 
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import QSize, Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 
 from i18n import language
@@ -187,12 +187,27 @@ def build_about_pages(w):
     box.addWidget(community_surface)
     donate = donate_link()
     if donate:
+        from PySide6.QtWidgets import QLabel, QVBoxLayout
+        from ui_icons import coffee_icon, coffee_pixmap
         donate_surface, donate_content = card()
-        donate_content.addWidget(label("Support Swift Click", size=18))
-        donate_content.addWidget(label("Swift Click is free. If it makes your rides better, you can buy me a coffee.", "muted"))
+        donate_head = QHBoxLayout()
+        donate_head.setSpacing(16)
+        w.donate_cup = QLabel()
+        w.donate_cup.setPixmap(coffee_pixmap(48))
+        w.donate_cup.setFixedSize(48, 48)
+        donate_head.addWidget(w.donate_cup, 0, Qt.AlignmentFlag.AlignTop)
+        donate_text = QVBoxLayout()
+        donate_text.setSpacing(6)
+        donate_text.addWidget(label("Support Swift Click", size=18))
+        donate_text.addWidget(label("Swift Click is free. If it makes your rides better, you can buy me a coffee.", "muted"))
+        donate_head.addLayout(donate_text, 1)
+        donate_content.addLayout(donate_head)
         donate_row = QHBoxLayout()
+        donate_row.setContentsMargins(64, 0, 0, 0)
         donate_row.setSpacing(10)
         w.donate_button = push("Buy me a coffee", lambda: open_link(donate))
+        w.donate_button.setIcon(coffee_icon())
+        w.donate_button.setIconSize(QSize(20, 20))
         donate_row.addWidget(w.donate_button)
         donate_row.addStretch()
         donate_content.addLayout(donate_row)
