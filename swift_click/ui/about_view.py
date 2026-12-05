@@ -131,6 +131,7 @@ def build_about_pages(w):
     content.addWidget(label(f"Version {version}", "muted"))
     content.addWidget(label(f"Created by {info['author']}"))
     content.addWidget(label("Free and open-source software under the GNU General Public License v3.0."))
+    content.addWidget(label("Talks to MyWhoosh through the OpenBikeControl protocol (MIT licence)."))
     content.addWidget(label("Independent of Zwift and MyWhoosh. Names and logos belong to their owners.", "muted"))
     links = QHBoxLayout()
     links.setSpacing(10)

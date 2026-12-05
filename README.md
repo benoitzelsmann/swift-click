@@ -157,6 +157,8 @@ The same card is in the app under **Settings → Contact**:
 
 Swift Click is free and open-source software, released under the [GNU General Public License v3.0](LICENSE). This repository holds all of it: the Bluetooth engine, the MyWhoosh link, the interface, the tests and the build scripts. To run it from source or build the installers, see the [development guide](docs/DEVELOPMENT.md); the [codebase map](#codebase) below shows where everything lives. Bug reports, ideas and pull requests are welcome.
 
+Swift Click talks to MyWhoosh through [OpenBikeControl](https://github.com/OpenBikeControl/openbikecontrol-protocol), an open protocol published under the MIT licence.
+
 ## Codebase
 
 Python 3.12 with PySide6 for the interface, [Bleak](https://github.com/hbldh/bleak) for Bluetooth and

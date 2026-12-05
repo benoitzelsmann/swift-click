@@ -213,6 +213,7 @@
   "Version {version}": "Version {version}",
   "Created by {author}": "Créé par {author}",
   "Free and open-source software under the GNU General Public License v3.0.": "Logiciel libre et open source, sous licence GNU General Public License v3.0.",
+  "Talks to MyWhoosh through the OpenBikeControl protocol (MIT licence).": "Communique avec MyWhoosh grâce au protocole OpenBikeControl (licence MIT).",
   "Swift Click is independent of Zwift and MyWhoosh. Product names and logos belong to their respective owners.": "Swift Click est indépendant de Zwift et MyWhoosh. Les noms et logos appartiennent à leurs propriétaires respectifs.",
   "Third-party licenses": "Licences des bibliothèques",
   "Source code": "Code source",
