@@ -1,0 +1,76 @@
+name: Notifications
+# Sends the maintainer a phone notification through ntfy for each new issue, pull request,
+# comment, discussion, star and fork from someone else, and once an hour for new installer
+# downloads (GitHub has no event for a download, so the counts are compared with the last run).
+# Setup: install the ntfy app, subscribe to a long random topic, and save that topic as the
+# repository secret NTFY_TOPIC. Optional: secret NTFY_TOKEN and variable NTFY_SERVER for a
+# protected or self-hosted ntfy server. Run it from the Actions tab to get a test notification.
+# Event text comes from anyone: .github/scripts/notify.py reads it from the event file, never
+# through ${{ }} in a shell command, and no job checks out pull request code.
+on:
+  issues:
+    types: [opened]
+  pull_request_target:
+    types: [opened]
+  issue_comment:
+    types: [created]
+  discussion:
+    types: [created]
+  discussion_comment:
+    types: [created]
+  watch:
+    types: [started]
+  fork:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  event:
+    if: >-
+      github.event_name != 'schedule' && github.event_name != 'workflow_dispatch' &&
+      github.event.sender.login != github.repository_owner && github.event.sender.type != 'Bot'
+    runs-on: ubuntu-latest
+    steps:
+      # The default branch's script, also for pull_request_target: never the pull request's.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Send the notification
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+          NTFY_SERVER: ${{ vars.NTFY_SERVER }}
+        run: python3 .github/scripts/notify.py event
+  downloads:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    concurrency: download-counts
+    env:
+      DOWNLOAD_STATE: .notify/download-counts.json
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Restore the last counts
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830  # v4.3.0
+        with:
+          path: .notify/download-counts.json
+          key: download-counts-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: download-counts-
+      - name: Send the new downloads
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+          NTFY_SERVER: ${{ vars.NTFY_SERVER }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/notify.py downloads
+      - name: Keep the counts for the next run
+        if: hashFiles('.notify/download-counts.json') != ''
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830  # v4.3.0
+        with:
+          path: .notify/download-counts.json
+          key: download-counts-${{ github.run_id }}-${{ github.run_attempt }}
