@@ -4,7 +4,8 @@ name: Notifications
 # downloads (GitHub has no event for a download, so the counts are compared with the last run).
 # Setup: install the ntfy app, subscribe to a long random topic, and save that topic as the
 # repository secret NTFY_TOPIC. Optional: secret NTFY_TOKEN and variable NTFY_SERVER for a
-# protected or self-hosted ntfy server. Run it from the Actions tab to get a test notification.
+# protected or self-hosted ntfy server, variable NOTIFY_TIMEZONE (default Europe/Paris) for
+# what "today" means. Run it from the Actions tab for a test notification with the totals.
 # Event text comes from anyone: .github/scripts/notify.py reads it from the event file, never
 # through ${{ }} in a shell command, and no job checks out pull request code.
 on:
@@ -66,6 +67,7 @@ jobs:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
           NTFY_SERVER: ${{ vars.NTFY_SERVER }}
+          NOTIFY_TIMEZONE: ${{ vars.NOTIFY_TIMEZONE }}
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 .github/scripts/notify.py downloads
       - name: Keep the counts for the next run
