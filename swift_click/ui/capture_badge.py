@@ -14,6 +14,10 @@ MESSAGE_SECONDS = 2.5
 
 def exclude_from_capture(widget):
     """Hide a window from screenshots and recordings (Windows 10 2004+, macOS)."""
+    # Only native windows have a real handle: under the offscreen platform (tests) the
+    # id is not an HWND or NSView, and handing it to AppKit crashes the process.
+    if QGuiApplication.platformName() not in ("windows", "cocoa"):
+        return False
     try:
         if sys.platform == "win32":
             import ctypes
