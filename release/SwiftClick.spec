@@ -26,7 +26,9 @@ if sys.platform=='win32':
 a = Analysis([str(ROOT / 'swift_click' / '__main__.py')], pathex=[str(ROOT)], binaries=[],
              datas=[(str(ROOT / source), target) for source, target in DATAS],
              hiddenimports=collect_submodules('zeroconf') + (['Quartz', 'AppKit', 'ApplicationServices'] if sys.platform == 'darwin' else []), hookspath=[],
-             excludes=['PySide6.QtWebEngineCore', 'PySide6.QtWebEngineWidgets'], noarchive=False)
+             excludes=['PySide6.QtWebEngineCore', 'PySide6.QtWebEngineWidgets',
+                       # Qt Multimedia's hook would add these; the capture code uses none of them.
+                       'PySide6.QtQml', 'PySide6.QtQuick', 'PySide6.QtMultimediaWidgets'], noarchive=False)
 if sys.platform == 'win32':
     import PySide6
     qt_dir = Path(PySide6.__file__).parent
@@ -41,6 +43,10 @@ if sys.platform == 'win32':
     # machine's PATH (e.g. Poppler/Conda) has incompatible versioned exports.
     # Leave this OS library to Windows instead of redistributing that DLL.
     a.binaries = [entry for entry in a.binaries if Path(entry[0]).name.lower() != 'icuuc.dll']
+    # PySide6-Addons (Qt Multimedia) also brings Qt's virtual keyboard input plugin,
+    # which pulls in Qt Quick and QML (about 15 MB). Swift Click uses none of them.
+    unused = ('qt6virtualkeyboard', 'qtvirtualkeyboardplugin', 'qt6quick', 'qt6qml', 'qt6opengl.dll')
+    a.binaries = [entry for entry in a.binaries if not Path(entry[0]).name.lower().startswith(unused)]
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name='SwiftClick',
           debug=False, strip=False, upx=False, console=False,

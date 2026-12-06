@@ -29,10 +29,16 @@ ACTIONS = {"none": (None,"None"), "shift_up": (1,"Gear up"), "shift_down": (2,"G
            "junction_right": (None,"Junction right"),
            "intensity_down": (None,"ERG intensity −"), "intensity_up": (None,"ERG intensity +"),
            "switch_windows": (None,"Switch windows"), "routine": (None,"Run routine"),
-           "key_shortcut": (None,"Keyboard shortcut")}
+           "key_shortcut": (None,"Keyboard shortcut"),
+           "capture_screenshot": (None,"Screenshot"), "capture_record": (None,"Start / stop recording"),
+           "capture_replay": (None,"Save last 30 seconds")}
 ASSIGNABLE = tuple(ACTIONS)
 REPEATABLE = ("volume_down","volume_up","seek_back","seek_forward","whoosh_left","whoosh_right","none")
 CURRENT_SCHEMA = 6
+# Screenshots and recordings: an empty folder means the default Videos/Swift Click folder.
+CAPTURE_SOURCES = ("mywhoosh", "screen")
+# folder_confirmed: the person has been asked where captures go (first Capture action).
+CAPTURE_DEFAULTS = {"folder": "", "source": "mywhoosh", "folder_confirmed": False}
 TIMING_DEFAULTS = {"double_ms":300,"long_ms":650,"hold_ms":1500,"volume_repeat_ms":150,"video_repeat_ms":400}
 TIMING_LIMITS = {"double_ms":(100,600,25),"long_ms":(200,2000,50),"hold_ms":(500,5000,50),"volume_repeat_ms":(80,500,10),"video_repeat_ms":(150,2000,50)}
 STEP_ACTIONS = {"open":"Open", "activate":"Activate", "minimize":"Minimize", "close":"Close window",
@@ -42,7 +48,8 @@ DEFAULT = {"schema":CURRENT_SCHEMA,"address":"","model":"click_v2_right","prefer
            "buttons":{key:{kind:"none" for kind in GESTURES} for key in CONTROLLER_KEYS},
            "enabled":{key:{kind:kind == "short" for kind in GESTURES} for key in CONTROLLER_KEYS},
            "positions":{}, "windows":{}, "window_roles":{}, "routines":{},"timings":copy.deepcopy(TIMING_DEFAULTS),
-           "navigation":{"press_ms":500,"route_via":"network","intensity_clicks":1}}
+           "navigation":{"press_ms":500,"route_via":"network","intensity_clicks":1},
+           "capture":copy.deepcopy(CAPTURE_DEFAULTS)}
 
 
 def model_keys(config):
@@ -174,6 +181,17 @@ def _validate(config):
         raise ValueError("ERG intensity step must be between 1 and 10 %")
     if navigation["route_via"] not in ("network","keyboard"):
         raise ValueError("Choose how MyWhoosh directions are sent")
+    capture = result.setdefault("capture", copy.deepcopy(CAPTURE_DEFAULTS))
+    if not isinstance(capture, dict) or not set(capture) <= set(CAPTURE_DEFAULTS):
+        raise ValueError("Invalid capture settings")
+    for key, value in CAPTURE_DEFAULTS.items():
+        capture.setdefault(key, value)
+    if not isinstance(capture["folder"], str) or len(capture["folder"]) > 1024 or "\0" in capture["folder"]:
+        raise ValueError("Invalid capture folder")
+    if capture["source"] not in CAPTURE_SOURCES:
+        raise ValueError("Choose what to capture")
+    if type(capture["folder_confirmed"]) is not bool:
+        raise ValueError("Invalid capture settings")
     if schema == 1:
         result["schema"] = 2
         result["buttons"] = copy.deepcopy(DEFAULT["buttons"])

@@ -40,6 +40,7 @@ ACTION_GROUPS = {
     "Mouse": ("mouse_click", "mouse_position"),
     "Routines": ("routine",),
     "Keyboard": ("key_shortcut",),
+    "Capture": ("capture_screenshot", "capture_record", "capture_replay"),
 }
 
 COLORS = {
@@ -167,7 +168,8 @@ BUTTON_ICONS = {
     "Duplicate": "copy", "Detect": "detect", "Choose a window": "window", "Choose a position": "position",
     "Capture position": "target", "Manage presses": "sliders", "Manage routines": "routine",
     "Advanced routines": "routine", "Open settings": "settings", "Choose destination": "window",
-    "Back": "back", "Action types": "back",
+    "Back": "back", "Action types": "back", "Change folder": "folder", "Open folder": "open",
+    "Take a screenshot": "camera", "Start recording": "record",
 }
 DANGER_BUTTONS = {"Delete", "Remove"}
 
@@ -196,13 +198,26 @@ def push(text, callback, primary=False):
 
 class CompactSupport(QObject):
     """Keep the header on one line in every language: when the bar is too narrow the Support
-    button shows only its mug, then the version badge steps aside (Credits still shows it)."""
+    button shows only its mug, then the version badge steps aside (Credits still shows it).
+
+    Each trial re-runs the header layout, which posts a LayoutRequest back to the header.
+    fit() therefore starts over only when the bar's width or content changed; refitting on
+    those requests kept one CPU core busy for as long as the window was open."""
 
     def __init__(self, button, version, parent):
         super().__init__(parent)
         self.button = button
         self.version = version
         self.fitting = False
+        self.settled = None
+
+    def inputs(self, header):
+        """The bar's width and what each of its widgets asks for, in the current state."""
+        layout = header.layout()
+        widgets = [layout.itemAt(i).widget() for i in range(layout.count())]
+        return (header.width(), self.button.toolButtonStyle(),
+                tuple((widget.isVisibleTo(header), widget.sizeHint().width())
+                      for widget in widgets if widget is not None))
 
     def fits(self, header):
         # The button sits in its own frame: refresh that frame's size first.
@@ -219,7 +234,7 @@ class CompactSupport(QObject):
                    for widget in widgets if widget is not None and widget.isVisibleTo(header))
 
     def fit(self, header):
-        if self.fitting:
+        if self.fitting or self.inputs(header) == self.settled:
             return
         self.fitting = True
         try:
@@ -233,6 +248,7 @@ class CompactSupport(QObject):
                     self.version.setVisible(version)
                 if self.fits(header):
                     break
+            self.settled = self.inputs(header)
         finally:
             self.fitting = False
 
@@ -401,8 +417,8 @@ class ControllerEditor(QWidget):
             button = push(group,lambda _=False,g=group:self.show_group(g))
             button.setObjectName("category")
             button.setMinimumHeight(62)
-            button.setIcon(action_icon({"MyWhoosh": "shift_up", "Routines": "routine",
-                                        "Keyboard": "key_shortcut"}.get(group, "mouse_click")))
+            button.setIcon(action_icon({"MyWhoosh": "shift_up", "Routines": "routine", "Keyboard": "key_shortcut",
+                                        "Capture": "capture_screenshot"}.get(group, "mouse_click")))
             category_grid.addWidget(button,index//2,index%2)
             self.category_buttons[group] = button
         self.pick_pages.addWidget(categories)
@@ -731,6 +747,9 @@ class ControllerEditor(QWidget):
         self.window_owner.mouse_page.new(binding_field=field)
 
     def commit(self, binding):
+        if action_id(binding).startswith("capture_"):
+            from swift_click.ui.capture_settings import confirm_capture_folder
+            confirm_capture_folder(self.window_owner)
         previous = copy.deepcopy(self.field.action)
         self.field.set_action(binding)
         if self.window_owner.save_bindings():
@@ -867,6 +886,16 @@ def build_ui(w):
     w.version_label.setWordWrap(False)
     nav.addWidget(w.version_label, 0, Qt.AlignmentFlag.AlignVCenter)
     nav.addStretch()
+    # Visible only while recording: the red dot and a one-click stop.
+    w.recording_button = push("Stop recording", lambda: w.launch(w.toggle_recording()))
+    w.recording_button.setObjectName("recording")
+    w.recording_button.setProperty("i18nUserText", True)
+    w.recording_button.setStyleSheet("QPushButton#recording{color:#ffffff;background:#d92b2b;border:none;"
+                                     "border-radius:8px;padding:6px 12px;font-weight:600}"
+                                     "QPushButton#recording:hover{background:#b82222}")
+    w.recording_button.hide()
+    nav.addWidget(w.recording_button, 0, Qt.AlignmentFlag.AlignVCenter)
+    nav.addSpacing(6)
     w.pages = QStackedWidget()
     w.nav = [None]*4
     w.last_section_pages = {0: PAGE_DASHBOARD, 1: PAGE_CONTROLLER, 2: PAGE_BUTTONS, 3:PAGE_MOUSE}
@@ -1142,7 +1171,24 @@ def show_page(w, index):
         item.setChecked(target == index)
 
 
+def refresh_capture(w):
+    capture = getattr(w, "capture", None)
+    if capture is None:
+        return
+    recording = capture.recording_since is not None
+    if recording:
+        from swift_click.ui.capture_badge import elapsed_text
+        text = "● " + tr("Stop recording") + " · " + elapsed_text(capture.recording_seconds())
+        if w.recording_button.text() != text:
+            w.recording_button.setText(text)
+            w.recording_button.setAccessibleName(text)
+    w.recording_button.setVisible(recording)
+    if hasattr(w, "capture_settings"):
+        w.capture_settings.refresh()
+
+
 def refresh_ui(w):
+    refresh_capture(w)
     model = w.controller.config.get("model", "click_v2_right")
     w.editor.apply_model(model)
     w.model_title.setText(MODEL_TITLES.get(model, MODEL_TITLES["click_v2_right"]))

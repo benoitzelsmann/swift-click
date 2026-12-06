@@ -165,6 +165,36 @@ class LanguageTests(unittest.TestCase):
         w.resize(940, 740)
         self.qt.processEvents()
 
+    def test_header_settles_once_it_fits(self):
+        # Every fitting trial re-runs the header layout, which posts a LayoutRequest back to
+        # the header. Fitting again on each of them kept one CPU core busy (GitHub issue #3).
+        from PySide6.QtCore import QEvent, QObject
+
+        class LayoutRequests(QObject):
+            def __init__(self):
+                super().__init__()
+                self.count = 0
+
+            def eventFilter(self, watched, event):
+                if event.type() == QEvent.Type.LayoutRequest:
+                    self.count += 1
+                return False
+
+        w = self.window
+        w.timer.stop()
+        header = w.version_label.parentWidget()
+        requests = LayoutRequests()
+        header.installEventFilter(requests)
+        try:
+            for width in (760, 1800, 940):
+                w.resize(width, 700)
+                QTest.qWait(50)
+                requests.count = 0
+                QTest.qWait(250)
+                self.assertEqual(requests.count, 0, f"header still re-laid out at {width} px")
+        finally:
+            header.removeEventFilter(requests)
+
     def test_update_message_translates_before_generic_version_pattern(self):
         w = self.window
         w.change_language("fr")

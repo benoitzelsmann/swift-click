@@ -16,6 +16,16 @@ assigned gesture, to find the direction tiles and their arrows. ERG intensity ac
 read the MyWhoosh window the same way, to find the − and + buttons of the Intensity bar. The pixels are
 analysed in memory on your PC and discarded immediately; nothing is saved or sent.
 
+Capture actions (Screenshot, Start / stop recording, Save last 30 seconds) save PNG
+images and MP4 videos of the MyWhoosh window or of the entire screen, only when you
+press the assigned gesture or a button in Settings. They are written to the folder you
+chose (Videos\Swift Click by default, Movies/Swift Click on a Mac) and nowhere else; the chosen folder and capture
+choice are kept in your local settings. Anything on screen at that moment can appear in
+them, so check them before sharing. While Save last 30 seconds is assigned to an
+enabled press and the controller session runs, the last 30 seconds of images are kept
+in memory only, never written to disk until you press, and dropped when the session
+stops. Recordings have no sound. Captures are never uploaded or sent anywhere.
+
 Selecting a window reads the titles and application paths of open windows. Only
 the saved application identities and titles are stored locally, along with
 named routine settings. Temporary window handles stay in memory for the session.
@@ -45,14 +55,15 @@ analytics. The local status page is off by default. Starting Swift Click with
 `--panel` enables it, only through the local loopback interface.
 
 On a Mac, macOS asks your permission before Swift Click can read window titles and
-screen pixels (Screen Recording, used for window titles and junction and ERG
-intensity detection) or ask a browser for its tab addresses (Automation). These
+screen pixels (Screen Recording, used for window titles, junction and ERG
+intensity detection, and screenshots and recordings) or ask a browser for its tab addresses (Automation). These
 permissions can be withdrawn at any time in System Settings → Privacy & Security.
 
 The Windows uninstaller removes the program and keeps preferences and configuration
 backups for reinstallation. To remove them, close Swift Click and delete its
 SwiftClick folder in the Windows account's local application data. On a Mac, delete
 `~/Library/Application Support/SwiftClick` and `~/Library/Logs/SwiftClick`.
+Screenshots and recordings stay in their folder after uninstalling; delete them there.
 
 If you submit an issue on GitHub, it is public. Remove Bluetooth addresses, personal
 screen content and account names or private paths from any logs you attach.

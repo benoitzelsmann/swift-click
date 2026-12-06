@@ -1,12 +1,12 @@
 # Swift Click
 
-Ride **MyWhoosh on Windows or Mac with a right-hand Zwift Click V2 or a Zwift Click V1**. Swift Click turns its buttons into gear changes, lateral moves, junction choices, media controls, keyboard shortcuts, mouse clicks and complete routines, so you never have to leave the saddle to reach the keyboard or the mouse.
+Ride **MyWhoosh on Windows or Mac with a right-hand Zwift Click V2 or a Zwift Click V1**. Swift Click turns its buttons into gear changes, lateral moves, junction choices, media controls, keyboard shortcuts, mouse clicks, screenshots and screen recordings, and complete routines, so you never have to leave the saddle to reach the keyboard or the mouse.
 
 [Download for Windows and Mac](https://github.com/benoitzelsmann/swift-click/releases/latest) · [Website](https://benoitzelsmann.github.io/swift-click/) · [Community](https://www.facebook.com/groups/1113287361465366/) · [Report an issue](https://github.com/benoitzelsmann/swift-click/issues) · [Installation](docs/INSTALLATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Privacy](docs/PRIVACY.md) · [Open source (GPL-3.0)](#open-source)
 
 <a href="https://ko-fi.com/E0R52AQP7G"><img height="36" style="border:0px;height:36px;" src="https://storage.ko-fi.com/cdn/kofi6.png?v=6" border="0" alt="Buy Me a Coffee at ko-fi.com" /></a>
 
-> **Swift Click 4.0 is out**, for Windows and for Macs with Apple Silicon. Using 3.5? Close Swift Click and run the 4.0 installer over it: your settings are kept. See [what's new](https://github.com/benoitzelsmann/swift-click/releases/tag/v4.0.0) and [how to upgrade](docs/INSTALLATION.md#upgrading-from-35-or-a-beta).
+> **Swift Click 4.1 is out**, for Windows and for Macs with Apple Silicon: take screenshots, record your ride or save the last 30 seconds from your controller. Using 4.0 or 3.5? Close Swift Click and run the 4.1 installer over it: your settings are kept. See [what's new](https://github.com/benoitzelsmann/swift-click/releases/tag/v4.1.0) and [how to upgrade](docs/INSTALLATION.md#upgrading-from-35-or-a-beta).
 
 ![Controller buttons: every gesture of Y, A, B, Z and + assigned to MyWhoosh, media and routine actions](docs/images/controller-buttons.png)
 
@@ -35,13 +35,13 @@ Each button recognises four gestures — five buttons on the Click V2, two on th
 | Gesture | When it fires | Typical use |
 |---|---|---|
 | **Simple** | On release of a short press | Gear up / down |
-| **Double** | Two presses within 300 ms | Junction choice, skip an ad |
+| **Double** | Two presses within 300 ms | Junction choice, skip an ad, save the last 30 seconds |
 | **Long** | Press held past 650 ms | Next / previous track |
 | **Hold** | Held past 1.5 s, repeats while held | Volume, lateral move, video seek |
 
 Only **Simple** is active by default, so each press reacts instantly. Choose **Manage presses** on the Buttons page: a check box appears next to every gesture, tick the ones you want, then choose **Done**. Timings are adjustable under **Settings → General**.
 
-To assign an action, click the gesture's slot on the diagram and pick a category (**MyWhoosh**, **Media**, **Mouse**, **Routines** or **Keyboard**), then the action. With a Click V1 the diagram shows its photo with **+** above and **−** below. Switching between Click V1 and Click V2 keeps every assignment; **+** is shared by both.
+To assign an action, click the gesture's slot on the diagram and pick a category (**MyWhoosh**, **Media**, **Mouse**, **Routines**, **Keyboard** or **Capture**), then the action. With a Click V1 the diagram shows its photo with **+** above and **−** below. Switching between Click V1 and Click V2 keeps every assignment; **+** is shared by both.
 
 ## MyWhoosh
 
@@ -77,6 +77,30 @@ To save a point, open **Actions → Mouse positions**, name it and choose **Capt
 
 Choose **Keyboard** in the action picker and press the shortcut you want, for example *Ctrl + Shift + S* or *Alt + Tab*: Swift Click replays it when you press the button, in whichever window is in front. Modifier buttons (Ctrl, Alt, Shift, Win) let you add **Win** when Windows keeps a Win shortcut for itself. Shortcuts are stored as physical keys, so they work the same on AZERTY and QWERTY keyboards. On a Mac, **Win** is Command and **Alt** is Option.
 
+## Screenshots and recordings
+
+Choose **Capture** in the action picker to keep a picture or a video of your ride with a press. Swift Click captures by itself, without the Xbox Game Bar or any other program to install.
+
+![MyWhoosh ride being recorded by Swift Click, with the red REC badge in the corner](docs/images/recording.jpg)
+
+| Action | What it does |
+| --- | --- |
+| **Screenshot** | Saves a PNG of the MyWhoosh window, or of the entire screen. |
+| **Start / stop recording** | First press starts an MP4 video (H.264, hardware-encoded when the PC allows it, up to 30 frames per second at full resolution), second press saves it. While it records, a red **● REC** badge with the duration pulses in the top-right corner of MyWhoosh, a red **Stop recording** button shows in Swift Click's header and the tray icon gets a red dot. The badge never appears in the video or in screenshots. |
+| **Save last 30 seconds** | Saves what just happened, after a sprint or a finish line. While this action is assigned to an enabled press and the controller session runs, Swift Click keeps the last 30 seconds in memory at 720p (about 120 MB); nothing is written to disk until you press. |
+
+Capture actions work on Simple, Double and Long presses, not on Hold. Files are named *Swift Click Screenshot*, *Recording* or *Replay* with the date and time, and never replace an earlier file. Closing Swift Click during a recording finishes the file first.
+
+The first time you assign a Capture action, Swift Click asks where to save the files, then tells you that the folder can be changed at any time under **Settings → General → Screenshots and recordings**, with a **Choose another folder** button.
+
+![Capture actions in the action picker: Screenshot, Start / stop recording and Save last 30 seconds](docs/images/capture-actions.png)
+
+The **Screenshots and recordings** card in **Settings → General** holds the folder (*Videos\Swift Click* by default, *Movies/Swift Click* on a Mac; **Change folder**, **Open folder**, and **Default folder** to return to it) and what to capture: the **MyWhoosh window**, recorded even behind other windows, or the **Entire screen** that shows MyWhoosh. A minimized MyWhoosh, or one on another virtual desktop, can't be captured. A status line says whether the last 30 seconds are being kept, and **Take a screenshot** and **Start recording** let you try without a controller.
+
+![Screenshots and recordings settings: save folder, MyWhoosh window or entire screen, and buttons to take a screenshot or start recording](docs/images/capture-settings.png)
+
+Recordings have no sound. Captures stay on your computer, in the folder you chose; the last 30 seconds live in memory only and are dropped when the session stops. On a Mac, captures use the **Screen Recording** permission, like junction detection.
+
 ## Applications and media targets
 
 Save the programs and websites you want to reach under **Actions → Applications and media**: MyWhoosh, any application, or a website (YouTube, Netflix, Deezer or your own address). Websites are matched by address, so a new video title doesn't break them, and the right tab is selected in Edge or Chrome (also Safari and Brave on a Mac). **Detect** finds MyWhoosh and the media players already open. Swift Click never minimizes or moves MyWhoosh.
@@ -111,6 +135,7 @@ More detail in the [windows, clicks and routines guide](docs/ACTIONS.md).
 - **Language**: English or French, asked at first launch.
 - **Gesture timings**: double-press window, long-press and hold thresholds, repeat speed for volume and video.
 - **Advanced controls**: lateral moves over the network (default) or with the A / D keys.
+- **Screenshots and recordings**: the folder captures are saved to, what they show (MyWhoosh window or entire screen), and buttons to try a screenshot or a recording without a controller.
 - **Settings backup**: export everything to one local file and restore it later; a recovery copy is kept before every restore.
 - **Updates**: checked only when you ask.
 - **Contact**: report a problem or suggest an improvement; *Copy technical details* adds versions and connection states without any personal data. The same page links to the community and to Ko-fi if you'd like to support the project.
@@ -131,7 +156,8 @@ Requires Windows 10 22H2 or Windows 11 (x64), or a Mac with Apple Silicon (M1 an
 ## Good to know
 
 - **Keep awake** is an optional, experimental mode for the right Click V2 with firmware 1.2.0. It uses the firmware-update mechanism and asks for your consent first.
-- **Everything stays local.** Settings, positions and logs live in your user account on your computer; nothing is uploaded.
+- **Recordings have no sound.** Screenshots and videos show the picture only. On a Mac they need the Screen Recording permission, as junction and ERG intensity detection already do.
+- **Everything stays local.** Settings, positions and logs live in your user account on your computer, and screenshots and recordings in the folder you chose; nothing is uploaded.
 
 ## Community
 
@@ -189,6 +215,7 @@ swift_click/                    the application · run it with  python -m swift_
 │   ├── browser_worker.py       the Windows UI Automation helper, frozen as SwiftClickAccess.exe
 │   ├── media_controls.py       media keys
 │   ├── keyboard_shortcuts.py   recorded keyboard shortcuts
+│   ├── screen_capture.py       screenshots, recordings and the 30-second replay (Qt Multimedia)
 │   ├── mouse_controls.py       pointer moves and clicks
 │   ├── app_launcher.py         opens installed applications
 │   └── mac_native.py, mac_browser.py   macOS backends (Quartz, AppKit, Accessibility)
@@ -197,6 +224,7 @@ swift_click/                    the application · run it with  python -m swift_
 │   ├── controls.py · theme.py · icons.py   shared widgets, light/dark colours, painted icons
 │   ├── about_view.py · app_support.py      General, Credits and Contact pages, update check
 │   ├── mouse_view.py · routine_view.py · window_catalog.py · timing_view.py   Actions and Settings pages
+│   ├── capture_settings.py · capture_badge.py   capture settings card, on-screen REC badge
 │   └── connection_help.py · language_picker.py · shortcut_dialog.py · …     guides and dialogs
 └── resources/                  icons, help screenshots, locales/fr.json, product.json, panel.html
 

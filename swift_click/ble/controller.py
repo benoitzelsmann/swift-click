@@ -309,6 +309,8 @@ class Controller:
         self.router = PressRouter(self.emit, self.config)
         from swift_click.system.window_actions import WindowActions
         self.windows = WindowActions()
+        # Set by the desktop window: screenshots and recordings use Qt Multimedia.
+        self.capture = None
         if self.config_error:
             self.event(self.config_error)
 
@@ -335,6 +337,10 @@ class Controller:
                         send_shortcut(binding)
                 await asyncio.to_thread(press)
                 label = shortcut_label(binding)
+            elif action.startswith("capture_"):
+                if self.capture is None:
+                    raise RuntimeError("Captures need the Swift Click window")
+                label = await self.capture.run(action, self.config)
             elif (action in ROUTE_BUTTONS and self.config.get("navigation",{}).get("route_via","network") == "network"
                   and self.shifter.supports(ROUTE_BUTTONS[action])):
                 ident = ROUTE_BUTTONS[action]

@@ -367,6 +367,32 @@ def _render_icon(name, color):
             steam = QPainterPath(QPointF(x,7.5))
             steam.cubicTo(x-1.5,6,x+1.5,5,x,3.5)
             painter.drawPath(steam)
+    elif name == "camera":
+        path = QPainterPath(QPointF(3,8.5))
+        for x,y in ((3,19),(21,19),(21,8.5),(16.5,8.5),(15,5.5),(9,5.5),(7.5,8.5)):
+            path.lineTo(x,y)
+        path.closeSubpath()
+        painter.drawPath(path)
+        painter.drawEllipse(QPointF(12,13.2),3.6,3.6)
+    elif name == "record":
+        painter.drawEllipse(QPointF(12,12),8.5,8.5)
+        painter.setBrush(QColor(color))
+        painter.drawEllipse(QPointF(12,12),4,4)
+    elif name == "replay":
+        path = QPainterPath()
+        path.arcMoveTo(QRectF(3.5,3.5,17,17),135)
+        path.arcTo(QRectF(3.5,3.5,17,17),135,-300)
+        painter.drawPath(path)
+        painter.drawLine(QPointF(6,5.5),QPointF(6,9.5))
+        painter.drawLine(QPointF(6,9.5),QPointF(10,9.5))
+        painter.drawLine(QPointF(12,8),QPointF(12,12.5))
+        painter.drawLine(QPointF(12,12.5),QPointF(15,14.5))
+    elif name == "folder":
+        path = QPainterPath(QPointF(3,6))
+        for x,y in ((9.5,6),(11.5,8.5),(21,8.5),(21,19),(3,19)):
+            path.lineTo(x,y)
+        path.closeSubpath()
+        painter.drawPath(path)
     elif name == "bike":
         painter.drawEllipse(QPointF(6,16),4,4)
         painter.drawEllipse(QPointF(18,16),4,4)
@@ -494,6 +520,25 @@ def application_icon(path):
     return _CACHE[key]
 
 
+def recording_icon(base):
+    """The app icon with a red recording dot in its corner."""
+    key = ("recording", base.cacheKey())
+    if key not in _CACHE:
+        result = QIcon()
+        for size in (16, 20, 24, 32, 48):
+            pixmap = base.pixmap(QSize(size, size))
+            painter = QPainter(pixmap)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            radius = size * .24
+            painter.setPen(QPen(QColor("white"), max(1., size / 16)))
+            painter.setBrush(QColor(235, 38, 38))
+            painter.drawEllipse(QPointF(size - radius - 1, size - radius - 1), radius, radius)
+            painter.end()
+            result.addPixmap(pixmap)
+        _CACHE[key] = result
+    return _CACHE[key]
+
+
 def action_icon(action):
     if action in ("shift_up","shift_down","whoosh_left","whoosh_right","junction_left","junction_straight","junction_right",
                   "intensity_down","intensity_up"):
@@ -504,7 +549,8 @@ def action_icon(action):
     if action == "routine":
         return icon("routine")
     names = {"mouse_click": "click", "mouse_position": "position", "switch_windows": "windows",
-             "key_shortcut": "keyboard"}
+             "key_shortcut": "keyboard", "capture_screenshot": "camera", "capture_record": "record",
+             "capture_replay": "replay"}
     if action.startswith(("volume_", "media_", "seek_")):
         return icon(action)
     return icon(names.get(action, "system"))

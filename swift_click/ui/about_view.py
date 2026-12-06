@@ -76,6 +76,9 @@ def build_about_pages(w):
     from swift_click.ui.timing_view import TimingSettings
     w.timing_settings=TimingSettings(w)
     box.addWidget(w.timing_settings)
+    from swift_click.ui.capture_settings import CaptureSettings
+    w.capture_settings = CaptureSettings(w)
+    box.addWidget(w.capture_settings)
     from swift_click.ui.connection_help import Disclosure
     from swift_click.ui.navigation_settings import save_navigation
     from swift_click.ui.controls import NumericSpin, number_stepper

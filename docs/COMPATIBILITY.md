@@ -1,8 +1,9 @@
-# Swift Click 4.0.0 compatibility
+# Swift Click 4.1.0 compatibility
 
-4.0.0 is the stable release for Windows, with an unsigned installer, and for macOS on Apple Silicon,
-with a disk image that is not notarized. It replaces 3.5.0. The following separates implemented
-features, completed checks and hardware qualification still in progress.
+4.1.0 follows 4.0.0, the stable release for Windows, with an unsigned installer, and for macOS on
+Apple Silicon, with a disk image that is not notarized. It adds screenshots and recordings. The
+following separates implemented features, completed checks and hardware qualification still in
+progress.
 
 | Component | Scope |
 | --- | --- |
@@ -21,6 +22,7 @@ features, completed checks and hardware qualification still in progress.
 | MyWhoosh moves | OpenBikeControl Steer Left/Right when MyWhoosh announces them, otherwise A / D keys with MyWhoosh in front |
 | MyWhoosh junctions | Reads the on-screen direction tiles at press time and clicks the matching arrow inside MyWhoosh; tested with MyWhoosh 5.7.0 at 1920 × 1080 |
 | MyWhoosh ERG intensity | Finds the Intensity bar at press time and clicks − or + inside MyWhoosh, 1 to 10 clicks per press; recognised from a MyWhoosh 5.7.0 capture, not yet qualified in a live workout |
+| Screenshots and recordings | Qt Multimedia, bundled; no Xbox Game Bar needed. PNG screenshots, H.264 MP4 up to 30 fps at native resolution without sound (hardware encoding through Windows Media Foundation when available), last 30 seconds kept in memory at 720p. MyWhoosh window (also when covered) or the entire screen; a minimized MyWhoosh or one on another virtual desktop cannot be captured. Simple, Double and Long only. The REC badge is excluded from captures (Windows 10 2004 or later, covered by the 22H2 requirement). On macOS it needs Screen Recording and has not yet been checked on a real Mac |
 | Mouse | Named physical coordinates, local previews and associated windows; targeted routine clicks verify the window |
 | MyWhoosh link port | TCP 8080, or a free port announced over mDNS when 8080 is taken |
 | macOS | Apple Silicon (M1 and later, macOS 13 or newer); built and tested automatically on every change. Mouse positions are saved in display points, browser tabs use Apple Events |
@@ -31,7 +33,7 @@ Five editable timing controls were added in 1.4.0. Existing configurations recei
 
 ## Completed checks
 
-- 307 automated tests, run on Windows and macOS for every change, cover gesture boundaries/exclusivity, mute assignment,
+- 325 automated tests, run on Windows and macOS for every change, cover gesture boundaries/exclusivity, mute assignment,
   multimedia key pairs, migration, saved references, routine editing/reordering,
   cancellation, activation denial, covered clicks and held-key release. Version 3.0
   also covers backup/recovery, catalogue filtering, routine duplication, system
@@ -53,6 +55,10 @@ Five editable timing controls were added in 1.4.0. Existing configurations recei
   manifest, isolated startup/migration/running-app upgrade/uninstall, and user-data
   preservation. The 2.0.0 → 3.0.0 upgrade was checked on the development PC;
   configuration and interface-preference hashes remained unchanged.
+- Capture: automated tests cover the settings and their validation, dated file names that
+  never replace a file, the first-time folder question, actions limited to Simple, Double
+  and Long, the 30-second memory buffer running only for an enabled assigned press during
+  a session, and the recording badge, header stop button and red tray dot.
 - The 3.5.0 → 4.0.0 settings conversion was checked on a real 3.5.0 configuration
   and on a fresh 3.5.0 default: every assignment, position, window and routine was
   kept and `controller.pre-v6.json` was saved. Version 3.5.0 cannot read the
@@ -60,7 +66,8 @@ Five editable timing controls were added in 1.4.0. Existing configurations recei
 
 ## Remaining qualification
 
-Rides on real Macs (controller, MyWhoosh link, permissions, junction detection), an independent clean-PC installation, two 90-minute rides including 30 minutes
+Rides on real Macs (controller, MyWhoosh link, permissions, junction detection, screenshots
+and recordings), long recordings during a ride, an independent clean-PC installation, two 90-minute rides including 30 minutes
 without input, controller-driven foreground routines during a ride, real
 YouTube/Netflix mouse targets, MyWhoosh lane/junction semantics, and physical
 negative-coordinate/disconnected-monitor scenarios remain to be qualified.

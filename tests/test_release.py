@@ -47,7 +47,7 @@ class ReleaseTests(unittest.TestCase):
         windows = {normal(k): v for k, v in windows.items()}
         for name, version in mac.items():
             # PySide6 stays on 6.11 on macOS: 6.12 publishes macOS 14+ wheels only.
-            if normal(name) in windows and normal(name) not in ("pyside6-essentials", "shiboken6"):
+            if normal(name) in windows and normal(name) not in ("pyside6-addons", "pyside6-essentials", "shiboken6"):
                 self.assertEqual(windows[normal(name)], version, name)
 
     def test_licenses_are_found_beside_the_exe_and_in_the_mac_bundle(self):

@@ -2,6 +2,8 @@ zeroconf>=0.148,<1
 ifaddr>=0.2,<1
 bleak>=1,<3
 PySide6-Essentials>=6.8,<7
+# Qt Multimedia (screenshots, recordings, replay); QVideoFrameInput needs 6.8.
+PySide6-Addons>=6.8,<7
 qasync>=0.28,<1
 platformdirs>=4,<5
 winrt-Windows.Media.Control==4!10.0.28000.2957; sys_platform == "win32"

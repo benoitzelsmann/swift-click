@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Swift Click — Utilisez votre Zwift Click avec MyWhoosh sur Windows et Mac (gratuit)</title>
-<meta name="description" content="Swift Click est une application gratuite pour Windows et Mac pour utiliser une Zwift Click V2 (droite) ou Click V1 avec MyWhoosh : changements de vitesse virtuels, direction, choix aux intersections, intensité ERG, commandes multimédia, raccourcis clavier et routines en un appui. Sans compte ni abonnement.">
+<meta name="description" content="Swift Click est une application gratuite pour Windows et Mac pour utiliser une Zwift Click V2 (droite) ou Click V1 avec MyWhoosh : changements de vitesse virtuels, direction, choix aux intersections, intensité ERG, commandes multimédia, raccourcis clavier, routines en un appui, captures d’écran et enregistrement vidéo de vos sorties. Sans compte ni abonnement.">
 <link rel="canonical" href="https://benoitzelsmann.github.io/swift-click/fr/">
 <link rel="alternate" hreflang="en" href="https://benoitzelsmann.github.io/swift-click/">
 <link rel="alternate" hreflang="fr" href="https://benoitzelsmann.github.io/swift-click/fr/">
@@ -17,7 +17,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Swift Click — la Zwift Click pour MyWhoosh sur Windows et Mac">
 <meta property="og:locale" content="fr_FR">
-<meta property="og:description" content="Application gratuite pour Windows et Mac : changez de vitesse, dirigez-vous, choisissez vos intersections, réglez l’intensité ERG et pilotez votre musique depuis une Zwift Click V2 ou V1 en roulant sur MyWhoosh.">
+<meta property="og:description" content="Application gratuite pour Windows et Mac : changez de vitesse, dirigez-vous, choisissez vos intersections, réglez l’intensité ERG, pilotez votre musique et filmez votre sortie depuis une Zwift Click V2 ou V1 en roulant sur MyWhoosh.">
 <meta property="og:url" content="https://benoitzelsmann.github.io/swift-click/fr/">
 <meta property="og:image" content="https://benoitzelsmann.github.io/swift-click/images/og.png">
 <meta property="og:image:width" content="1640">
@@ -30,11 +30,11 @@
   "name": "Swift Click",
   "applicationCategory": "SportsApplication",
   "operatingSystem": "Windows 10 22H2, Windows 11 (x64), macOS 13 ou plus récent (Apple Silicon)",
-  "description": "Application gratuite pour Windows et Mac qui relie une manette Zwift Click V2 (droite) ou Click V1 à MyWhoosh pour les changements de vitesse virtuels, la direction, les intersections, l’intensité ERG, les commandes multimédia, les raccourcis clavier et les routines.",
+  "description": "Application gratuite pour Windows et Mac qui relie une manette Zwift Click V2 (droite) ou Click V1 à MyWhoosh pour les changements de vitesse virtuels, la direction, les intersections, l’intensité ERG, les commandes multimédia, les raccourcis clavier, les routines, les captures d’écran et les enregistrements vidéo.",
   "inLanguage": "fr",
   "url": "https://benoitzelsmann.github.io/swift-click/fr/",
   "downloadUrl": "https://github.com/benoitzelsmann/swift-click/releases/latest",
-  "softwareVersion": "4.0.0",
+  "softwareVersion": "4.1.0",
   "image": "https://benoitzelsmann.github.io/swift-click/images/og.png",
   "author": {"@type": "Person", "name": "Benoît Zelsmann", "url": "https://github.com/benoitzelsmann"},
   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}
@@ -108,6 +108,14 @@
    "acceptedAnswer": {
     "@type": "Answer",
     "text": "MyWhoosh doit être visible à l’écran quand les vignettes de direction apparaissent. Si la direction demandée n’est pas proposée, rien n’est cliqué, volontairement."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Puis-je enregistrer ma sortie MyWhoosh avec la Zwift Click ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Oui, depuis Swift Click 4.1. Attribuez Capture d’écran, Démarrer / arrêter l’enregistrement ou Garder les 30 dernières secondes à un appui de votre Zwift Click. Les vidéos sont des fichiers MP4 sans son, enregistrés dans le dossier de votre choix ; rien n’est envoyé en ligne."
    }
   },
   {
@@ -343,7 +351,7 @@ footer a{text-decoration:none}
 </style>
 </head>
 <body>
-<div class="strip"><div class="in"><span>Swift Click 4.0 est disponible pour Windows et Mac. Vous utilisez la 3.5 ? Installez la 4.0 par-dessus : vos réglages sont conservés.</span><a href="https://github.com/benoitzelsmann/swift-click/releases/tag/v4.0.0">Les nouveautés</a></div></div>
+<div class="strip"><div class="in"><span>Swift Click 4.1 est disponible : captures d’écran, vidéos et 30 dernières secondes depuis la Click. Vous utilisez la 3.5 ? Installez la 4.1 par-dessus : vos réglages sont conservés.</span><a href="https://github.com/benoitzelsmann/swift-click/releases/tag/v4.1.0">Les nouveautés</a></div></div>
 <header>
   <div class="in">
     <a class="brand" href="#top"><img src="../images/icon.svg" alt="" width="30" height="30">Swift Click</a>
@@ -384,10 +392,10 @@ footer a{text-decoration:none}
     <div class="hero-top">
       <h1>Roulez sur MyWhoosh avec votre Zwift Click.</h1>
       <div>
-        <p class="lead">Swift Click est une application gratuite qui transforme les boutons d’une Zwift Click V2 ou Click V1 en changements de vitesse, direction, choix aux intersections, intensité ERG, commandes de musique et routines en un appui.</p>
+        <p class="lead">Swift Click est une application gratuite qui transforme les boutons d’une Zwift Click V2 ou Click V1 en changements de vitesse, direction, choix aux intersections, intensité ERG, commandes de musique, captures d’écran, vidéos de vos sorties et routines en un appui.</p>
         <div class="actions">
-          <a class="btn btn-solid" href="https://github.com/benoitzelsmann/swift-click/releases/download/v4.0.0/SwiftClick-4.0.0-Setup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>Télécharger pour Windows</a>
-          <a class="btn btn-line" href="https://github.com/benoitzelsmann/swift-click/releases/download/v4.0.0/SwiftClick-4.0.0-macOS-arm64.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>Télécharger pour Mac</a>
+          <a class="btn btn-solid" href="https://github.com/benoitzelsmann/swift-click/releases/download/v4.1.0/SwiftClick-4.1.0-Setup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>Télécharger pour Windows</a>
+          <a class="btn btn-line" href="https://github.com/benoitzelsmann/swift-click/releases/download/v4.1.0/SwiftClick-4.1.0-macOS-arm64.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>Télécharger pour Mac</a>
         </div>
         <p class="req"><strong>Entièrement gratuit, sans compte.</strong> Sans abonnement ni télémétrie. Windows 10 22H2 ou 11 (64 bits), ou un Mac Apple Silicon (macOS 13 ou plus récent), avec Bluetooth.</p>
       </div>
@@ -414,6 +422,7 @@ footer a{text-decoration:none}
       <div><h3>Intensité ERG</h3><p>Augmentez ou baissez l’intensité d’une séance ERG sans lâcher le guidon, de 1 % à 10 % par appui.</p></div>
       <div><h3>Musique et vidéo</h3><p>Volume, muet, lecture / pause, piste précédente / suivante et déplacement dans la vidéo, avec Spotify, Deezer, YouTube, Netflix et d’autres.</p></div>
       <div><h3>Souris et clavier</h3><p>Cliquez sur un endroit enregistré de l’écran, comme un bouton « Ignorer l’annonce », puis le pointeur revient à sa place. Ou rejouez n’importe quel raccourci clavier, comme Ctrl + Maj + S.</p></div>
+      <div><h3>Captures et enregistrements</h3><p>Prenez une capture d’écran, filmez une vidéo ou gardez les 30 dernières secondes après un sprint, d’un simple appui. Sans autre logiciel.</p></div>
       <div><h3>Routines</h3><p>Enchaînez plusieurs étapes en un appui : afficher YouTube, passer la pub, revenir à MyWhoosh.</p></div>
     </div>
   </div>
@@ -500,6 +509,32 @@ footer a{text-decoration:none}
   </div>
 </section>
 
+<section class="band" id="capture">
+  <div class="in">
+    <div class="row">
+      <div>
+        <h2>Filmez votre sortie depuis le guidon</h2>
+        <p>Nouveau dans la 4.1 : les actions Capture. Placez-les sur un appui Simple, Double ou Long, comme n’importe quelle autre action.</p>
+        <ul>
+          <li><strong>Capture d’écran</strong> de la fenêtre MyWhoosh ou de l’écran entier</li>
+          <li><strong>Démarrer / arrêter l’enregistrement</strong> : une vidéo MP4 en pleine résolution, enregistrée au second appui</li>
+          <li><strong>Garder les 30 dernières secondes</strong> : conservez le sprint ou l’arrivée que vous venez de faire</li>
+        </ul>
+        <p style="margin-top:16px">Pendant l’enregistrement, un badge rouge <strong>● REC</strong> avec la durée s’affiche dans le coin de MyWhoosh, pour vous seul : il n’apparaît jamais dans la vidéo. <a href="guides/record-mywhoosh-rides-zwift-click/">Lire le guide de l’enregistrement</a>.</p>
+      </div>
+      <img class="shot" src="../images/recording.jpg" alt="Sortie MyWhoosh en cours d’enregistrement par Swift Click, avec le badge rouge REC dans le coin" width="1440" height="809" loading="lazy">
+    </div>
+    <div class="row flip">
+      <div>
+        <h2>Enregistré là où vous voulez</h2>
+        <p>La première fois que vous attribuez une action Capture, Swift Click demande quel dossier utiliser. Vous pouvez le changer à tout moment dans <strong>Paramètres → Général → Captures et enregistrements</strong>, choisir la fenêtre MyWhoosh ou l’écran entier, et essayer avec <strong>Prendre une capture</strong> et <strong>Démarrer l’enregistrement</strong>.</p>
+        <p>Ni Game Bar ni autre logiciel nécessaire, et rien n’est envoyé en ligne : les captures sont des fichiers dans votre dossier, et les 30 dernières secondes restent uniquement en mémoire pendant la session de la manette.</p>
+      </div>
+      <img class="shot" src="../images/capture-settings.png" alt="Réglages Captures et enregistrements dans Swift Click : dossier, que capturer, état des 30 dernières secondes et boutons d’essai" width="900" height="620" loading="lazy">
+    </div>
+  </div>
+</section>
+
 <section class="band" id="install">
   <div class="in two">
     <div>
@@ -515,13 +550,13 @@ footer a{text-decoration:none}
     <div>
       <div class="dl">
         <div>
-          <h3>Swift Click 4.0.0 <span class="tag">Dernière version</span></h3>
-          <p>Windows 10 22H2 ou Windows 11 (64 bits), et Mac Apple Silicon (M1 ou plus récent, macOS 13 ou plus récent). Apporte la Click V1, les raccourcis clavier, un déplacement plus fluide dans les vidéos et une liaison MyWhoosh plus stable.</p>
-          <div class="actions"><a class="btn btn-solid" href="https://github.com/benoitzelsmann/swift-click/releases/download/v4.0.0/SwiftClick-4.0.0-Setup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>Windows : SwiftClick-4.0.0-Setup.exe</a><a class="btn btn-line" href="https://github.com/benoitzelsmann/swift-click/releases/download/v4.0.0/SwiftClick-4.0.0-macOS-arm64.dmg">Mac : SwiftClick-4.0.0-macOS-arm64.dmg</a></div>
+          <h3>Swift Click 4.1.0 <span class="tag">Dernière version</span></h3>
+          <p>Windows 10 22H2 ou Windows 11 (64 bits), et Mac Apple Silicon (M1 ou plus récent, macOS 13 ou plus récent). Apporte les captures d’écran, l’enregistrement vidéo et les 30 dernières secondes depuis la Click, et sollicite beaucoup moins le processeur quand sa fenêtre est ouverte.</p>
+          <div class="actions"><a class="btn btn-solid" href="https://github.com/benoitzelsmann/swift-click/releases/download/v4.1.0/SwiftClick-4.1.0-Setup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>Windows : SwiftClick-4.1.0-Setup.exe</a><a class="btn btn-line" href="https://github.com/benoitzelsmann/swift-click/releases/download/v4.1.0/SwiftClick-4.1.0-macOS-arm64.dmg">Mac : SwiftClick-4.1.0-macOS-arm64.dmg</a></div>
         </div>
         <div>
-          <h3>Passer de la 3.5 à la 4.0 <span class="tag beta">Mise à jour</span></h3>
-          <p>Fermez Swift Click, téléchargez l’installateur 4.0.0 ci-dessus et lancez-le par-dessus votre version actuelle. Vos boutons, positions, fenêtres et routines sont conservés ; une copie de vos réglages 3.5 est enregistrée sous <code>controller.pre-v6.json</code>. Choisissez ensuite votre manette dans <strong>Connexions</strong>, ou laissez <em>Détection auto</em>.</p>
+          <h3>Passer de la 3.5 à la 4.1 <span class="tag beta">Mise à jour</span></h3>
+          <p>Fermez Swift Click, téléchargez l’installateur 4.1.0 ci-dessus et lancez-le par-dessus votre version actuelle. Vos boutons, positions, fenêtres et routines sont conservés ; une copie de vos réglages 3.5 est enregistrée sous <code>controller.pre-v6.json</code>. Choisissez ensuite votre manette dans <strong>Connexions</strong>, ou laissez <em>Détection auto</em>.</p>
           <div class="actions"><a class="btn btn-line" href="https://github.com/benoitzelsmann/swift-click/releases/tag/v4.0.0">Nouveautés de la 4.0</a><a class="btn btn-line" href="https://github.com/benoitzelsmann/swift-click/blob/main/docs/INSTALLATION.md">Guide d’installation (anglais)</a></div>
         </div>
       </div>
@@ -541,11 +576,12 @@ footer a{text-decoration:none}
       <details><summary>Quelles manettes sont prises en charge ?</summary><p>La Zwift Click V2 droite (boutons Y, A, B, Z et +) et la Zwift Click V1 (+ et −). Les Zwift Play et Zwift Ride ne sont pas prises en charge.</p></details>
       <details><summary>Pourquoi la Click V2 gauche n’est-elle pas prise en charge ?</summary><p>La Click V2 gauche reste verrouillée tant que l’application Zwift ne l’a pas fait déverrouiller par les serveurs de Zwift avec votre compte, environ une fois par jour. Ce déverrouillage est signé par Zwift et ne peut pas être reproduit hors ligne : Swift Click utilise donc le côté droit, qui n’est jamais verrouillé.</p></details>
       <details><summary>Est-ce que ça marche sur Mac, iPad, Android ou Apple TV ?</summary><p>Swift Click fonctionne sous Windows et, depuis la 4.0, sur les Mac Apple Silicon (M1 ou plus récent, macOS 13 ou plus récent). Les Mac Intel, l’iPad, Android et l’Apple TV ne sont pas pris en charge. MyWhoosh peut tourner sur le même ordinateur ou sur un autre appareil du même réseau.</p></details>
-      <details><summary>J’utilise Swift Click 3.5. Comment passer à la 4.0 ?</summary><p>Fermez Swift Click, puis lancez l’<a href="https://github.com/benoitzelsmann/swift-click/releases/download/v4.0.0/SwiftClick-4.0.0-Setup.exe">installateur 4.0.0</a> par-dessus votre version actuelle. Tout ce que vous avez configuré est conservé, et vos réglages 3.5 sont aussi enregistrés sous <code>controller.pre-v6.json</code> si vous voulez revenir en arrière. Pour revenir à la 3.5, voir le <a href="https://github.com/benoitzelsmann/swift-click/blob/main/docs/INSTALLATION.md">guide d’installation</a>.</p></details>
+      <details><summary>J’utilise Swift Click 3.5. Comment passer à la 4.1 ?</summary><p>Fermez Swift Click, puis lancez l’<a href="https://github.com/benoitzelsmann/swift-click/releases/download/v4.1.0/SwiftClick-4.1.0-Setup.exe">installateur 4.1.0</a> par-dessus votre version actuelle. Tout ce que vous avez configuré est conservé, et vos réglages 3.5 sont aussi enregistrés sous <code>controller.pre-v6.json</code> si vous voulez revenir en arrière. Pour revenir à la 3.5, voir le <a href="https://github.com/benoitzelsmann/swift-click/blob/main/docs/INSTALLATION.md">guide d’installation</a>.</p></details>
       <details><summary>Est-ce que ça marche avec Zwift, Rouvy ou d’autres applications ?</summary><p>Swift Click est conçu pour MyWhoosh. Si vous aimeriez une autre application, proposez-la dans la communauté.</p></details>
       <details><summary>MyWhoosh ne se connecte pas.</summary><p>Vérifiez que les deux sont sur le même réseau. Dans Swift Click, choisissez Connecter pour MyWhoosh, puis cliquez sur l’icône OpenBikeControl dans MyWhoosh et acceptez avec YES. Si Windows le demande, autorisez Swift Click sur les réseaux privés. Toujours rien ? Redémarrez MyWhoosh et reconnectez-vous.</p></details>
       <details><summary>Je ne peux mettre qu’une action par bouton.</summary><p>Seul Simple est actif par défaut. Allez dans Paramètres → Boutons → Gérer les appuis, cochez Double, Long ou Maintien, choisissez Terminer, puis attribuez des actions aux nouveaux emplacements.</p></details>
       <details><summary>Les boutons d’intersection ne font rien.</summary><p>MyWhoosh doit être visible à l’écran quand les vignettes de direction apparaissent. Si la direction demandée n’est pas proposée, rien n’est cliqué, volontairement.</p></details>
+      <details><summary>Puis-je enregistrer ma sortie ?</summary><p>Oui, depuis la 4.1. Dans Paramètres → Boutons, donnez à un appui l’une des actions Capture : Capture d’écran, Démarrer / arrêter l’enregistrement ou Garder les 30 dernières secondes. Les vidéos sont des fichiers MP4 sans son, enregistrés dans le dossier de votre choix ; rien n’est envoyé en ligne. Le <a href="guides/record-mywhoosh-rides-zwift-click/">guide de l’enregistrement</a> explique tout pas à pas.</p></details>
       <details><summary>Windows signale un éditeur inconnu.</summary><p>L’installateur n’est pas encore signé. Choisissez Informations complémentaires, puis Exécuter quand même. Ne le téléchargez que depuis la page officielle des versions sur GitHub ; la somme de contrôle SHA-256 figure dans les notes de version.</p></details>
       <details><summary>Est-ce open source ?</summary><p>Oui. Swift Click est un logiciel libre et open source, sous licence GNU GPL v3. Tout son code, moteur Bluetooth compris, est <a href="https://github.com/benoitzelsmann/swift-click">public sur GitHub</a>.</p></details>
     </div>
@@ -583,8 +619,8 @@ footer a{text-decoration:none}
     <div>
       <h3>Télécharger</h3>
       <ul>
-        <li><a href="https://github.com/benoitzelsmann/swift-click/releases/latest">Télécharger la 4.0.0</a></li>
-        <li><a href="https://github.com/benoitzelsmann/swift-click/releases/tag/v4.0.0">Nouveautés de la 4.0</a></li>
+        <li><a href="https://github.com/benoitzelsmann/swift-click/releases/latest">Télécharger la 4.1.0</a></li>
+        <li><a href="https://github.com/benoitzelsmann/swift-click/releases/tag/v4.1.0">Nouveautés de la 4.1</a></li>
         <li><a href="guides/">Guides d’installation</a></li>
         <li><a href="https://github.com/benoitzelsmann/swift-click">Code source (GPL-3.0)</a></li>
         <li><a href="https://github.com/benoitzelsmann/swift-click/blob/main/docs/PRIVACY.md">Confidentialité</a></li>

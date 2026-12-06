@@ -64,6 +64,9 @@ with tempfile.TemporaryDirectory() as data:
     from swift_click.core.settings import validate
     from swift_click.ui.icons import _CACHE
     from swift_click.system.window_actions import Window
+    # A neutral default capture folder: the renderer never shows the real Videos folder.
+    patch('swift_click.system.screen_capture.default_folder',
+          return_value=Path('C:/Users/Rider/Videos/Swift Click')).start()
     qt=QApplication([])
     qt.setStyle('Fusion')
     qt.setStyleSheet(STYLE)
@@ -149,6 +152,22 @@ with tempfile.TemporaryDirectory() as data:
         qt.processEvents()
         if not w.grab().save(str(output/name)):
             raise RuntimeError('Could not save '+name)
+    def capture_card(name):
+        w.resize(900,640)
+        w.refresh()
+        qt.processEvents()
+        scroll=w.pages.currentWidget()
+        card=w.capture_settings
+        # Just the card, with the same margin above and below it.
+        w.resize(900,640-scroll.viewport().height()+card.height()+48)
+        w.refresh()
+        qt.processEvents()
+        top=card.mapTo(scroll.widget(),card.rect().topLeft()).y()
+        scroll.verticalScrollBar().setValue(max(0,top-24))
+        qt.processEvents()
+        if not w.grab().save(str(output/name)):
+            raise RuntimeError('Could not save '+name)
+        scroll.verticalScrollBar().setValue(0)
     windows=[Window(1,'C:/Demo/MyWhoosh.exe','MyWhoosh'),browser]
     with patch.object(w.controller.windows.native,'list',return_value=windows),patch('swift_click.system.mouse_controls.is_valid',return_value=True):
         for page,name in ((PAGE_BUTTONS,'controller-buttons.png'),(PAGE_WINDOWS,'windows.png'),(PAGE_MOUSE,'mouse-positions.png'),(PAGE_GENERAL,'languages.png')):
@@ -199,6 +218,16 @@ with tempfile.TemporaryDirectory() as data:
         w.bindings['b','double'].click()
         w.editor.show_group('MyWhoosh')
         capture('mywhoosh-actions.png')
+        w.editor.end_edit()
+        # Screenshot, recording and the last 30 seconds; opening the group assigns nothing.
+        w.bindings['y','double'].click()
+        w.editor.show_group('Capture')
+        capture('capture-actions.png')
+        w.editor.end_edit()
+        # Settings → General, scrolled to the Screenshots and recordings card.
+        show_page(w,PAGE_GENERAL)
+        w.capture_settings.load()
+        capture_card('capture-settings.png')
         # Controller choice (Auto-detect / Click V1 / Click V2 right) on Connections.
         show_page(w,PAGE_CONNECTIONS)
         capture('connections.png')
@@ -210,4 +239,4 @@ with tempfile.TemporaryDirectory() as data:
         capture('dark-appearance.png')
     if w.tray: w.tray.hide()
     w.hide()
-    print('Rendered 13 screenshots with isolated example data.')
+    print('Rendered 15 screenshots with isolated example data.')

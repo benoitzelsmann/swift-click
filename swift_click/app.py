@@ -87,6 +87,10 @@ class MainWindow(QMainWindow):
         self.ready_event = asyncio.Event()
         self.shifter = Shifter()
         self.controller = Controller(self.shifter)
+        from swift_click.system.screen_capture import CaptureService
+        from swift_click.ui.capture_badge import CaptureBadge
+        self.capture = CaptureService(self.controller.windows, CaptureBadge(), on_change=self.capture_changed)
+        self.controller.capture = self.capture
         self.messages = []
         self.log_snapshot = None
         self.preferences = QSettings(str(config_dir() / "interface.ini"), QSettings.Format.IniFormat)
@@ -131,6 +135,19 @@ class MainWindow(QMainWindow):
             and self.controller.config["address"]
         ):
             QTimer.singleShot(0, lambda: self.launch(self.connect_ble()))
+
+    def capture_changed(self):
+        """Recording started or stopped: red dot on the tray icon, Stop button in the header."""
+        if getattr(self, "tray", None):
+            recording = self.capture.recording_since is not None
+            from swift_click.ui.icons import recording_icon
+            self.tray.setIcon(recording_icon(self.windowIcon()) if recording else self.windowIcon())
+            self.tray.setToolTip("Swift Click · " + tr("Recording") if recording else "Swift Click")
+        if hasattr(self, "recording_button"):
+            self.refresh()
+
+    async def toggle_recording(self):
+        self.message(await self.capture.run("capture_record", self.controller.config))
 
     def system_appearance_changed(self, scheme):
         if self.appearance == "system" and not self.closing:
@@ -451,12 +468,16 @@ class MainWindow(QMainWindow):
         return (tuple(controller.router.held), controller.state, controller.connected, controller.battery,
                 controller.events[0] if controller.events else None, controller.last_command,
                 controller.oad_status, controller.windows.result, controller.windows.pending_choice is not None,
+                self.capture.recording_since is not None, self.capture.replay_status,
                 len(self.shifter.clients), len(self.shifter.app_info), self.is_ready,
                 bool(self.service_task and not self.service_task.done()),
                 bool(controller.task and not controller.task.done()), controller.shutdown_lock.locked())
 
     def tick(self):
         """Timer refresh: at once when live state changed, otherwise once a second."""
+        if not self.closing:
+            controller = self.controller
+            self.capture.maintain(controller.config, bool(controller.task and not controller.task.done()))
         if self.isMinimized():
             return
         if self.refresh_token() != self.refreshed_token or time.monotonic() - self.refreshed_at >= 1:
@@ -507,7 +528,8 @@ class MainWindow(QMainWindow):
         title.setObjectName("title")
         layout.addWidget(title)
         detail = QLabel(
-            tr("Exiting controller keep-awake mode…" if pending else "Disconnecting…")
+            tr("Exiting controller keep-awake mode…" if pending else
+               "Saving the recording…" if self.capture.recording_since is not None else "Disconnecting…")
         )
         layout.addWidget(detail)
         progress = QProgressBar()
@@ -531,6 +553,11 @@ class MainWindow(QMainWindow):
                     for task in other_jobs:
                         task.cancel()
                     await asyncio.gather(*other_jobs, return_exceptions=True)
+                    try:
+                        # First: an open recording becomes a complete, playable file.
+                        await self.capture.shutdown()
+                    except Exception:
+                        logging.getLogger("swift_click.ui").exception("Capture did not stop cleanly")
                     await self.controller.stop()
                     await self.stop_link()
                 progress.setRange(0, 1)

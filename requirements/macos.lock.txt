@@ -19,6 +19,7 @@ pyobjc-framework-corebluetooth==11.1
 pyobjc-framework-coretext==11.1
 pyobjc-framework-libdispatch==11.1
 pyobjc-framework-quartz==11.1
+pyside6-addons==6.11.3
 pyside6-essentials==6.11.3
 qasync==0.28.0
 setuptools==84.2.1

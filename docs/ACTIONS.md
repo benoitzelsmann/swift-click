@@ -102,6 +102,36 @@ modifier; add **Win** with its button when Windows keeps a Win shortcut for itse
 keyboard, and is stored as physical keys so AZERTY and QWERTY behave the same.
 Shortcuts are available for Simple, Double and Long, not for Continuous hold.
 
+## Screenshots and recordings
+
+![MyWhoosh ride being recorded by Swift Click, with the red REC badge in the corner](images/recording.jpg)
+
+Choose **Capture** in the action picker: **Screenshot**, **Start / stop recording** and
+**Save last 30 seconds**. They are available for Simple, Double and Long, not for
+Continuous hold. Files are named *Swift Click Screenshot / Recording / Replay* with the date
+and time, and never replace an earlier file.
+
+The first time you assign a Capture action, Swift Click asks where to save the files, then
+says they go to that folder and that it can be changed at any time in **Settings → General →
+Screenshots and recordings**; **Choose another folder** picks a new one at once. That card
+also has **Change folder**, **Open folder**, **Default folder** to return to *Videos\Swift Click*
+(*Movies/Swift Click* on a Mac),
+and **Take a screenshot** and **Start recording** to try the settings without a controller.
+
+- **What to capture** (Settings → General): the MyWhoosh window, recorded even when another
+  window covers it, or the entire screen that shows MyWhoosh (the main screen otherwise).
+  A minimized MyWhoosh, or one on another virtual desktop, cannot be captured.
+- **Recording**: H.264 MP4 at the native resolution, up to 30 frames per second, without
+  sound, hardware-encoded when the PC allows it. A red REC badge in the top-right corner of
+  MyWhoosh shows the duration; it is excluded from screenshots and videos. Swift Click's
+  header shows a red **Stop recording** button (click it to stop) and the tray icon a red
+  dot. Closing Swift Click finishes the file first.
+- **Last 30 seconds**: frames are kept in memory (720p, about 120 MB) only while the action
+  is assigned to an enabled press and the controller session runs, and dropped when the
+  session stops. Nothing is written to disk until you press the button.
+- **Mac**: captures need the Screen Recording permission (System Settings → Privacy &
+  Security → Screen Recording), like junction and ERG intensity detection.
+
 ## Adjustable durations
 
 Use **Settings → General → Button timing** to change the following values and

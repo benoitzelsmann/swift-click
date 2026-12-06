@@ -1,13 +1,14 @@
 # Installing Swift Click
 
-Swift Click 4.0 runs on Windows and on Macs with Apple Silicon. You need Bluetooth for
+Swift Click 4.1 runs on Windows and on Macs with Apple Silicon. You need Bluetooth for
 the controller and MyWhoosh on the same computer or on the same local network.
 Supported controllers are the right-hand Zwift Click V2 (Y/A/B/Z/+) and the Zwift
 Click V1 (+ and −, firmware 1.1.0 or later).
 
 ## Windows
 
-**SwiftClick-<version>-Setup.exe** includes the app, Python and its libraries. It
+**SwiftClick-<version>-Setup.exe** includes the app, Python and its libraries, Qt
+Multimedia included for screenshots and recordings: nothing else is needed. It
 installs offline on Windows 10 22H2 or Windows 11 x64 with an Intel or AMD processor.
 Windows ARM is not supported.
 
@@ -32,7 +33,8 @@ or newer. Intel Macs are not supported.
    launch: go to System Settings → Privacy & Security and click **Open Anyway**.
 3. Allow what Swift Click asks for: Bluetooth (controller), Local Network (MyWhoosh),
    Accessibility (keys, clicks, windows) and Automation for your browser (tabs).
-4. For junction and ERG intensity detection and window titles, Swift Click asks for
+4. For junction and ERG intensity detection, screenshots and recordings, and window
+   titles, Swift Click asks for
    **Screen Recording** the first time it needs it: turn it on in System Settings →
    Privacy & Security → Screen Recording (add Swift Click with **+** if it is not
    listed), then quit and reopen Swift Click. If the macOS firewall asks
@@ -73,6 +75,10 @@ websites, routines, timings, language and appearance. The first start of 4.0 con
 *Auto-detect*, which finds your Click as before. Upgrading from an earlier beta
 (3.5.1 to 4.0.0 beta) changes nothing in your settings.
 
+Upgrading from 4.0 to 4.1 keeps everything too. The new capture settings start with
+their defaults; the first time you assign a Capture action, Swift Click asks where to
+save screenshots and recordings.
+
 Before upgrading, you can also export your settings under **Settings → General →
 Settings backup**.
 
@@ -88,11 +94,17 @@ are, it starts with empty assignments. To go back:
 Changes made after the upgrade are not in `controller.pre-v6.json`. Keep the copy
 from step 1 if you plan to return to 4.0 later.
 
+Going back from 4.1 to 4.0 keeps your settings, except that 4.0 does not know the
+Capture actions: if a gesture uses one, 4.0 reports that the settings could not be read
+and starts with the defaults. Set those gestures to another action (or **None**) in 4.1
+first, then install 4.0 again.
+
 ## Removal
 
 Uninstalling on Windows removes the installed files and shortcuts. Settings, backups
 and logs remain in `%LOCALAPPDATA%\SwiftClick` for a later reinstallation; delete
-that folder with Swift Click closed to remove them. If an old unpacked Swift Click
+that folder with Swift Click closed to remove them. Screenshots and recordings stay in
+the folder you chose for them. If an old unpacked Swift Click
 browser extension is still present, remove it from the browser's Extensions page:
 Swift Click no longer uses one.
 
