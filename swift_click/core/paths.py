@@ -6,6 +6,7 @@ User data stays outside the application folder.
 """
 import os
 import sys
+from functools import cache
 from pathlib import Path
 
 from platformdirs import user_config_path, user_log_path
@@ -42,3 +43,19 @@ def log_dir():
     path = config_dir() / "logs" if os.environ.get("SWIFT_CLICK_DATA_DIR") else user_log_path("SwiftClick", appauthor=False)
     path.mkdir(parents=True, exist_ok=True)
     return path
+
+
+@cache
+def store_package():
+    """True when Windows runs this copy from its MSIX package (Microsoft Store install).
+
+    Store copies are updated by the Store: they must not send people to the GitHub
+    installer, which would add a second, separate installation.
+    """
+    if sys.platform != "win32":
+        return False
+    import ctypes
+    length = ctypes.c_uint32(0)
+    # ERROR_INSUFFICIENT_BUFFER (122) with a package identity,
+    # APPMODEL_ERROR_NO_PACKAGE (15700) without one.
+    return ctypes.windll.kernel32.GetCurrentPackageFullName(ctypes.byref(length), None) != 15700

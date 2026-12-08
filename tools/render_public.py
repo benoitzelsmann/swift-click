@@ -1,4 +1,4 @@
-"""Render shareable, English UI examples without using personal settings or input."""
+"""Render shareable UI examples (English by default) without using personal settings or input."""
 import argparse
 import copy
 import ctypes
@@ -41,7 +41,14 @@ parser=argparse.ArgumentParser()
 parser.add_argument('--controller-config',type=Path)
 parser.add_argument('--real-config',type=Path,help='Use these routines, applications and positions (previews removed)')
 parser.add_argument('--output',type=Path,default=ROOT/'docs/images')
+parser.add_argument('--language',choices=('en','fr'),default='en',help='Interface language, and of the example names')
 args=parser.parse_args()
+# Example content a French rider would have typed (the Microsoft Store listing in French).
+NAMES={'Skip ad':'Passer la pub','Skip ad and return':'Passer la pub et revenir',
+       'Open YouTube and seek forward':'Ouvrir YouTube et avancer',
+       'Training playlist - YouTube':'Playlist entraînement - YouTube',
+       'Now playing - Deezer':'En écoute - Deezer'} if args.language=='fr' else {}
+def localized(text): return NAMES.get(text,text)
 os.environ['QT_QPA_PLATFORM']='offscreen'
 with tempfile.TemporaryDirectory() as data:
     os.environ['SWIFT_CLICK_DATA_DIR']=data
@@ -74,16 +81,16 @@ with tempfile.TemporaryDirectory() as data:
         QFontDatabase.addApplicationFont(str(Path('C:/Windows/Fonts')/name))
     w=MainWindow(auto_start=False)
     w.timer.stop()
-    w.change_language('en')
+    w.change_language(args.language)
     cfg=w.controller.config
     point_id='c056ae84-8c21-4ec4-9d43-7b08bb185572'
     routine_id='f603c5cf-c63c-48c1-813e-5f77a950f54b'
     seek_id='453ff64c-678e-4763-94d0-afda3311adcc'
-    browser=Window(2,'C:/Demo/msedge.exe','Training playlist - YouTube')
+    browser=Window(2,'C:/Demo/msedge.exe',localized('Training playlist - YouTube'))
     cfg['windows']={'mywhoosh':{'name':'MyWhoosh','path':'C:/Demo/MyWhoosh.exe','title':'MyWhoosh'},
                     'video':dict(browser.identity(),name='YouTube',tab_match='YouTube')}
     cfg['window_roles']={'mywhoosh':'mywhoosh','video':'video'}
-    cfg['positions'][point_id]={'name':'Skip ad','x':1680,'y':850,
+    cfg['positions'][point_id]={'name':localized('Skip ad'),'x':1680,'y':850,
         'screen':{'device':'DISPLAY2','identity':'demo-display','width':1920,'height':1080,'dpi_x':96,'dpi_y':96},
         'window':browser.identity(),'window_id':'video'}
     sample = QWidget()
@@ -105,10 +112,10 @@ with tempfile.TemporaryDirectory() as data:
     if not sample_image.save(buffer, "JPEG"):
         raise RuntimeError("Could not render the example mouse preview")
     cfg['positions'][point_id]['preview'] = bytes(preview.toBase64()).decode("ascii")
-    cfg['routines'][routine_id]={'name':'Skip ad and return','steps':[
+    cfg['routines'][routine_id]={'name':localized('Skip ad and return'),'steps':[
         {'action':'activate','window_id':'video'},
         {'action':'click','window_id':'video','position_id':point_id}], 'return':True}
-    cfg['routines'][seek_id]={'name':'Open YouTube and seek forward','steps':[
+    cfg['routines'][seek_id]={'name':localized('Open YouTube and seek forward'),'steps':[
         {'action':'open','window_id':'video'},
         {'action':'seek_forward','window_id':'video'}],'return':False}
     maps={'y':{'short':'shift_up','long':'seek_forward','double':'junction_straight'},
@@ -189,8 +196,8 @@ with tempfile.TemporaryDirectory() as data:
         show_page(w,PAGE_WINDOWS)
         chooser = w.windows_page
         chooser.tab_cache[(browser.handle,browser.path)] = (time.monotonic()+60,[
-            {'title':'Training playlist - YouTube','selected':True},
-            {'title':'Now playing - Deezer','selected':False}], "")
+            {'title':localized('Training playlist - YouTube'),'selected':True},
+            {'title':localized('Now playing - Deezer'),'selected':False}], "")
         chooser.edit()
         capture('browser-tabs.png')
         chooser.finish()

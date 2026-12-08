@@ -24,6 +24,17 @@ jobs:
       - name: Build and verify the installer
         shell: pwsh
         run: .\release\windows\build.ps1 -Installer
+      - name: Package for the Microsoft Store
+        # Only once release/windows/msix/identity.json holds the Partner Center identity.
+        if: hashFiles('release/windows/msix/identity.json') != ''
+        shell: pwsh
+        run: .\release\windows\build-msix.ps1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        if: hashFiles('release/windows/msix/identity.json') != ''
+        with:
+          name: SwiftClick-Store-msix
+          if-no-files-found: error
+          path: dist/*-Store.msix
       - name: Install, upgrade and uninstall an isolated copy
         shell: pwsh
         run: |

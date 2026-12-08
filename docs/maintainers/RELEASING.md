@@ -36,6 +36,11 @@ workflow** with the version. The same tag and files become "Swift Click <VERSION
 and the workflow checks that `releases/latest` now names it. Announce it on the website and in the
 Facebook community: the app only checks for updates when asked.
 
+## Microsoft Store
+
+After promoting a release, download the **SwiftClick-Store-msix** artifact of its Release run
+and submit it in Partner Center (see [MICROSOFT_STORE.md](MICROSOFT_STORE.md)).
+
 ## Replace a release that nobody should keep
 
 A published version is not rebuilt in place. If a release must be redone, delete it and its tag

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Microsoft Store package for Swift Click. build-msix.ps1 fills in the placeholders:
+     the identity comes from Partner Center (Product identity page) via identity.json.
+     DisplayName must be the name reserved in Partner Center ("Swift Click" is taken). -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:desktop2="http://schemas.microsoft.com/appx/manifest/desktop/windows10/2"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap desktop2 rescap">
+  <Identity Name="{{IdentityName}}" Publisher="{{Publisher}}" Version="{{Version}}" ProcessorArchitecture="x64"/>
+  <Properties>
+    <DisplayName>{{DisplayName}}</DisplayName>
+    <PublisherDisplayName>{{PublisherDisplayName}}</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <Description>Use a Zwift Click V2 (right) or Click V1 with MyWhoosh: virtual shifting, steering, junctions, ERG intensity, media controls and ride recordings.</Description>
+  </Properties>
+  <Dependencies>
+    <!-- Same floor as the Inno Setup installer (Windows 10 22H2); 19041 is the 20H1/22H2 SDK family. -->
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0"/>
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-us"/>
+    <Resource Language="fr-fr"/>
+  </Resources>
+  <Applications>
+    <Application Id="SwiftClick" Executable="SwiftClick.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="{{DisplayName}}" Description="Swift Click"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" Square71x71Logo="Assets\SmallTile.png"
+          Square310x310Logo="Assets\LargeTile.png" ShortName="Swift Click"/>
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <!-- Check for updates and links; MyWhoosh connects to Swift Click on the local network. -->
+    <Capability Name="internetClient"/>
+    <Capability Name="privateNetworkClientServer"/>
+    <rescap:Capability Name="runFullTrust"/>
+    <!-- The Zwift Click is read over Bluetooth LE (WinRT). -->
+    <DeviceCapability Name="bluetooth"/>
+  </Capabilities>
+  <Extensions>
+    <!-- MyWhoosh (on this PC or another device) connects to the OpenBikeControl TCP server
+         announced over mDNS. Declared here so Windows does not ask again after each Store
+         update, when the executable's folder changes. -->
+    <desktop2:Extension Category="windows.firewallRules">
+      <desktop2:FirewallRules Executable="SwiftClick.exe">
+        <desktop2:Rule Direction="in" IPProtocol="TCP" Profile="all"/>
+        <desktop2:Rule Direction="in" IPProtocol="UDP" LocalPortMin="5353" LocalPortMax="5353" Profile="all"/>
+      </desktop2:FirewallRules>
+    </desktop2:Extension>
+  </Extensions>
+</Package>
