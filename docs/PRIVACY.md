@@ -42,9 +42,15 @@ Export settings writes a local backup containing assignments, targets, previews 
 controller information. Restore settings preserves a recovery copy before replacing
 configuration. Treat these backup files as private.
 
-Check for updates contacts GitHub only when selected. GitHub receives the normal
-network request, including the connection's IP address. No settings or logs are
-included. View release opens GitHub in your browser. Copy technical details places
+Check for updates contacts GitHub only when selected. On the Dashboard, Swift Click
+also asks once whether it may check for new versions automatically; if you accept, it
+sends the same request at most once a day, and you can turn it off at any time in
+Settings → Credits. GitHub receives the normal network request, including the
+connection's IP address. No settings or logs are included, and nothing is downloaded
+or installed: when a new version is out, Swift Click shows its release notes and
+Download opens GitHub in your browser. Skip this version is remembered locally.
+Copies installed from the Microsoft Store are updated by the Store and never check
+GitHub. Copy technical details places
 app/system versions, language/appearance, connection states and saved-item counts
 on the clipboard. This report excludes saved names, paths, Bluetooth references
 and activity logs. Contact

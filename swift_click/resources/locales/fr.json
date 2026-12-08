@@ -765,5 +765,18 @@
   "Choose where to save screenshots and recordings": "Choisir où enregistrer les captures et les vidéos",
   "They will be saved in:": "Elles seront enregistrées dans :",
   "You can change this folder at any time in Settings → General → Screenshots and recordings.": "Vous pouvez changer ce dossier à tout moment dans Paramètres → Général → Captures et enregistrements.",
-  "Choose another folder": "Choisir un autre dossier"
+  "Choose another folder": "Choisir un autre dossier",
+  "Be told when a new version is out?": "Être prévenu quand une nouvelle version sort ?",
+  "Once a day, Swift Click asks GitHub for the latest version number. Nothing else is sent, and nothing is downloaded.": "Une fois par jour, Swift Click demande à GitHub le numéro de la dernière version. Rien d’autre n’est envoyé et rien n’est téléchargé.",
+  "Check automatically": "Rechercher automatiquement",
+  "No thanks": "Non merci",
+  "Swift Click {version} is available.": "Swift Click {version} est disponible.",
+  "What's new": "Nouveautés",
+  "Download": "Télécharger",
+  "Skip this version": "Ignorer cette version",
+  "Later": "Plus tard",
+  "Checked once a day.": "Vérifié une fois par jour.",
+  "What's new in Swift Click {version}": "Nouveautés de Swift Click {version}",
+  "Release notes are published in English.": "Les notes de version sont publiées en anglais.",
+  "No release notes were published for this version.": "Aucune note n’a été publiée pour cette version."
 }

@@ -8,6 +8,7 @@ from urllib.error import HTTPError
 from swift_click.ui.app_support import (
     RELEASE_API,
     REPOSITORY,
+    Release,
     check_for_updates,
     latest_release,
     support_report,
@@ -29,7 +30,11 @@ class SupportTests(unittest.TestCase):
 
     def test_stable_release_uses_expected_version_and_destination(self):
         with patch("swift_click.ui.app_support.urlopen", return_value=self.response()):
-            self.assertEqual(latest_release(), ("3.1.0", REPOSITORY + "/releases/tag/v3.1.0"))
+            self.assertEqual(latest_release(), Release("3.1.0", REPOSITORY + "/releases/tag/v3.1.0", ""))
+        with patch("swift_click.ui.app_support.urlopen", return_value=self.response(body="**New** in 3.1")):
+            self.assertEqual(latest_release().notes, "**New** in 3.1")
+        with patch("swift_click.ui.app_support.urlopen", return_value=self.response(body=["not", "text"])):
+            self.assertEqual(latest_release().notes, "")
         self.assertGreater(version_numbers("3.10.0"), version_numbers("3.9.9"))
 
     def test_untrusted_or_preview_release_is_rejected(self):
@@ -62,9 +67,11 @@ class UpdateTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_new_release_enables_link_and_restores_controls(self):
         window = self.window()
-        with patch("swift_click.ui.app_support.latest_release", return_value=("3.1.0", REPOSITORY + "/releases/tag/v3.1.0")):
+        with patch("swift_click.ui.app_support.latest_release", return_value=Release("3.1.0", REPOSITORY + "/releases/tag/v3.1.0", "Notes")):
             await check_for_updates(window)
         window.update_link.show.assert_called_once()
+        window.update_notes_button.show.assert_called_once()
+        self.assertEqual(window.update_release.notes, "Notes")
         window.update_button.setEnabled.assert_called_with(True)
         self.assertFalse(window.update_check_running)
 

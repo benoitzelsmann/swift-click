@@ -127,6 +127,8 @@ class MainWindow(QMainWindow):
         self.link_timer = QTimer(self)
         self.link_timer.timeout.connect(self.poll_link)
         self.link_timer.start(5000)
+        from swift_click.ui.updates import start_update_checks
+        start_update_checks(self)
         self.refresh()
         if auto_start:
             QTimer.singleShot(0, lambda: self.launch(self.start_link()))

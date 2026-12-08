@@ -1,14 +1,24 @@
-"""Opt-in release checks and minimal, private-by-default support information."""
+"""Release checks and minimal, private-by-default support information."""
 import asyncio
 import json
 import platform
 import re
+from typing import NamedTuple
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 REPOSITORY = "https://github.com/benoitzelsmann/swift-click"
 RELEASE_API = "https://api.github.com/repos/benoitzelsmann/swift-click/releases/latest"
 MAX_RESPONSE = 128 * 1024
+MAX_NOTES = 20_000
+# What a failed check can raise: no network, an unexpected answer from GitHub.
+CHECK_ERRORS = (OSError, URLError, ValueError, TypeError, RecursionError)
+
+
+class Release(NamedTuple):
+    version: str
+    url: str
+    notes: str = ""
 
 
 def version_numbers(version):
@@ -41,7 +51,12 @@ def latest_release():
     link = REPOSITORY + "/releases/tag/" + tag
     if data.get("html_url") != link:
         raise ValueError("Unexpected release destination")
-    return tag.removeprefix("v"), link
+    body = data.get("body")
+    return Release(tag.removeprefix("v"), link, body[:MAX_NOTES] if isinstance(body, str) else "")
+
+
+def is_newer(release, current):
+    return bool(release) and version_numbers(release.version) > version_numbers(current)
 
 
 async def check_for_updates(window):
@@ -51,18 +66,21 @@ async def check_for_updates(window):
     window.update_button.setEnabled(False)
     window.update_status.setText("Checking for updates…")
     window.update_link.hide()
+    window.update_notes_button.hide()
     window.refresh()
     try:
         release = await asyncio.to_thread(latest_release)
         if window.closing:
             return
-        if release and version_numbers(release[0]) > version_numbers(window.app_version):
-            window.update_status.setText(f"Version {release[0]} is available.")
-            window.update_url = release[1]
+        if is_newer(release, window.app_version):
+            window.update_status.setText(f"Version {release.version} is available.")
+            window.update_release = release
+            window.update_url = release.url
             window.update_link.show()
+            window.update_notes_button.show()
         else:
             window.update_status.setText("You have the latest available version.")
-    except (OSError, URLError, ValueError, TypeError, RecursionError):
+    except CHECK_ERRORS:
         if not window.closing:
             window.update_status.setText("Could not check for updates. Check your connection and try again.")
     finally:

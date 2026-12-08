@@ -137,7 +137,7 @@ More detail in the [windows, clicks and routines guide](docs/ACTIONS.md).
 - **Advanced controls**: lateral moves over the network (default) or with the A / D keys.
 - **Screenshots and recordings**: the folder captures are saved to, what they show (MyWhoosh window or entire screen), and buttons to try a screenshot or a recording without a controller.
 - **Settings backup**: export everything to one local file and restore it later; a recovery copy is kept before every restore.
-- **Updates**: checked only when you ask.
+- **Updates**: checked when you ask, or once a day if you accept when Swift Click asks. A new version shows a notice on the Dashboard with its release notes; download it, skip that version or be reminded at the next start. Nothing is downloaded or installed for you.
 - **Contact**: report a problem or suggest an improvement; *Copy technical details* adds versions and connection states without any personal data. The same page links to the community and to Ko-fi if you'd like to support the project.
 
 ## Install

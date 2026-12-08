@@ -94,6 +94,7 @@ QFrame#binding { background:@surface; border:1px solid @border; border-radius:12
 QFrame#binding[selected="true"] { background:@selection; border-color:@accent; }
 QFrame#separator { background:@border; border:0; }
 QFrame#recoveryNotice { background:@selection; border-bottom:1px solid @accent; }
+QFrame#updateNotice { background:@selection; border:1px solid @accent; border-radius:16px; }
 QLabel#preview { background:@subtle; border:1px solid @border; border-radius:10px; padding:4px; }
 QLabel#iconBadge { background:@selection; border-radius:12px; }
 
