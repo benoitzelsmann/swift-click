@@ -234,3 +234,15 @@ class LanguageTests(unittest.TestCase):
         w.change_language("en")
         self.assertEqual(editor.choice_title.text(), "Y · Simple")
         self.assertEqual(editor.pending, "volume_up")
+
+    def test_capture_category_keeps_its_name_in_french(self):
+        from swift_click.ui.desktop import PAGE_BUTTONS
+        w = self.window
+        show_page(w, PAGE_BUTTONS)
+        w.bindings["y", "short"].click()
+        w.change_language("fr")
+        self.assertEqual(w.editor.category_buttons["Capture"].text(), "Capture")
+        w.editor.show_group("Capture")
+        self.assertEqual(w.editor.group_title.text(), "Capture")
+        w.change_language("en")
+        self.assertEqual(w.editor.category_buttons["Capture"].text(), "Capture")
