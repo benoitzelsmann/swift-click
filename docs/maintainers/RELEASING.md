@@ -51,6 +51,11 @@ drops the domain and the site falls back to benoitzelsmann.github.io/swift-click
     git fetch origin gh-pages
     git push origin $(git commit-tree HEAD:site -p origin/gh-pages -m "Website for Swift Click <VERSION>"):refs/heads/gh-pages
 
+Then, once the change is live, tell IndexNow engines (Bing and the engines it feeds, Yandex,
+Seznam, Naver) which pages changed: `py tools/indexnow.py` sends every sitemap address, or
+`py tools/indexnow.py <url> ...` only those. The key is the `site/<32 hex>.txt` file: keep it.
+Google does not use IndexNow; request indexing in Search Console instead.
+
 ## Signing
 
 `release\windows\build.ps1 -Installer -Public -CertificateThumbprint <thumbprint> -TimestampUrl <https-url> -SupportUrl <https-url>`
