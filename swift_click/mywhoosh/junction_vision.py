@@ -97,7 +97,9 @@ def find_arrows(pixels, width, height, stride, view_height):
     """Return [(x, y, direction)] in band coordinates, sorted left to right."""
     step = 2 if view_height >= 900 else 1
     grid = white_mask(pixels, width, height, stride, step)
-    smallest, largest = view_height * .025 / step, view_height * .075 / step
+    # About 4 % of the view at 100 %: MyWhoosh enlarges its interface with the Windows
+    # display scale, so allow larger arrows (their shape and tile still decide).
+    smallest, largest = view_height * .025 / step, view_height * .15 / step
     arrows = []
     for cells in components(grid):
         xs = [x for x, _ in cells]

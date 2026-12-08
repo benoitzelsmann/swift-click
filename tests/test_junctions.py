@@ -35,6 +35,16 @@ class JunctionVisionTests(unittest.TestCase):
         found = arrows(self.image.flipped(Qt_horizontal()))
         self.assertEqual([direction for _, _, direction in found], ["straight", "right"])
 
+    def test_larger_arrows_from_windows_display_scaling_are_read(self):
+        from PySide6.QtCore import Qt
+        width, height = self.image.width(), self.image.height()
+        for scale in (1.5, 2., 2.5):
+            # Same junction drawn larger, centred on the arrows, cut back to the band.
+            big = self.image.scaled(round(width * scale), round(height * scale),
+                                    Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            band = big.copy(round(520 * scale) - width // 2, round(139 * scale) - height // 2, width, height)
+            self.assertEqual([direction for _, _, direction in arrows(band)], ["left", "straight"], scale)
+
     def test_empty_road_has_no_buttons(self):
         blank = QImage(self.image.size(), QImage.Format.Format_ARGB32)
         blank.fill(0xFF5A6470)

@@ -289,7 +289,7 @@ class WindowActions:
         self.site_sessions.pop(role, None)
 
     def require_choice(self, ref, identity, choices):
-        self.pending_choice = (ref, dict(identity), choices)
+        self.pending_choice = (ref, dict(identity) if identity is not None else None, choices)
         raise DestinationChoiceRequired("Several destinations match. Choose one in Swift Click.")
 
     def choose_pending(self, index, config):
@@ -301,6 +301,10 @@ class WindowActions:
         current = self.native.describe(window.handle)
         if not current or current.path.casefold() != window.path.casefold():
             raise RuntimeError("Target window is closed")
+        if identity is None:  # MyWhoosh detected automatically: remember the window chosen.
+            self.session[ref] = window
+            self.pending_choice = None
+            return
         self.session[ref] = Window(window.handle, identity['path'], identity['title'], window.app_id)
         if token is not None:
             self.site_sessions[ref] = (identity['url'], window, token)
@@ -388,11 +392,15 @@ class WindowActions:
         live = self.native.list()
         # Resolving a website may temporarily select tabs. Decide from the original foreground.
         original = self.native.foreground()
-        if any(config['windows'][r].get('kind') == 'website' for r in (first, second)):
-            first_identity = config['windows'][first]
+        if any(config['windows'].get(r, {}).get('kind') == 'website' for r in (first, second)):
+            first_identity = config['windows'].get(first)
             active = self.native.describe(original)
-            first_active = bool(active and active.path.casefold() == first_identity['path'].casefold())
-            if first_active and first_identity.get('kind') == 'website':
+            if first_identity:
+                first_active = bool(active and active.path.casefold() == first_identity['path'].casefold())
+            else:  # MyWhoosh detected automatically.
+                from swift_click.core.destinations import protected_game
+                first_active = bool(active and protected_game({'path': active.path}))
+            if first_active and first_identity and first_identity.get('kind') == 'website':
                 first_active = self.current_site_ok(first, first_identity, original, stop)
             ref = second if first_active or (resume and self.last_target and self.last_target[0] == first) else first
             target = self.open_target(ref, config, stop)
@@ -405,10 +413,10 @@ class WindowActions:
         # Clicking Test gives Swift Click focus before the worker can see the
         # previous target. Only the test entry point can resume that context.
         resume_first = (resume and not (start_active or end_active)
-                        and self.last_target == (first, config["windows"][first], start.handle))
+                        and self.last_target == (first, config["windows"].get(first, {}), start.handle))
         if start.handle == end.handle:
-            first_tab = config["windows"][first].get("tab_match")
-            second_tab = config["windows"][second].get("tab_match")
+            first_tab = config["windows"].get(first, {}).get("tab_match")
+            second_tab = config["windows"].get(second, {}).get("tab_match")
             if not first_tab or not second_tab or first_tab.casefold() == second_tab.casefold():
                 raise RuntimeError("Choose two different browser tabs")
             if not start_active:
@@ -425,23 +433,46 @@ class WindowActions:
         return target
 
     def remember_target(self, ref, window, config):
-        self.last_target = (ref, dict(config["windows"][ref]), window.handle)
+        self.last_target = (ref, dict(config["windows"].get(ref, {})), window.handle)
 
     def focus_target(self, ref, window, config, stop):
         self.focus(window,stop)
-        if (config['windows'][ref].get('kind') == 'website'
-                and not self.current_site_ok(ref, config['windows'][ref], window.handle, stop)):
+        identity = config['windows'].get(ref, {})
+        if (identity.get('kind') == 'website'
+                and not self.current_site_ok(ref, identity, window.handle, stop)):
             raise RuntimeError("Website changed; input stopped")
-        match=config['windows'][ref].get('tab_match')
+        match=identity.get('tab_match')
         if match:
             from swift_click.system.browser_tabs import select_tab
             select_tab(window.handle,match,stop)
         self.verify(window,stop)
         self.remember_target(ref,window,config)
 
+    def game_target(self, role, windows=None, stop=None):
+        """MyWhoosh found by its program name when no window was saved for it."""
+        from swift_click.core.destinations import protected_game
+        live = windows if windows is not None else self.native.list()
+        games = [win for win in live if protected_game({"path": win.path})]
+        cached = self.session.get(role)
+        if cached:
+            for win in games:
+                if win.handle == cached.handle and win.path.casefold() == cached.path.casefold():
+                    return win
+        if not games:
+            raise RuntimeError("MyWhoosh is not open: start it, then try again")
+        if len(games) > 1:
+            if stop is not None:
+                self.require_choice(role, None, [(win, None, win.title) for win in games])
+            raise RuntimeError("Several MyWhoosh windows are open. Select the target on the Windows page.")
+        if stop is not None:
+            self.select(role, games[0])
+        return games[0]
+
     def target(self, role, config, windows=None, *, stop=None):
         identity = config.get("windows",{}).get(role)
         if not identity:
+            if role == "mywhoosh" or (role is not None and role == role_ref(config, "mywhoosh")):
+                return self.game_target(role, windows, stop)
             raise RuntimeError("Select the {target} window in Windows settings".format(target="MyWhoosh" if role == "mywhoosh" else "Video"))
         if identity.get('needs_review'):
             raise RuntimeError("Review this destination in Applications and media")
@@ -535,10 +566,10 @@ class WindowActions:
             if routine:
                 return self.sequence(routine,config,stop,previous,resume_switch=resume_switch)
             if action == "switch_windows":
-                self.switch(role_ref(config,"mywhoosh"),role_ref(config,"video"),config,stop)
+                self.switch(role_ref(config,"mywhoosh") or "mywhoosh",role_ref(config,"video") or "video",config,stop)
                 return
             role = "video" if action.startswith("seek_") else "mywhoosh"
-            ref = role_ref(config,role)
+            ref = role_ref(config,role) or role
             held = self.held_target
             if press is not None and held and held[0] is press and held[1] == ref:
                 # Later repeats of one continuous hold keep the destination verified at
@@ -627,7 +658,9 @@ class WindowActions:
         self.check(stop)
 
     def open_target(self, ref, config, stop):
-        identity = config["windows"][ref]
+        identity = config["windows"].get(ref)
+        if not identity:  # MyWhoosh detected automatically, or the usual error.
+            return self.target(ref, config, stop=stop)
         if identity.get('kind') == 'website':
             try:
                 return self.target(ref, config, stop=stop)

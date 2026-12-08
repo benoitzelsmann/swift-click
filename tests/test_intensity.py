@@ -7,6 +7,7 @@ from PySide6.QtGui import QImage, QPainter
 
 from swift_click.mywhoosh import intensity_vision
 from swift_click.core.settings import ACTIONS
+from swift_click.system.window_actions import Window
 from tests.test_window_actions import WindowTests
 
 FIXTURE = Path(__file__).with_name("fixtures")
@@ -20,12 +21,18 @@ def buttons(image, view_height=1080):
     return intensity_vision.find_buttons(raw, image.width(), image.height(), image.bytesPerLine(), view_height)
 
 
-def view_with_bar(x, y):
+def view_with_bar(x, y, scale=1.):
+    from PySide6.QtCore import Qt
+    bar = QImage(str(BAR))
+    if scale != 1.:
+        # Windows display scaling: MyWhoosh draws the same bar larger in the same view.
+        bar = bar.scaled(round(bar.width() * scale), round(bar.height() * scale),
+                         Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
     view = QImage(1920, 1080, QImage.Format.Format_ARGB32)
     view.fill(0xFF5A6470)
     painter = QPainter(view)
     painter.drawImage(200, 300, QImage(str(SCENE)))
-    painter.drawImage(x, y, QImage(str(BAR)))
+    painter.drawImage(x, y, bar)
     painter.end()
     return view
 
@@ -44,6 +51,13 @@ class IntensityVisionTests(unittest.TestCase):
             self.assertAlmostEqual(found["down"][0], x + 37, delta=4)
             self.assertAlmostEqual(found["up"][0], x + 399, delta=4)
             self.assertAlmostEqual(found["up"][1], y + 33, delta=4)
+
+    def test_finds_the_bar_at_any_windows_display_scale(self):
+        for scale in (1.25, 1.5, 2., 2.5, 3.):
+            found = buttons(view_with_bar(100, 700, scale))
+            self.assertEqual(set(found), {"down", "up"}, scale)
+            self.assertAlmostEqual(found["down"][0], 100 + 37 * scale, delta=4 * scale)
+            self.assertAlmostEqual(found["up"][0], 100 + 399 * scale, delta=4 * scale)
 
     def test_no_bar_no_buttons(self):
         self.assertEqual(buttons(QImage(str(SCENE))), {})
@@ -84,6 +98,31 @@ class IntensityClickTests(WindowTests):
         await self.service.run("intensity_down", self.config)
         self.assertEqual(self.mouse.call_count, 5)
         self.assertEqual(self.located, [("down", (0, 0, 1920, 1080))])  # The bar is read once.
+
+    async def test_mywhoosh_is_found_without_choosing_its_window(self):
+        # Nothing saved in Applications and media: the game is found by its program name.
+        self.native.windows[0] = Window(10, r"C:\Games\MyWhoosh\MyWhoosh.exe", "MyWhoosh")
+        del self.config["windows"]["mywhoosh"]
+        await self.service.run("intensity_up", self.config)
+        self.assertEqual(self.native.active, 10)
+        self.mouse.assert_called_once()
+
+    async def test_mywhoosh_not_open_says_so_and_sends_no_click(self):
+        del self.config["windows"]["mywhoosh"]
+        with self.assertRaisesRegex(RuntimeError, "MyWhoosh is not open"):
+            await self.service.run("intensity_up", self.config)
+        self.mouse.assert_not_called()
+
+    async def test_two_mywhoosh_windows_ask_once_then_remember_the_choice(self):
+        self.native.windows[0] = Window(10, r"C:\Games\MyWhoosh\MyWhoosh.exe", "MyWhoosh")
+        self.native.windows.append(Window(11, r"C:\Games\MyWhoosh\MyWhoosh.exe", "MyWhoosh"))
+        del self.config["windows"]["mywhoosh"]
+        with self.assertRaisesRegex(RuntimeError, "Several destinations match"):
+            await self.service.run("intensity_up", self.config)
+        self.mouse.assert_not_called()
+        self.service.choose_pending(1, self.config)
+        await self.service.run("intensity_up", self.config)
+        self.assertEqual(self.native.active, 11)
 
     async def test_cancelled_step_stops_clicking(self):
         self.config["navigation"]["intensity_clicks"] = 10

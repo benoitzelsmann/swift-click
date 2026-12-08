@@ -69,7 +69,9 @@ def find_buttons(pixels, width, height, stride, view_height):
     """Return {'down': (x, y), 'up': (x, y)} in image coordinates, or {} when absent."""
     step = max(1, view_height // 360)
     grid = purple_mask(pixels, width, height, stride, step)
-    smallest, largest = view_height * .02 / step, view_height * .08 / step
+    # About 4 % of the view at 100 %: MyWhoosh enlarges its interface with the Windows
+    # display scale, so allow up to 300 % (the signs, the pairing and the bar still decide).
+    smallest, largest = view_height * .02 / step, view_height * .16 / step
     squares = []
     for cells in components(grid):
         xs = [x for x, _ in cells]
