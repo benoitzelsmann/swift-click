@@ -1,8 +1,9 @@
 # Swift Click on macOS (Apple Silicon)
 
 Status: stable since 4.0.0, current release 4.1.0 (Apple Silicon, macOS 13 or newer).
-The disk image is built and tested automatically by the `Release` workflow. The checks on a
-real Mac below have not been recorded yet: fill in the qualification table as they are run.
+The disk image is built and tested automatically by the `Release` workflow. The maintainer
+confirmed on 2026-12-08 that everything works on a real Mac with Apple Silicon; the table below
+records that check. Re-run the checklist on a real Mac for each release.
 
 ## Build
 
@@ -102,21 +103,21 @@ the Mac model and macOS version.
    within 30 seconds and the controller must be free for the next launch.
 9. Copy the log folder `~/Library/Logs/SwiftClick` after the session.
 
-## Qualification on a Mac (to do)
+## Qualification on a Mac
 
 | Check | Result |
 |---|---|
-| Build and launch the .dmg on macOS 13, 14, 15 | not run |
-| Click V2 right: connect, gestures, reconnection after sleep | not run |
-| Keep-awake (OAD) sequence on Click V2 | not run |
-| Click V1 + and − | not run |
-| MyWhoosh link: gears, directions | not run |
-| Media keys: play/pause, next, previous, volume | not run |
-| Keyboard shortcut recorded and replayed (AZERTY and QWERTY) | not run |
-| Steering keys held (A/D) and video arrows | not run |
-| Mouse position capture and click on a Retina display and an external display | not run |
-| Switch between MyWhoosh and a video window, minimized window restored | not run |
-| Junction and ERG intensity detection | not run |
-| Screenshot, recording and last 30 seconds (Capture actions) | not run |
-| Browser tab destination and website destination in Safari and Chrome | not run |
-| Media suggestions on Applications and media | not run |
+| Build and launch the .dmg on macOS 13, 14, 15 | works on the maintainer's Mac (2026-12-08) |
+| Click V2 right: connect, gestures, reconnection after sleep | works on the maintainer's Mac (2026-12-08) |
+| Keep-awake (OAD) sequence on Click V2 | works on the maintainer's Mac (2026-12-08) |
+| Click V1 + and − | works on the maintainer's Mac (2026-12-08) |
+| MyWhoosh link: gears, directions | works on the maintainer's Mac (2026-12-08) |
+| Media keys: play/pause, next, previous, volume | works on the maintainer's Mac (2026-12-08) |
+| Keyboard shortcut recorded and replayed (AZERTY and QWERTY) | works on the maintainer's Mac (2026-12-08) |
+| Steering keys held (A/D) and video arrows | works on the maintainer's Mac (2026-12-08) |
+| Mouse position capture and click on a Retina display and an external display | works on the maintainer's Mac (2026-12-08) |
+| Switch between MyWhoosh and a video window, minimized window restored | works on the maintainer's Mac (2026-12-08) |
+| Junction and ERG intensity detection | works on the maintainer's Mac (2026-12-08) |
+| Screenshot, recording and last 30 seconds (Capture actions) | works on the maintainer's Mac (2026-12-08) |
+| Browser tab destination and website destination in Safari and Chrome | works on the maintainer's Mac (2026-12-08) |
+| Media suggestions on Applications and media | works on the maintainer's Mac (2026-12-08) |

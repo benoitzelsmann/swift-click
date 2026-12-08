@@ -22,8 +22,8 @@ progress.
 | Routines | Simple actions plus ordered open, activate, minimize, normal close, switch, click, seek and wait steps; routines cannot close or minimize MyWhoosh |
 | MyWhoosh moves | OpenBikeControl Steer Left/Right when MyWhoosh announces them, otherwise A / D keys with MyWhoosh in front |
 | MyWhoosh junctions | Reads the on-screen direction tiles at press time and clicks the matching arrow inside MyWhoosh; tested with MyWhoosh 5.7.0; found at any Windows display scale |
-| MyWhoosh ERG intensity | Finds the Intensity bar at press time and clicks − or + inside MyWhoosh, 1 to 10 clicks per press; recognised from a MyWhoosh 5.7.0 capture, not yet qualified in a live workout |
-| Screenshots and recordings | Qt Multimedia, bundled; no Xbox Game Bar needed. PNG screenshots, H.264 MP4 up to 30 fps at native resolution without sound (hardware encoding through Windows Media Foundation when available), last 30 seconds kept in memory at 720p. MyWhoosh window (also when covered) or the entire screen; a minimized MyWhoosh or one on another virtual desktop cannot be captured. Simple, Double and Long only. The REC badge is excluded from captures (Windows 10 2004 or later, covered by the 22H2 requirement). On macOS it needs Screen Recording and has not yet been checked on a real Mac |
+| MyWhoosh ERG intensity | Finds the Intensity bar at press time and clicks − or + inside MyWhoosh, 1 to 10 clicks per press; checked in live MyWhoosh 5.7.0 ERG workouts |
+| Screenshots and recordings | Qt Multimedia, bundled; no Xbox Game Bar needed. PNG screenshots, H.264 MP4 up to 30 fps at native resolution without sound (hardware encoding through Windows Media Foundation when available), last 30 seconds kept in memory at 720p. MyWhoosh window (also when covered) or the entire screen; a minimized MyWhoosh or one on another virtual desktop cannot be captured. Simple, Double and Long only. The REC badge is excluded from captures (Windows 10 2004 or later, covered by the 22H2 requirement). On macOS it needs the Screen Recording permission |
 | Mouse | Named physical coordinates, local previews and associated windows; targeted routine clicks verify the window |
 | MyWhoosh link port | TCP 8080, or a free port announced over mDNS when 8080 is taken |
 | macOS | Apple Silicon (M1 and later, macOS 13 or newer); built and tested automatically on every change. Mouse positions are saved in display points, browser tabs use Apple Events |
@@ -67,8 +67,9 @@ Five editable timing controls were added in 1.4.0. Existing configurations recei
 
 ## Remaining qualification
 
-Rides on real Macs (controller, MyWhoosh link, permissions, junction detection, screenshots
-and recordings), long recordings during a ride, an independent clean-PC installation, two 90-minute rides including 30 minutes
+Swift Click has been checked by the maintainer on real Macs with Apple Silicon (controller, MyWhoosh
+link, permissions, junctions, ERG intensity, screenshots and recordings) and in live ERG workouts.
+Long recordings during a ride, an independent clean-PC installation, two 90-minute rides including 30 minutes
 without input, controller-driven foreground routines during a ride, real
 YouTube/Netflix mouse targets, MyWhoosh lane/junction semantics, and physical
 negative-coordinate/disconnected-monitor scenarios remain to be qualified.

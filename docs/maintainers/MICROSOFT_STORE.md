@@ -39,7 +39,7 @@ The package version is `<VERSION>.0`: the Store reserves the fourth number. Each
 submission needs a higher version than the last one, so a new Store package means a new `VERSION`.
 
 **4.1.0.0 is not the GitHub 4.1.0 code.** It was built locally from `main` after the `v4.1.0`
-tag (commits up to `ef8d54a`: display-scale fix for junctions and ERG, Store detection, update
+tag (commits up to `92a3d85`: display-scale fix for junctions and ERG, Store detection, update
 notices). The next release (4.1.1 or 4.2.0) brings GitHub and the Store back to the same code;
 from then on, build the Store package from the tagged commit.
 
