@@ -1,5 +1,7 @@
 """Release gates independent of the interface and Bluetooth hardware."""
+import html
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,6 +10,8 @@ from unittest.mock import patch
 from release import download_page
 from release.artifacts import sha256, verify_payload
 from release.prepare import version_tuple
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class ReleaseTests(unittest.TestCase):
@@ -79,6 +83,43 @@ class ReleaseTests(unittest.TestCase):
                 installer.write_bytes(b"different installer")
                 with self.assertRaisesRegex(ValueError, "manifest"):
                     download_page.render("https://example.com/support")
+
+
+class PublicConsistencyTests(unittest.TestCase):
+    """The website, the app and the two Windows packages must tell the same story."""
+
+    def test_website_downloads_match_the_version(self):
+        version = (ROOT / "VERSION").read_text().strip()
+        pages = sorted((ROOT / "site").glob("**/*.html"))
+        self.assertGreater(len(pages), 2)
+        for page in pages:
+            text = page.read_text(encoding="utf8")
+            for tag, name in re.findall(r"releases/download/v([^/\"]+)/SwiftClick-([0-9.]+)-", text):
+                self.assertEqual((tag, name), (version, version), page)
+            for found in re.findall(r'"softwareVersion": "([^"]+)"', text):
+                self.assertEqual(found, version, page)
+
+    def test_faq_markup_only_asks_visible_questions(self):
+        for page in sorted((ROOT / "site").glob("**/*.html")):
+            text = page.read_text(encoding="utf8")
+            visible = {html.unescape(re.sub(r"<[^>]+>", "", summary)).strip()
+                       for summary in re.findall(r"<summary>(.*?)</summary>", text, re.DOTALL)}
+            for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', text, re.DOTALL):
+                data = json.loads(block)
+                if data.get("@type") == "FAQPage":
+                    asked = {question["name"] for question in data["mainEntity"]}
+                    self.assertEqual(sorted(asked - visible), [], page)
+
+    def test_app_website_is_the_site_domain(self):
+        product = json.loads((ROOT / "swift_click/resources/product.json").read_text(encoding="utf8"))
+        domain = (ROOT / "site/CNAME").read_text().strip()
+        self.assertEqual(product["website"], f"https://{domain}/")
+
+    def test_store_package_and_installer_share_the_windows_floor(self):
+        installer = (ROOT / "release/windows/SwiftClick.iss").read_text(encoding="utf8")
+        store = (ROOT / "release/windows/msix/AppxManifest.xml").read_text(encoding="utf8")
+        build = re.search(r"^MinVersion=10\.0\.(\d+)\s*$", installer, re.MULTILINE).group(1)
+        self.assertEqual(re.search(r'MinVersion="10\.0\.(\d+)\.0"', store).group(1), build)
 
 
 if __name__ == "__main__":
