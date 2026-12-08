@@ -1,4 +1,4 @@
-# Swift Click 4.0 deployment on Windows
+# Swift Click deployment on Windows
 
 ## Supported target
 
@@ -17,7 +17,7 @@ version, architecture, minimum OS, size and whether the package is signed.
 Run in the target user's interactive or user deployment context:
 
 ```powershell
-$installer = 'C:\Packages\SwiftClick-4.0.0-Setup.exe'
+$installer = 'C:\Packages\SwiftClick-4.1.0-Setup.exe'  # the version you deploy
 $setup = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LOG="C:\Packages\SwiftClick-install.log"' -WindowStyle Hidden -Wait -PassThru
 if ($setup.ExitCode -ne 0) { throw "Swift Click installation failed ($($setup.ExitCode)). See the installer log." }
 ```
@@ -31,7 +31,8 @@ the deployment successful. Running the installer in a SYSTEM context installs fo
 that context, so use a deployment tool's user installation mode.
 
 The package can be distributed from an internal software catalogue or installed
-manually from GitHub. A direct public download supports individual users without
+manually from GitHub. A Microsoft Store package is also being prepared; this procedure covers
+the GitHub installer only. A direct public download supports individual users without
 an application account or central runtime service.
 
 ## Data and recovery

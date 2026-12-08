@@ -29,7 +29,10 @@ stops. Recordings have no sound. Captures are never uploaded or sent anywhere.
 Selecting a window reads the titles and application paths of open windows. Only
 the saved application identities and titles are stored locally, along with
 named routine settings. Temporary window handles stay in memory for the session.
-They are not uploaded. No browser page contents are read.
+They are not uploaded. No browser page contents are read. When a routine or a test
+selects a saved website, Swift Click reads the address shown in the browser's address bar
+(through Windows UI Automation, or Apple Events on a Mac) to find the matching tab; the
+address is compared in memory and not stored or logged.
 Automatic detection reads media sessions exposed by Windows, including application
 identifiers and current media titles, to match an open player window. Media titles
 are used in memory only and are not logged or uploaded. Detection does not inspect
@@ -47,7 +50,8 @@ also asks once whether it may check for new versions automatically; if you accep
 sends the same request at most once a day, and you can turn it off at any time in
 Settings → Credits. GitHub receives the normal network request, including the
 connection's IP address. No settings or logs are included, and nothing is downloaded
-or installed: when a new version is out, Swift Click shows its release notes and
+or installed: GitHub's answer contains the latest version number and its release notes.
+When a new version is out, Swift Click shows those notes and
 Download opens GitHub in your browser. Skip this version is remembered locally.
 Copies installed from the Microsoft Store are updated by the Store and never check
 GitHub. Copy technical details places

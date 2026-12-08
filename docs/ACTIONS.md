@@ -1,4 +1,4 @@
-# Windows, mouse clicks and routines
+# Applications, mouse clicks and routines
 
 ## Prepare your targets
 
@@ -6,11 +6,12 @@
    Swift Click hides for three seconds. Place the pointer on the target; capture
    saves a small preview and identifies the window under the pointer. Double-click
    a saved point to edit it or capture it again after a move or display change.
-2. In **Actions → Windows**, add and name any open application window. **Detect**
-   looks for MyWhoosh and media sessions reported by Windows. It fills unconfigured
-   defaults only when a single target is found. Otherwise select the window yourself.
-   Selecting Edge or Chrome also shows its open tabs. Choose **Entire window** or
-   select a tab. Its title must match exactly one open tab when a routine runs.
+2. In **Actions → Applications and media**, add and name any open application window.
+   **Detect** looks for MyWhoosh and media sessions reported by the system. It fills
+   unconfigured defaults only when a single target is found. Otherwise select the window
+   yourself. Selecting a browser (Edge or Chrome; Safari, Chrome, Edge or Brave on a Mac)
+   also shows its open tabs. Choose **Entire window** or select a tab. Tabs are matched by
+   their address, not the video title; if several open tabs match, Swift Click asks which one.
 3. Assign the MyWhoosh and Media defaults for direct arrow commands. Other saved windows can be
    used by routines. If several windows of the same app cannot be distinguished
    after a restart, select the intended one again.
@@ -88,7 +89,7 @@ Continuous hold allows only volume, video seeking and MyWhoosh moves. Volume and
 video repeat; MyWhoosh moves stay held until release. Gears use OpenBikeControl
 and do not depend on the foreground window.
 
-Media also includes **Mute / unmute**, which toggles Windows output mute once.
+Media also includes **Mute / unmute**, which toggles the system output mute once.
 Assign it to Simple, Double or Long; it is excluded from Continuous hold. Gesture
 timing details are displayed under **Settings → General**. The old direct Switch
 windows shortcut is no longer offered; add a Switch step to a named routine instead.
@@ -149,8 +150,6 @@ Hold must begin at least 100 ms after Long. The editor maintains this ordering.
 An in-progress press or double retains its timing snapshot; new presses use the
 saved settings. Timings do not change which actions support Continuous hold.
 
-![Editable gesture and repetition durations](images/languages.png)
-
 ## MyWhoosh service setup
 
 On the pairing screen, select the OpenBikeControl handlebar icon. If **Dircon
@@ -158,6 +157,6 @@ Service Unavailable** appears, choose **YES** and finish installing the service.
 Allow Bonjour installation if requested. **Close and restart MyWhoosh afterwards**,
 then connect Swift Click and accept **OpenBikeControl Instance Found** with YES.
 
-![MyWhoosh connection-service installation prompt](../ui/assets/help/mywhoosh-service.png)
+![MyWhoosh connection-service installation prompt](../swift_click/resources/assets/help/mywhoosh-service.png)
 
 The app contains the same illustrated guide under **Connections → MyWhoosh**.

@@ -1,7 +1,8 @@
 # Swift Click 4.1.0 compatibility
 
-4.1.0 follows 4.0.0, the stable release for Windows, with an unsigned installer, and for macOS on
-Apple Silicon, with a disk image that is not notarized. It adds screenshots and recordings. The
+4.1.0 is the stable release for Windows, with an unsigned installer, and for macOS on Apple
+Silicon, with a disk image that is not notarized. It follows 4.0.0 and adds screenshots and
+recordings. The
 following separates implemented features, completed checks and hardware qualification still in
 progress.
 
@@ -14,13 +15,13 @@ progress.
 | Other controllers | Left Click V2 (needs Zwift's daily server-signed unlock), Play and Ride are not supported |
 | Keyboard shortcuts | Ctrl / Alt / Shift / Win plus one key, sent to the window in front (SendInput on Windows; Win is Command and Alt is Option on a Mac) |
 | MyWhoosh gears | OpenBikeControl network connection; independent of foreground focus |
-| Media | Windows volume, mute/unmute, play/pause and previous/next track |
+| Media | System volume, mute/unmute, play/pause and previous/next track, on Windows and macOS |
 | Video | Complete left/right key presses to the selected Media window; player needs keyboard focus |
 | Applications and media | Named applications and websites (YouTube, Netflix, Spotify or custom); MyWhoosh is never minimized or moved |
-| Websites | Existing Edge and Chrome tabs identified by their address, not the video title; several matches ask for a choice |
+| Websites | Existing Edge and Chrome tabs (Safari, Chrome, Edge and Brave on a Mac) identified by their address, not the video title; several matches ask for a choice |
 | Routines | Simple actions plus ordered open, activate, minimize, normal close, switch, click, seek and wait steps; routines cannot close or minimize MyWhoosh |
 | MyWhoosh moves | OpenBikeControl Steer Left/Right when MyWhoosh announces them, otherwise A / D keys with MyWhoosh in front |
-| MyWhoosh junctions | Reads the on-screen direction tiles at press time and clicks the matching arrow inside MyWhoosh; tested with MyWhoosh 5.7.0 at 1920 × 1080 |
+| MyWhoosh junctions | Reads the on-screen direction tiles at press time and clicks the matching arrow inside MyWhoosh; tested with MyWhoosh 5.7.0; found at any Windows display scale |
 | MyWhoosh ERG intensity | Finds the Intensity bar at press time and clicks − or + inside MyWhoosh, 1 to 10 clicks per press; recognised from a MyWhoosh 5.7.0 capture, not yet qualified in a live workout |
 | Screenshots and recordings | Qt Multimedia, bundled; no Xbox Game Bar needed. PNG screenshots, H.264 MP4 up to 30 fps at native resolution without sound (hardware encoding through Windows Media Foundation when available), last 30 seconds kept in memory at 720p. MyWhoosh window (also when covered) or the entire screen; a minimized MyWhoosh or one on another virtual desktop cannot be captured. Simple, Double and Long only. The REC badge is excluded from captures (Windows 10 2004 or later, covered by the 22H2 requirement). On macOS it needs Screen Recording and has not yet been checked on a real Mac |
 | Mouse | Named physical coordinates, local previews and associated windows; targeted routine clicks verify the window |
@@ -33,13 +34,13 @@ Five editable timing controls were added in 1.4.0. Existing configurations recei
 
 ## Completed checks
 
-- 325 automated tests, run on Windows and macOS for every change, cover gesture boundaries/exclusivity, mute assignment,
+- More than 340 automated tests, run on Windows and macOS for every change, cover gesture boundaries/exclusivity, mute assignment,
   multimedia key pairs, migration, saved references, routine editing/reordering,
   cancellation, activation denial, covered clicks and held-key release. Version 3.0
   also covers backup/recovery, catalogue filtering, routine duplication, system
   appearance, translated update notices, local HTTP origins and service cleanup.
 - English/French layouts checked at minimum and default sizes, including 100%,
-  125%, 150% and 200% simulated scaling across all ten pages and the action, window,
+  125%, 150% and 200% simulated scaling across every page and the action, window,
   position and routine editors in Light and Dark. Supplementary checks cover
   scrolled backup/update controls, offline status, recovery and confirmation dialogs.
 - The right controller transmitted all five buttons in a read-only physical check.

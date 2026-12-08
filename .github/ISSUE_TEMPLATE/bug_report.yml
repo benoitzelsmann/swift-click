@@ -6,11 +6,22 @@ body:
     id: version
     attributes:
       label: Swift Click version
-      placeholder: '4.0.0'
+      placeholder: '4.1.0'
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Installed from
+      options:
+        - GitHub installer (Windows Setup.exe)
+        - Microsoft Store
+        - Mac disk image (.dmg)
+        - Source code
     validations:
       required: true
   - type: input
-    id: windows
+    id: os
     attributes:
       label: Windows or macOS version
       description: Include the version/build (and the Mac model on a Mac), without your computer name or account name.

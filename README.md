@@ -37,7 +37,7 @@ Each button recognises four gestures — five buttons on the Click V2, two on th
 | **Simple** | On release of a short press | Gear up / down |
 | **Double** | Two presses within 300 ms | Junction choice, skip an ad, save the last 30 seconds |
 | **Long** | Press held past 650 ms | Next / previous track |
-| **Hold** | Held past 1.5 s, repeats while held | Volume, lateral move, video seek |
+| **Hold** (*Continuous hold* in the app) | Held past 1.5 s, repeats while held | Volume, lateral move, video seek |
 
 Only **Simple** is active by default, so each press reacts instantly. Choose **Manage presses** on the Buttons page: a check box appears next to every gesture, tick the ones you want, then choose **Done**. Timings are adjustable under **Settings → General**.
 
@@ -223,6 +223,7 @@ swift_click/                    the application · run it with  python -m swift_
 │   ├── desktop.py              pages, navigation, dashboard, button editor
 │   ├── controls.py · theme.py · icons.py   shared widgets, light/dark colours, painted icons
 │   ├── about_view.py · app_support.py      General, Credits and Contact pages, update check
+│   ├── updates.py              opt-in daily update check and the new-version notice
 │   ├── mouse_view.py · routine_view.py · window_catalog.py · timing_view.py   Actions and Settings pages
 │   ├── capture_settings.py · capture_badge.py   capture settings card, on-screen REC badge
 │   └── connection_help.py · language_picker.py · shortcut_dialog.py · …     guides and dialogs
@@ -232,13 +233,15 @@ tests/                          unit tests and image fixtures (no hardware neede
 tools/                          manual checks with real hardware or windows, screenshot renderers
 release/                        packaging
 ├── SwiftClick.spec             PyInstaller build, shared by Windows and macOS
-├── windows/                    build.ps1, Inno Setup script, installer test
+├── windows/                    build.ps1, Inno Setup script, installer test,
+│                               build-msix.ps1 and msix/ for the Microsoft Store package
 ├── macos/                      build.sh (app bundle, ad hoc signature, .dmg)
-└── *.py                        version resource, payload check, licence notices, download page
+└── *.py                        version resource, payload check, licence notices
 requirements/                   base.txt, build.txt and the pinned Windows and macOS locks
 docs/                           user guides and images, DEVELOPMENT.md, release-notes/, maintainers/
 site/                           the website, published on the gh-pages branch
-.github/workflows/              verify (every push), release (on a version tag), promote
+.github/workflows/              verify (every push), release (on a version tag), promote,
+                                notify (activity and download alerts to the maintainer)
 ```
 
 A press travels like this: `ble/controller.py` decodes the Bluetooth notification and recognises the

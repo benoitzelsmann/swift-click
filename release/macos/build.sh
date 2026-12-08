@@ -22,7 +22,7 @@ QT_QPA_PLATFORM=offscreen "$PYTHON" -m unittest discover -s tests -t . -v
 VERSION=$(tr -d '[:space:]' < VERSION)
 APP="dist/Swift Click.app"
 DMG="dist/SwiftClick-$VERSION-macOS-arm64.dmg"
-# Third-party licenses (Qt/PySide6 LGPL, pyobjc, bleak…), opened from Settings → About.
+# Third-party licenses (Qt/PySide6 LGPL, pyobjc, bleak…), opened from Settings → Credits.
 rm -rf "$APP/Contents/Resources/notices"
 cp -R dist/notices "$APP/Contents/Resources/notices"
 test -f "$APP/Contents/Resources/notices/DEPENDANCES.md"
