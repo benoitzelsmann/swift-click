@@ -13,7 +13,7 @@
 <meta name="msvalidate.01" content="01E8C645C51907858967F6520EFC6310">
 <link rel="icon" href="images/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="images/icon-128.png">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#fbf7f1">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Swift Click">
 <meta property="og:title" content="Swift Click — Zwift Click for MyWhoosh on Windows and Mac">
@@ -76,221 +76,20 @@
   ]
 }
 </script>
-<style>
-/* VOICE occasion, product landing page for riders: calm, technical, sporty
-   IDEA the button map printed in a bike component manual: the controller with leader lines to what each press does
-   PICTURE the Zwift Click V2 photo with drawn leader lines to five callouts (example layout from the app)
-   COLOUR white ground, near-black ink like the controller, the four button colours only where they mean a button, orange Z as the one accent
-   TYPE Barlow Condensed 700 display (road-sign, bike-computer lettering) + Barlow text
-   LAYOUT laptop: title and actions across the top, button map full width beneath; phone: title, controller, callouts in two columns */
-@font-face{font-family:'Barlow';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/barlow-400.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
-@font-face{font-family:'Barlow';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/barlow-500.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
-@font-face{font-family:'Barlow';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-600.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
-@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-600.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
-@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-700.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
-:root{--bg:#ffffff;--ink:#111214;--muted:#555b65;--rule:#e3e5e9;--panel:#f4f5f7;--accent:#e4572e;--y:#1aa7dc;--z:#e4572e;--a:#5bb543;--b:#cf3a9b;--plus:#111214;--btn:#111214;--on-btn:#ffffff;--plate:transparent}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1012;--ink:#eef0f3;--muted:#a2a8b3;--rule:#262930;--panel:#17191d;--btn:#eef0f3;--on-btn:#0f1012;--plus:#eef0f3;--plate:#24272d}}
-:root[data-theme=dark]{--bg:#0f1012;--ink:#eef0f3;--muted:#a2a8b3;--rule:#262930;--panel:#17191d;--btn:#eef0f3;--on-btn:#0f1012;--plus:#eef0f3;--plate:#24272d}
-*{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:72px}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Barlow,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
-img{max-width:100%;height:auto;display:block}
-a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
-a:hover{color:var(--accent)}
-h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",Barlow,sans-serif;font-weight:700;line-height:1.05;letter-spacing:-.01em;margin:0}
-h1{font-size:clamp(40px,5.2vw,70px)}
-h2{font-size:clamp(32px,4vw,48px);margin-bottom:16px}
-h3{font-size:24px;font-weight:600;margin-bottom:6px}
-p{margin:0 0 14px}
-.in{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-.band{padding-block:clamp(56px,7vw,104px)}
-.band+.band{border-top:1px solid var(--rule)}
-.muted{color:var(--muted)}
-.lead{font-size:19px;color:var(--muted);max-width:620px}
-.btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:10px 20px;border-radius:8px;font-weight:600;font-size:16px;text-decoration:none;border:1.5px solid var(--btn);white-space:nowrap}
-.btn svg{width:18px;height:18px;flex:none}
-.btn-solid{background:var(--btn);color:var(--on-btn)}
-.btn-solid:hover{background:var(--accent);border-color:var(--accent);color:#fff}
-.btn-line{color:var(--ink)}
-.btn-line:hover{border-color:var(--accent);color:var(--accent)}
-.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
-.btn:focus-visible,.menu-btn:focus-visible,summary:focus-visible,.nav a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-
-/* strip + header */
-.strip{background:#111214;color:#fff;font-size:15px}
-.strip .in{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:center;min-height:40px;padding-block:6px}
-.strip a{color:#fff;font-weight:600}
-.strip a:hover{color:#ffb39c}
-header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
-header .in{display:flex;align-items:center;gap:24px;height:64px}
-.brand{display:flex;align-items:center;gap:10px;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:24px;text-decoration:none;color:var(--ink)}
-.brand img{width:30px;height:30px}
-header .brand{flex:none;white-space:nowrap}
-.drawer .in{display:block;height:auto;padding-bottom:8px}
-.brand:hover{color:var(--ink)}
-.nav{display:flex;gap:4px;margin-left:auto}
-.nav a{white-space:nowrap;padding:8px 12px;border-radius:6px;text-decoration:none;font-weight:500;font-size:16px;color:var(--muted)}
-.nav a:hover,.nav a.on{color:var(--ink);background:var(--panel)}
-.head-cta{min-height:40px;padding:6px 16px}
-.kofi-btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:5px 14px 5px 8px;border-radius:8px;background:var(--accent);border:1.5px solid var(--accent);color:#fff;font-weight:600;font-size:16px;text-decoration:none;white-space:nowrap}
-.kofi-btn img{width:26px;height:26px;background:#fff;border-radius:6px;padding:1px}
-.kofi-btn:hover{background:#c94820;border-color:#c94820;color:#fff}
-.kofi-btn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-.btn-kofi{background:var(--accent);border-color:var(--accent);color:#fff}
-.btn-kofi:hover{background:#c94820;border-color:#c94820;color:#fff}
-.drawer .kofi-btn{display:flex;justify-content:center;margin:12px 0 20px;min-height:48px;border-bottom:1.5px solid var(--accent)}
-.lang{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border:1px solid var(--rule);border-radius:6px;font-weight:600;font-size:15px;text-decoration:none;color:var(--muted)}
-.lang:hover{color:var(--ink);border-color:var(--ink)}
-.menu-btn{display:none;margin-left:auto;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1.5px solid var(--rule);border-radius:8px;background:none;color:var(--ink);font:600 16px Barlow,sans-serif;cursor:pointer}
-.menu-btn svg{width:18px;height:18px}
-.drawer{border-top:1px solid var(--rule);background:var(--bg)}
-.drawer a{display:block;padding:14px 0;border-bottom:1px solid var(--rule);text-decoration:none;font-weight:600;font-size:18px}
-.drawer .btn{display:flex;margin:16px 0 0;width:100%;justify-content:center}
-
-/* hero */
-.hero{padding-top:clamp(40px,6vw,80px);padding-bottom:clamp(40px,5vw,72px)}
-.hero-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 56px;align-items:start}
-.hero-top .lead{margin:0}
-.req{font-size:15px;color:var(--muted);margin:14px 0 0}
-.map{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,340px) minmax(0,1fr);gap:0 48px;align-items:center;margin-top:24px}
-.map svg.lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
-.map .pod{position:relative;border-radius:50%;background:var(--plate);padding:6%}
-.col{display:flex;flex-direction:column;gap:28px}
-.col.l{align-items:flex-end;text-align:right}
-.call{width:100%;max-width:300px;position:relative;z-index:1;background:var(--bg)}
-.call h3{display:flex;align-items:center;gap:10px;font-size:22px;margin-bottom:6px}
-.col.l .call h3{justify-content:flex-end}
-.key{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#fff;font:700 15px Barlow,sans-serif;flex:none}
-.call dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 12px;font-size:15px}
-.col.l .call dl{grid-template-columns:minmax(0,1fr) max-content;grid-auto-flow:dense}
-.col.l .call dt{grid-column:2}
-.col.l .call dd{grid-column:1}
-.call dt{color:var(--muted)}
-.call dd{margin:0;font-weight:500}
-.map-note{text-align:center;font-size:14px;color:var(--muted);margin:24px 0 0}
-
-
-/* features */
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:40px 64px;align-items:start}
-.feat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}
-.feat div{border-top:1px solid var(--rule);padding:20px 0 22px}
-.feat p{margin:0;color:var(--muted)}
-
-/* gestures timeline */
-.timing{margin-top:8px}
-.trow{display:grid;grid-template-columns:84px minmax(0,1fr);gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--rule)}
-.trow>b{font:600 20px "Barlow Condensed",sans-serif}
-.track{position:relative;height:30px;background:repeating-linear-gradient(90deg,var(--rule) 0 1px,transparent 1px 10%)}
-.seg{position:absolute;top:5px;height:20px;border-radius:4px;background:var(--ink)}
-.tick{position:absolute;top:0;bottom:0;width:2px;background:var(--accent)}
-.tlabel{grid-column:2;font-size:14px;color:var(--muted);margin-top:-4px}
-.axis{display:grid;grid-template-columns:84px minmax(0,1fr);gap:16px;font-size:13px;color:var(--muted)}
-.axis div{position:relative;height:22px}
-.axis div span{position:absolute;top:4px;transform:translateX(-50%);white-space:nowrap}
-.axis div span:first-child{transform:none}
-.axis div span:last-child{transform:translateX(-100%)}
-
-/* product rows */
-.row{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px 64px;align-items:center}
-.row+.row{margin-top:clamp(56px,7vw,96px)}
-.row.flip>:first-child{order:2}
-.row ul{margin:0;padding:0;list-style:none}
-.row li{padding:10px 0;border-top:1px solid var(--rule)}
-.row li:last-child{border-bottom:1px solid var(--rule)}
-.row p{color:var(--muted)}
-.shot{border-radius:10px;border:1px solid var(--rule);background:var(--panel)}
-.ctrl-list li{display:flex;gap:12px;align-items:baseline}
-.ctrl-list .key{width:auto;min-width:28px;padding:0 9px;border-radius:14px;height:26px;font-size:13px;background:var(--ink);color:var(--bg)}
-.ctrl-list .no{background:transparent;color:var(--muted);border:1.5px solid var(--rule)}
-
-/* install */
-.steps{list-style:none;margin:0;padding:0;counter-reset:s}
-.steps li{counter-increment:s;display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;padding:16px 0;border-top:1px solid var(--rule)}
-.steps li::before{content:counter(s);font:700 40px/1 "Barlow Condensed",sans-serif;color:var(--accent)}
-.dl{border:1.5px solid var(--ink);border-radius:10px;overflow:hidden}
-.dl>div{padding:20px 22px}
-.dl>div+div{border-top:1px solid var(--rule)}
-.dl h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
-.tag{font:600 13px Barlow,sans-serif;padding:2px 8px;border-radius:4px;background:var(--panel);color:var(--ink)}
-.tag.beta{background:var(--accent);color:#fff}
-.dl p{font-size:15px;color:var(--muted);margin:4px 0 14px}
-.dl .btn{min-height:44px}
-.dl .actions{margin-top:0;gap:10px}
-.fine{font-size:15px;color:var(--muted);margin-top:18px}
-
-/* faq */
-details{border-top:1px solid var(--rule)}
-details:last-child{border-bottom:1px solid var(--rule)}
-summary{cursor:pointer;list-style:none;padding:18px 40px 18px 0;font-weight:600;font-size:18px;position:relative}
-summary::-webkit-details-marker{display:none}
-summary::after{content:"";position:absolute;right:6px;top:26px;width:10px;height:10px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg);transition:transform .15s}
-details[open] summary::after{transform:rotate(-135deg);top:30px}
-details p{color:var(--muted);margin:0 0 20px;max-width:680px}
-.sticky{position:sticky;top:96px}
-
-/* community + footer */
-.dark{background:#111214;color:#f3f4f6}
-.dark .muted{color:#b0b6c0}
-.dark .btn{border-color:#f3f4f6}
-.dark .btn-solid{background:#f3f4f6;color:#111214}
-.dark .btn-solid:hover{background:var(--accent);border-color:var(--accent);color:#fff}
-.dark .btn-line{color:#f3f4f6}
-.dark .btn-line:hover{border-color:#ffb39c;color:#ffb39c}
-.dark a:hover{color:#ffb39c}
-.kofi{display:grid;grid-template-columns:56px minmax(0,1fr);gap:18px;margin-top:36px;padding:24px;border:1px solid #2e3239;border-radius:12px;background:#191b1f}
-.kofi h3{color:#fff;margin-bottom:6px}
-.kofi p{color:#b0b6c0;margin:0 0 16px}
-.kofi .btn img{width:22px;height:22px}
-footer{padding-block:40px 56px;font-size:15px;color:var(--muted)}
-footer .in{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));gap:32px}
-footer h3{font-size:18px;color:var(--ink);margin-bottom:10px}
-footer ul{list-style:none;margin:0;padding:0}
-footer li{margin-bottom:6px}
-footer a{text-decoration:none}
-
-@media (max-width:1180px){
-  .nav,.head-cta{display:none}
-  .menu-btn{display:inline-flex;margin-left:8px}
-  .lang{margin-left:auto}
-  .map{gap:0 28px}
-}
-@media (max-width:860px){
-  .hero-top,.two,.row{grid-template-columns:minmax(0,1fr)}
-  .row.flip>:first-child{order:0}
-  .sticky{position:static}
-  footer .in{grid-template-columns:repeat(2,minmax(0,1fr))}
-  footer .in>:first-child{grid-column:1/-1}
-}
-@media (max-width:960px){
-  .map{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 20px}
-  .map .pod{grid-column:1/-1;grid-row:1;width:min(300px,78%);justify-self:center}
-  .map svg.lines{display:none}
-  .col{display:contents}
-  .col.l{text-align:left}
-  .col.l .call h3{justify-content:flex-start}
-  .col.l .call dl{grid-template-columns:max-content minmax(0,1fr)}
-  .col.l .call dt{grid-column:1}
-  .col.l .call dd{grid-column:2}
-  .call{max-width:none}
-}
-@media (max-width:600px){
-  body{font-size:16px}
-  header .in{gap:10px}
-  header>.in>.kofi-btn{padding:5px 8px}
-  header>.in>.kofi-btn span{display:none}
-  .head-cta{display:none}
-  .feat{grid-template-columns:minmax(0,1fr)}
-  .actions .btn{flex:1 1 100%;justify-content:center}
-  .trow,.axis{grid-template-columns:64px minmax(0,1fr)}
-}
-@media (max-width:420px){
-  .map{grid-template-columns:minmax(0,1fr)}
-}
-</style>
+<link rel="preload" href="fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="home.css">
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
-<div class="strip"><div class="in"><span>Swift Click 4.1 is out: screenshots, recordings and the last 30 seconds from your Click. Using 4.0 or 3.5? Install 4.1 over it: your settings are kept.</span><a href="https://github.com/benoitzelsmann/swift-click/releases/tag/v4.1.0">What's new</a></div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<symbol id="i-prev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 10 12l8 6zM6 6v12"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l8 6-8 6zM18 6v12"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l7 6-7 6zM15 6v12M20 6v12"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5h3.5L9 5.5h6l2 3h3.5V19h-17z"/><circle cx="12" cy="13.2" r="3.3"/></symbol>
+<symbol id="i-replay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4.3h4.3M12 8.5V12l2.6 1.6"/></symbol>
+<symbol id="i-routine" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5.5" r="2.2"/><circle cx="18" cy="18.5" r="2.2"/><path d="M8.2 5.5H15a3.5 3.5 0 0 1 0 7H9a3.5 3.5 0 0 0 0 7h6.8"/></symbol>
+</defs></svg>
+<div class="strip"><div class="in"><span>Swift Click 4.1 is out: screenshots, recordings and the last 30 seconds from your Click.<span class="strip-more"> Using 4.0 or 3.5? Install 4.1 over it: your settings are kept.</span></span><a href="https://github.com/benoitzelsmann/swift-click/releases/tag/v4.1.0">What's new</a></div></div>
 <header>
   <div class="in">
     <a class="brand" href="#top"><img src="images/icon.svg" alt="" width="30" height="30">Swift Click</a>
@@ -305,9 +104,9 @@ footer a{text-decoration:none}
       <a href="#community">Community</a>
     </nav>
     <a class="lang" href="fr/" hreflang="fr" lang="fr" title="Version française">FR</a>
-    <a class="kofi-btn" href="https://ko-fi.com/E0R52AQP7G" title="Support Swift Click on Ko-fi"><img src="images/coffee.svg" alt="" width="26" height="26"><span>Support</span></a>
+    <a class="kofi-btn" href="https://ko-fi.com/E0R52AQP7G" title="Support Swift Click on Ko-fi"><img src="images/coffee.svg" alt="" width="30" height="30"><span>Support</span></a>
     <a class="btn btn-solid head-cta" href="#install">Download</a>
-    <button class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
+    <button class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
   </div>
   <div class="drawer" id="drawer" hidden>
     <div class="in">
@@ -320,7 +119,7 @@ footer a{text-decoration:none}
       <a href="#faq">FAQ</a>
       <a href="#community">Community</a>
       <a class="btn btn-solid" href="#install">Download</a>
-      <a class="kofi-btn" href="https://ko-fi.com/E0R52AQP7G" title="Support Swift Click on Ko-fi"><img src="images/coffee.svg" alt="" width="26" height="26"><span>Support Swift Click</span></a>
+      <a class="kofi-btn" href="https://ko-fi.com/E0R52AQP7G" title="Support Swift Click on Ko-fi"><img src="images/coffee.svg" alt="" width="30" height="30"><span>Support Swift Click</span></a>
     </div>
   </div>
 </header>
@@ -329,23 +128,23 @@ footer a{text-decoration:none}
 <section class="hero">
   <div class="in">
     <div class="hero-top">
-      <h1>Ride MyWhoosh with your Zwift Click.</h1>
-      <div>
-        <p class="lead">Swift Click is a free app that turns the buttons of a Zwift Click V2 or Click V1 into gear changes, steering, junction choices, ERG intensity, music controls, screenshots, ride recordings and one-press routines.</p>
-        <div class="actions">
-          <a class="btn btn-solid" href="https://github.com/benoitzelsmann/swift-click/releases/download/v4.1.0/SwiftClick-4.1.0-Setup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>Download for Windows</a>
-          <a class="btn btn-line" href="https://github.com/benoitzelsmann/swift-click/releases/download/v4.1.0/SwiftClick-4.1.0-macOS-arm64.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>Download for Mac</a>
-        </div>
-        <p class="req"><strong>Completely free, no account.</strong> No subscription, no telemetry. Windows 10 22H2 or 11 (64-bit), or a Mac with Apple Silicon (macOS 13 or newer), with Bluetooth.</p>
+      <h1>Ride MyWhoosh with your <span class="hl">Zwift Click</span>.</h1>
+      <p class="lead">Swift Click is a free app that turns the buttons of a Zwift Click V2 or Click V1 into gear changes, steering, junction choices, ERG intensity, music controls, screenshots, ride recordings and one-press routines.</p>
+      <div class="actions">
+        <a class="btn btn-solid" href="https://github.com/benoitzelsmann/swift-click/releases/download/v4.1.0/SwiftClick-4.1.0-Setup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>Download for Windows</a>
+        <a class="btn btn-line" href="https://github.com/benoitzelsmann/swift-click/releases/download/v4.1.0/SwiftClick-4.1.0-macOS-arm64.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>Download for Mac</a>
       </div>
+      <ul class="checks"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Completely free</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>No account, no subscription</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Open source</li></ul>
+      <p class="req">No telemetry. Windows 10 22H2 or 11 (64-bit), or a Mac with Apple Silicon (macOS 13 or newer), with Bluetooth.</p>
     </div>
     <div class="map" id="map">
       <svg class="lines" id="lines" aria-hidden="true"></svg>
-      <div class="col l"><div class="call" data-k="Y"><h3><span class="key" style="background:var(--y)">Y</span>Button Y</h3><dl><dt>Simple</dt><dd>Gear up</dd><dt>Double</dt><dd>Junction straight</dd><dt>Long</dt><dd>Seek forward</dd></dl></div><div class="call" data-k="Z"><h3><span class="key" style="background:var(--z)">Z</span>Button Z</h3><dl><dt>Simple</dt><dd>Volume down</dd><dt>Double</dt><dd>Junction left</dd><dt>Long</dt><dd>Previous track</dd></dl></div><div class="call" data-k="B"><h3><span class="key" style="background:var(--b)">B</span>Button B</h3><dl><dt>Simple</dt><dd>Gear down</dd><dt>Double</dt><dd>ERG intensity +</dd><dt>Long</dt><dd>Seek backward</dd></dl></div></div>
-      <div class="pod"><img id="pod" src="images/controller.png" alt="Zwift Click V2 right controller with Y, Z, A, B and + buttons" width="640" height="640"></div>
-      <div class="col r"><div class="call" data-k="A"><h3><span class="key" style="background:var(--a)">A</span>Button A</h3><dl><dt>Simple</dt><dd>Volume up</dd><dt>Double</dt><dd>Junction right</dd><dt>Long</dt><dd>Next track</dd></dl></div><div class="call" data-k="+"><h3><span class="key" style="background:var(--plus);color:var(--bg)">+</span>Plus</h3><dl><dt>Simple</dt><dd>Play / pause</dd><dt>Double</dt><dd>Mute / unmute</dd><dt>Long</dt><dd>Skip ad and return</dd></dl></div></div>
+      <div class="col l"><div class="call" id="call-y" data-k="Y" style="--k:var(--y)"><h3><span class="key">Y</span>Button Y</h3><dl><div><dt>Simple</dt><dd><img class="mw" src="images/mywhoosh.png" alt="MyWhoosh" width="24" height="24">Gear up</dd></div><div><dt>Double</dt><dd><img class="mw" src="images/mywhoosh.png" alt="MyWhoosh" width="24" height="24">Junction straight</dd></div><div><dt>Long</dt><dd><img class="mw" src="images/mywhoosh.png" alt="MyWhoosh" width="24" height="24">ERG intensity +</dd></div></dl></div><div class="call" id="call-z" data-k="Z" style="--k:var(--z)"><h3><span class="key">Z</span>Button Z</h3><dl><div><dt>Simple</dt><dd><img class="mw" src="images/mywhoosh.png" alt="MyWhoosh" width="24" height="24">Junction left</dd></div><div><dt>Long</dt><dd><span class="ic"><svg aria-hidden="true"><use href="#i-prev"/></svg></span>Previous track</dd></div><div><dt>Hold</dt><dd><img class="mw" src="images/mywhoosh.png" alt="MyWhoosh" width="24" height="24">Move left</dd></div></dl></div><div class="call" id="call-b" data-k="B" style="--k:var(--b)"><h3><span class="key">B</span>Button B</h3><dl><div><dt>Simple</dt><dd><img class="mw" src="images/mywhoosh.png" alt="MyWhoosh" width="24" height="24">Gear down</dd></div><div><dt>Double</dt><dd><span class="ic"><svg aria-hidden="true"><use href="#i-routine"/></svg></span>Skip ad and return</dd></div><div><dt>Long</dt><dd><img class="mw" src="images/mywhoosh.png" alt="MyWhoosh" width="24" height="24">ERG intensity −</dd></div></dl></div></div>
+      <div class="pod"><img id="pod" src="images/controller.png" alt="Zwift Click V2 right controller with Y, Z, A, B and + buttons" width="640" height="640"><button class="spot" type="button" data-k="Y" style="--sx:50%;--sy:29.7%;--k:var(--y)" aria-label="Button Y" aria-controls="call-y" aria-pressed="false"></button><button class="spot" type="button" data-k="Z" style="--sx:34.4%;--sy:45.3%;--k:var(--z)" aria-label="Button Z" aria-controls="call-z" aria-pressed="false"></button><button class="spot" type="button" data-k="A" style="--sx:65.3%;--sy:45.3%;--k:var(--a)" aria-label="Button A" aria-controls="call-a" aria-pressed="false"></button><button class="spot" type="button" data-k="B" style="--sx:50%;--sy:60.6%;--k:var(--b)" aria-label="Button B" aria-controls="call-b" aria-pressed="false"></button><button class="spot" type="button" data-k="+" style="--sx:50%;--sy:81.1%;--k:var(--plus)" aria-label="Button +" aria-controls="call-plus" aria-pressed="false"></button></div>
+      <p class="map-tip">Choose a button on the controller to see what it does.</p>
+      <div class="col r"><div class="call" id="call-a" data-k="A" style="--k:var(--a)"><h3><span class="key">A</span>Button A</h3><dl><div><dt>Simple</dt><dd><img class="mw" src="images/mywhoosh.png" alt="MyWhoosh" width="24" height="24">Junction right</dd></div><div><dt>Long</dt><dd><span class="ic"><svg aria-hidden="true"><use href="#i-next"/></svg></span>Next track</dd></div><div><dt>Hold</dt><dd><img class="mw" src="images/mywhoosh.png" alt="MyWhoosh" width="24" height="24">Move right</dd></div></dl></div><div class="call" id="call-plus" data-k="+" style="--k:var(--plus)"><h3><span class="key">+</span>Button +</h3><dl><div><dt>Simple</dt><dd><span class="ic"><svg aria-hidden="true"><use href="#i-play"/></svg></span>Play / pause</dd></div><div><dt>Double</dt><dd><span class="ic"><svg aria-hidden="true"><use href="#i-camera"/></svg></span>Screenshot</dd></div><div><dt>Long</dt><dd><span class="ic"><svg aria-hidden="true"><use href="#i-replay"/></svg></span>Save last 30 seconds</dd></div></dl></div></div>
     </div>
-    <p class="map-note">An example layout. Every press is yours to assign under Settings → Buttons.</p>
+    <p class="map-note"><span>An example layout for MyWhoosh. Every press is yours to assign under Settings → Buttons.</span><span><img src="images/mywhoosh.png" alt="" width="18" height="18"></span><span>MyWhoosh action</span></p>
   </div>
 </section>
 
@@ -510,7 +309,7 @@ footer a{text-decoration:none}
       <h2>Questions</h2>
       <p class="muted">Step-by-step help in the <a href="guides/">guides</a>, more answers and live help in the <a href="https://www.facebook.com/groups/1113287361465366/">community</a>.</p>
     </div>
-    <div>
+    <div class="faq-list">
       <details><summary>Is Swift Click really free?</summary><p>Yes, and it is open source. No account, no subscription and no telemetry. Settings, positions and logs stay on your PC. If it makes your rides better, you can <a href="https://ko-fi.com/E0R52AQP7G">buy me a coffee on Ko-fi</a>.</p></details>
       <details><summary>Which controllers are supported?</summary><p>The right-hand Zwift Click V2 (buttons Y, A, B, Z and +) and the Zwift Click V1 (+ and −). Zwift Play and Zwift Ride are not supported.</p></details>
       <details><summary>Why isn't the left Click V2 supported?</summary><p>The left-hand Click V2 stays locked until the Zwift app has it unlocked by Zwift's servers with your Zwift account, about once a day. That unlock is signed by Zwift and can't be reproduced offline, so Swift Click uses the right-hand side, which is never locked.</p></details>
@@ -527,7 +326,7 @@ footer a{text-decoration:none}
   </div>
 </section>
 
-<section class="band dark" id="community">
+<section class="band warm" id="community">
   <div class="in two">
     <h2>Join the Swift Click community</h2>
     <div>
@@ -584,28 +383,48 @@ footer a{text-decoration:none}
   drawer.addEventListener('click', e => { if (e.target.closest('a')) setOpen(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
 
+  // Button map: leader lines from each callout to its real button; below 1040 px, one button at a time.
   const map = document.getElementById('map'), svg = document.getElementById('lines'), pod = document.getElementById('pod');
-  const spots = {Y:[.5,.297], Z:[.344,.453], A:[.653,.453], B:[.5,.606], '+':[.5,.811]};
+  const spots = [...map.querySelectorAll('.spot')], calls = [...map.querySelectorAll('.call')];
+  const narrow = matchMedia('(max-width:1139px)');
+  const f = n => n.toFixed(1);
   const draw = () => {
-    if (getComputedStyle(svg).display === 'none') { svg.innerHTML = ''; return; }
+    if (narrow.matches) { svg.innerHTML = ''; return; }
     const m = map.getBoundingClientRect(), p = pod.getBoundingClientRect();
-    const r = p.width * .075;
     let out = '';
-    map.querySelectorAll('.call').forEach(c => {
-      const k = c.dataset.k, h = c.querySelector('h3').getBoundingClientRect(), left = !!c.closest('.col.l');
-      const sx = (left ? h.right + 12 : h.left - 12) - m.left, sy = h.top + h.height / 2 - m.top;
-      const bx = p.left + spots[k][0] * p.width - m.left, by = p.top + spots[k][1] * p.height - m.top;
-      const ex = bx + (left ? -r : r) * (k === 'Z' || k === 'A' ? 1 : .9);
-      const kx = left ? Math.min(ex - 24, p.left - m.left + p.width * .12) : Math.max(ex + 24, p.right - m.left - p.width * .12);
-      out += '<polyline points="' + [sx, sy, kx, sy, ex, by].map(n => n.toFixed(1)).join(' ') + '" fill="none" stroke="currentColor" stroke-width="1.25"/>';
-      out += '<circle cx="' + ex.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="4.5" fill="var(--bg)" stroke="currentColor" stroke-width="1.5"/>';
+    calls.forEach(c => {
+      const s = spots.find(x => x.dataset.k === c.dataset.k).getBoundingClientRect();
+      const r = s.width / 2, left = !!c.closest('.col.l'), b = c.getBoundingClientRect(), k = c.querySelector('.key').getBoundingClientRect();
+      const sx = (left ? b.right : b.left) - m.left, sy = k.top + k.height / 2 - m.top;
+      const bx = s.left + r - m.left, by = s.top + r - m.top;
+      const top = c.dataset.k === 'Y' && sy < by - r;
+      const kx = top ? bx : left ? Math.max(sx + 16, p.left - m.left + p.width * .06) : Math.min(sx - 16, p.right - m.left - p.width * .06);
+      const d = Math.hypot(kx - bx, sy - by) || 1, ex = bx + (kx - bx) / d * r, ey = by + (sy - by) / d * r;
+      const on = c.classList.contains('is-on') ? ' class="on" style="--k:' + c.style.getPropertyValue('--k') + '"' : '';
+      out += '<g' + on + '><polyline points="' + [sx, sy, kx, sy, ex, ey].map(f).join(' ') + '" fill="none" stroke="currentColor" stroke-width="' + (on ? 2.25 : 1.5) + '"/>';
+      out += '<circle cx="' + f(ex) + '" cy="' + f(ey) + '" r="4.5" fill="#fff" stroke="currentColor" stroke-width="1.75"/></g>';
     });
     svg.innerHTML = out;
   };
+  const select = k => {
+    spots.forEach(s => s.setAttribute('aria-pressed', String(s.dataset.k === k)));
+    calls.forEach(c => c.classList.toggle('is-on', c.dataset.k === k));
+    draw();
+  };
+  spots.forEach(s => s.addEventListener('click', () => {
+    const again = s.getAttribute('aria-pressed') === 'true';
+    select(again && !narrow.matches ? null : s.dataset.k);
+    if (narrow.matches) {
+      const c = calls.find(x => x.dataset.k === s.dataset.k).getBoundingClientRect();
+      if (c.bottom > innerHeight) window.scrollBy({top: c.bottom - innerHeight + 16, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
+    }
+  }));
+  const reset = () => select(narrow.matches ? ((calls.find(c => c.classList.contains('is-on')) || calls[0]).dataset.k) : null);
+  narrow.addEventListener('change', reset);
+  reset();
   const ro = new ResizeObserver(draw);
   ro.observe(map);
-  ro.observe(pod);
-  map.querySelectorAll('.call').forEach(c => ro.observe(c));
+  calls.forEach(c => ro.observe(c));
   pod.addEventListener('load', draw);
   addEventListener('load', draw);
   if (document.fonts) document.fonts.ready.then(draw);
