@@ -4,7 +4,7 @@
            the controller's own button colours only where they mean a button
    TYPE    Plus Jakarta Sans, one variable file, 400 to 800
    MAP     laptop: callouts around the controller with leader lines drawn from the real button spots;
-           below 1040 px: the controller alone, tap a button to show its presses */
+           below 1140 px: the controller alone, tap a button to show its presses */
 @font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/plus-jakarta-sans.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 :root{--bg:#fbf7f1;--surface:#fff;--sand:#f3e9dc;--chip:#f6efe6;--line:#ece4d8;--line-2:#e3d8c9;--ink:#2a2420;--muted:#6b6259;--accent:#c94820;--accent-2:#a93b17;--link:#b3401c;--ok:#4f8a1f;--y:#0a7bab;--z:#c8460f;--a:#47801a;--b:#c92f70;--plus:#2a2420;--shadow:0 1px 2px rgba(60,40,20,.05),0 12px 32px -16px rgba(60,40,20,.22);color-scheme:light}
 *{box-sizing:border-box;min-width:0}
