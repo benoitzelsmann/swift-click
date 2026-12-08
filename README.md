@@ -2,7 +2,7 @@
 
 Ride **MyWhoosh on Windows or Mac with a right-hand Zwift Click V2 or a Zwift Click V1**. Swift Click turns its buttons into gear changes, lateral moves, junction choices, media controls, keyboard shortcuts, mouse clicks, screenshots and screen recordings, and complete routines, so you never have to leave the saddle to reach the keyboard or the mouse.
 
-[Download for Windows and Mac](https://github.com/benoitzelsmann/swift-click/releases/latest) · [Website](https://benoitzelsmann.github.io/swift-click/) · [Community](https://www.facebook.com/groups/1113287361465366/) · [Report an issue](https://github.com/benoitzelsmann/swift-click/issues) · [Installation](docs/INSTALLATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Privacy](docs/PRIVACY.md) · [Open source (GPL-3.0)](#open-source)
+[Download for Windows and Mac](https://github.com/benoitzelsmann/swift-click/releases/latest) · [Website](https://swiftclick.org/) · [Community](https://www.facebook.com/groups/1113287361465366/) · [Report an issue](https://github.com/benoitzelsmann/swift-click/issues) · [Installation](docs/INSTALLATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Privacy](docs/PRIVACY.md) · [Open source (GPL-3.0)](#open-source)
 
 <a href="https://ko-fi.com/E0R52AQP7G"><img height="36" style="border:0px;height:36px;" src="https://storage.ko-fi.com/cdn/kofi6.png?v=6" border="0" alt="Buy Me a Coffee at ko-fi.com" /></a>
 
@@ -161,7 +161,7 @@ Requires Windows 10 22H2 or Windows 11 (x64), or a Mac with Apple Silicon (M1 an
 
 ## Community
 
-Join the [Swift Click Community on Facebook](https://www.facebook.com/groups/1113287361465366/) to get help with setup, share your button layouts and routines, suggest features, and test new versions before they're released. Bugs can also be reported on [GitHub Issues](https://github.com/benoitzelsmann/swift-click/issues). For a quick overview to share with friends, see the [Swift Click website](https://benoitzelsmann.github.io/swift-click/).
+Join the [Swift Click Community on Facebook](https://www.facebook.com/groups/1113287361465366/) to get help with setup, share your button layouts and routines, suggest features, and test new versions before they're released. Bugs can also be reported on [GitHub Issues](https://github.com/benoitzelsmann/swift-click/issues). For a quick overview to share with friends, see the [Swift Click website](https://swiftclick.org/).
 
 ## Support Swift Click
 
@@ -246,4 +246,4 @@ gesture, then looks up its action in the settings. Gear and steering commands go
 `mywhoosh/server.py`; media keys, shortcuts, clicks and routines go through `system/`. Start with
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) to run it from source, test and build it.
 
-Swift Click is an independent project by [benoitzelsmann](https://github.com/benoitzelsmann), not affiliated with Zwift or MyWhoosh. Product names and logos belong to their owners. Website: [benoitzelsmann.github.io/swift-click](https://benoitzelsmann.github.io/swift-click/). Feedback: [Facebook community](https://www.facebook.com/groups/1113287361465366/), [GitHub Issues](https://github.com/benoitzelsmann/swift-click/issues) or **Settings → Contact** in the app.
+Swift Click is an independent project by [benoitzelsmann](https://github.com/benoitzelsmann), not affiliated with Zwift or MyWhoosh. Product names and logos belong to their owners. Website: [swiftclick.org](https://swiftclick.org/). Feedback: [Facebook community](https://www.facebook.com/groups/1113287361465366/), [GitHub Issues](https://github.com/benoitzelsmann/swift-click/issues) or **Settings → Contact** in the app.

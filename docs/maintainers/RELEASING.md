@@ -1,7 +1,7 @@
 # Releasing Swift Click
 
 Everything lives in one public repository, **benoitzelsmann/swift-click**: source (GPL-3.0),
-issues, releases and the website (`gh-pages` branch). Releases are built and published by GitHub
+issues, releases and the website (`gh-pages` branch, served at swiftclick.org). Releases are built and published by GitHub
 Actions; no token or local build is needed.
 
 | Workflow | Trigger | Does |
@@ -44,7 +44,9 @@ the corrected commit again.
 
 ## Website
 
-`site/` on `main` is published at the root of the `gh-pages` branch. After a change:
+`site/` on `main` is published at the root of the `gh-pages` branch and served at
+https://swiftclick.org/. `site/CNAME` holds that custom domain: keep it, or the next publish
+drops the domain and the site falls back to benoitzelsmann.github.io/swift-click/. After a change:
 
     git fetch origin gh-pages
     git push origin $(git commit-tree HEAD:site -p origin/gh-pages -m "Website for Swift Click <VERSION>"):refs/heads/gh-pages
