@@ -9,6 +9,7 @@ Actions; no token or local build is needed.
 | `verify.yml` | every push and pull request | tests on Windows and macOS, frozen build of each |
 | `release.yml` | a `v<VERSION>` tag (or manually, build only) | Windows installer + install test, macOS disk image, then a GitHub **prerelease** |
 | `promote.yml` | manually, with a version | turns that prerelease into the stable, latest release |
+| `notify.yml` | issues, pull requests, comments, stars, forks; hourly | phone notifications through ntfy, including new installer downloads |
 
 Commit with the GitHub no-reply address (`<id>+<login>@users.noreply.github.com`): every commit
 of a public repository shows its author email.
@@ -33,13 +34,21 @@ A prerelease is never marked latest, so the app's **Check for updates** (which r
 
 Write `docs/release-notes/<VERSION>.md`, push it, then run **Actions → Promote release → Run
 workflow** with the version. The same tag and files become "Swift Click <VERSION>", marked latest,
-and the workflow checks that `releases/latest` now names it. Announce it on the website and in the
-Facebook community: the app only checks for updates when asked.
+and the workflow checks that `releases/latest` now names it. Announce it in the Facebook community.
+Copies that opted in to the daily update check (and anyone choosing **Check for updates**) see the
+new version within a day; Microsoft Store copies never check GitHub.
+
+Then update the website (see [Website](#website)): the download buttons, the upgrade block and
+`softwareVersion` name the version in `site/index.html` and `site/fr/index.html`, and the guides'
+"Updated" stamps and `dateModified` follow any guide you change. `tests/test_release.py` fails
+while a page still names another version, so run the tests before publishing the site.
 
 ## Microsoft Store
 
 After promoting a release, download the **SwiftClick-Store-msix** artifact of its Release run
-and submit it in Partner Center (see [MICROSOFT_STORE.md](MICROSOFT_STORE.md)).
+(workflow artifacts expire after 90 days) or build it locally with `build-msix.ps1`, and submit it
+in Partner Center (see [MICROSOFT_STORE.md](MICROSOFT_STORE.md)). Each submission needs a new
+`VERSION`: build the package from the tagged commit so the Store and GitHub ship the same code.
 
 ## Replace a release that nobody should keep
 
@@ -63,7 +72,7 @@ Google does not use IndexNow; request indexing in Search Console instead.
 
 ## Signing
 
-`release\windows\build.ps1 -Installer -Public -CertificateThumbprint <thumbprint> -TimestampUrl <https-url> -SupportUrl <https-url>`
+`release\windows\build.ps1 -Installer -Public -CertificateThumbprint <thumbprint> -TimestampUrl <https-url>`
 signs both executables, the installer and the uninstaller with an existing code-signing
 certificate, on a machine that holds it. The CI build is unsigned, and `release.json` says so.
 

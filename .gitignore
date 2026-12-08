@@ -8,7 +8,6 @@ controller.json
 
 artifacts/
 .ruff_cache/
-ui-0.6.png
 
 *.pre-v*.json
 controller.recovery-*.json

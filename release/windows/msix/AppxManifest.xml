@@ -34,7 +34,7 @@
     </Application>
   </Applications>
   <Capabilities>
-    <!-- Check for updates and links; MyWhoosh connects to Swift Click on the local network. -->
+    <!-- Outbound connections (Store copies never check GitHub for updates); MyWhoosh connects to Swift Click on the local network. -->
     <Capability Name="internetClient"/>
     <Capability Name="privateNetworkClientServer"/>
     <rescap:Capability Name="runFullTrust"/>

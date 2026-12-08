@@ -1,5 +1,5 @@
 param([switch]$Installer, [switch]$Public, [switch]$TestInstaller,
-      [string]$CertificateThumbprint, [string]$TimestampUrl, [string]$SupportUrl)
+      [string]$CertificateThumbprint, [string]$TimestampUrl)
 $ErrorActionPreference = 'Stop'
 # Run from anywhere: everything below works from the repository root.
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
@@ -19,7 +19,7 @@ if ($Installer) {
     if (!(Test-Path -LiteralPath $compilerPath)) { throw 'Installer Inno Setup 6 avant la construction.' }
 }
 if ($Public) {
-    if (!$Installer -or $CertificateThumbprint -notmatch '^[A-Fa-f0-9]{40}$' -or $TimestampUrl -notmatch '^https?://[^\s"$]+$' -or $SupportUrl -notmatch '^https://[^\s"]+$') { throw 'Signature, horodatage et URL HTTPS de support requis pour la publication.' }
+    if (!$Installer -or $CertificateThumbprint -notmatch '^[A-Fa-f0-9]{40}$' -or $TimestampUrl -notmatch '^https?://[^\s"$]+$') { throw 'Signature et horodatage requis pour la publication.' }
     $signer = (Get-Command signtool.exe).Source
     $certificate = Get-ChildItem Cert:\CurrentUser\My, Cert:\LocalMachine\My |
         Where-Object { $_.Thumbprint -eq $CertificateThumbprint -and $_.HasPrivateKey -and $_.NotAfter -gt (Get-Date) }
@@ -60,9 +60,5 @@ if ($Installer) {
     $artifactArgs = @()
     if ($Public) { $artifactArgs += '--signed' }
     & $runtime release/artifacts.py @artifactArgs
-    Assert-Success
-    $pageArgs = @()
-    if ($SupportUrl) { $pageArgs = @('--support-url', $SupportUrl) }
-    & $runtime release/download_page.py @pageArgs
     Assert-Success
 }

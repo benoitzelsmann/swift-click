@@ -23,6 +23,21 @@ Zwift controls, but using the hardware should not require a Zwift subscription.
 MyWhoosh provides a free riding option; this app bridges the right controller to
 its OpenBikeControl connection. The [README](../../README.md) explains the motivation.
 
+## Version 4.1
+
+A **Capture** action category: Screenshot, Start / stop recording and Save last 30 seconds, on
+Simple, Double and Long presses. Qt Multimedia does the capture (`swift_click/system/screen_capture.py`),
+so no Game Bar or other program is needed: the MyWhoosh window, even when covered, or the screen
+showing it; MP4 without sound; the last 30 seconds are kept in memory at 720p only while that
+action is assigned to an enabled press and the controller session runs. A REC badge
+(`swift_click/ui/capture_badge.py`) is excluded from the captures. The folder is asked the first
+time a Capture action is assigned (Settings → General → Screenshots and recordings).
+
+Released as 4.1.0 on 2026-12-06 (beta, then promoted). After the tag, `main` gained junction and
+ERG detection at any Windows display scale, the Microsoft Store package
+(docs/maintainers/MICROSOFT_STORE.md; `store_package()` hides every GitHub update prompt) and an
+opt-in daily update check with a new-version notice (`swift_click/ui/updates.py`).
+
 ## Version 4.0
 
 Settings → Contact shows a **Support Swift Click** card (colour coffee mug drawn by
@@ -49,7 +64,8 @@ and the way back. Record the Mac checks in docs/maintainers/MACOS.md.
 
 ## Version 3.7 — beta
 
-Final beta before the stable 3.7, for Windows and macOS (Apple Silicon). No new feature:
+Published as the final beta before a stable 3.7, which never came: its changes went into 4.0.
+For Windows and macOS (Apple Silicon). No new feature:
 the MyWhoosh link falls back to a free port when 8080 is taken, reports the real cause of a
 failed start and retries with a growing delay; another device can no longer disconnect the
 game; closing always finishes within 30 seconds; unhandled errors reach the log; the
@@ -76,7 +92,7 @@ The link recovers after sleep or a network change, and Restore MyWhoosh link rec
 without touching Bluetooth. Switching to a medium never minimizes MyWhoosh.
 Actions → Applications and media saves applications and websites; websites are found by
 address, not by video title. Windows 10 22H2 x64 is supported. Configuration schema 5 keeps
-a controller.pre-v5.json backup. See QUALIFICATION.md for the checks still to run.
+a controller.pre-v5.json backup.
 
 ## Version 3.0
 
@@ -92,10 +108,10 @@ per-user Windows installer, integrity checks and release workflow.
 
 ## Use
 
-Install the Windows Setup.exe, then open Swift Click. Start a session from the
+Install the Windows Setup.exe or the Mac disk image, then open Swift Click. Start a session from the
 Dashboard. Connections → Controller and MyWhoosh provide status, illustrated guides
 and troubleshooting. Settings → Buttons configures assignments. Actions groups
-Mouse positions, Windows and Routines in that order, so targets are prepared before use.
+Mouse positions, Applications and media and Routines in that order, so targets are prepared before use.
 Button-action choices remain pending until Save; Cancel keeps the previous assignment.
 The picker separates MyWhoosh, volume, playback, video and mouse actions. Each action
 shows the gestures already using it; reuse remains allowed. The window title and
@@ -108,7 +124,7 @@ enabled Simple, Double, Long and Continuous hold gestures. Simple triggers on re
 650 ms. Continuous hold starts at 1.5 seconds. All gestures are exclusive; disabled
 gestures keep their assignments. Manage these switches inline on the Buttons page.
 
-Actions → Windows selects MyWhoosh and Video targets. Focus is restored and
+Actions → Applications and media selects MyWhoosh and media targets. Focus is restored and
 verified before targeted input, with no input on denied activation. Video sends
 complete arrow presses; MyWhoosh directions sent by keyboard hold A / D. All held keys are
 released on cancellation or focus loss. Gears still use OpenBikeControl regardless
@@ -152,4 +168,4 @@ defaults without overwriting the file, so a return to 3.5.0 restores controller.
 first (docs/INSTALLATION.md).
 
 If an old unpacked Swift Click browser extension remains, remove it from the
-browser's Extensions page. This app uses direct Windows commands instead.
+browser's Extensions page. This app uses direct system commands instead.

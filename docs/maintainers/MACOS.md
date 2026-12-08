@@ -1,8 +1,8 @@
 # Swift Click on macOS (Apple Silicon)
 
-Status: 4.0.0 (Apple Silicon, macOS 13 or newer). The disk image is built and
-tested automatically by the `Release` workflow. Fill in the qualification table
-below with the results of tests on a real Mac before 4.0.0 is marked stable.
+Status: stable since 4.0.0, current release 4.1.0 (Apple Silicon, macOS 13 or newer).
+The disk image is built and tested automatically by the `Release` workflow. The checks on a
+real Mac below have not been recorded yet: fill in the qualification table as they are run.
 
 ## Build
 
@@ -14,7 +14,7 @@ python3.12 -m venv .venv
 ```
 
 The script installs the pinned versions of `requirements/macos.lock.txt`, collects
-the third-party licenses into `Contents/Resources/notices` (Settings → About →
+the third-party licenses into `Contents/Resources/notices` (Settings → Credits →
 Third-party licenses), runs the tests, builds `dist/Swift Click.app` for arm64, signs it
 ad hoc (no Apple Developer account), and writes
 `dist/SwiftClick-<version>-macOS-arm64.dmg` with its SHA-256 sum. The
@@ -44,7 +44,7 @@ macOS 13. Builds made before this lock installed the newest PySide6 and may need
 | Bluetooth | Zwift Click connection | First connection (Info.plist text) |
 | Local Network | MyWhoosh link (OpenBikeControl over Bonjour) | First announcement |
 | Accessibility | Keys, media keys, clicks, switching windows | System prompt at launch |
-| Screen Recording | Window titles, junction and ERG intensity detection | First detection |
+| Screen Recording | Window titles, junction and ERG intensity detection, screenshots and recordings | First detection or capture |
 | Automation (per browser) | Browser tabs and websites in Safari, Chrome, Edge, Brave | First tab request |
 
 An ad hoc signature changes with every build, so macOS treats each update as a
@@ -65,7 +65,7 @@ update (remove the old Swift Click entry, then allow the new one).
   media players (Spotify, Music, VLC, IINA...) and browser windows with a tab on
   YouTube, Netflix, Spotify, Deezer or Twitch.
 
-## Known points for 4.0.0
+## Known points
 
 - Screen Recording: Swift Click asks macOS at the first junction or ERG detection
   (`mac_native.grab`), which adds it to the Screen Recording list. The first 4.0.0
@@ -117,5 +117,6 @@ the Mac model and macOS version.
 | Mouse position capture and click on a Retina display and an external display | not run |
 | Switch between MyWhoosh and a video window, minimized window restored | not run |
 | Junction and ERG intensity detection | not run |
+| Screenshot, recording and last 30 seconds (Capture actions) | not run |
 | Browser tab destination and website destination in Safari and Chrome | not run |
 | Media suggestions on Applications and media | not run |

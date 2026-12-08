@@ -2,7 +2,8 @@
 
 Automatic checks are asked once on the Dashboard, can be changed under Settings → Credits,
 and send at most once a day the same request to GitHub as the Check for updates button.
-Nothing is downloaded. Identical on Windows and macOS.
+Nothing is downloaded. The same on Windows and macOS; Microsoft Store copies never check,
+the Store updates them.
 """
 import asyncio
 import logging

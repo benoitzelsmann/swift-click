@@ -5,7 +5,6 @@ import ctypes
 import json
 import os
 import tempfile
-import time
 from ctypes import wintypes
 from pathlib import Path
 from unittest.mock import patch
@@ -193,20 +192,6 @@ with tempfile.TemporaryDirectory() as data:
             if page==PAGE_BUTTONS and args.controller_config:
                 w.controller.config=example
                 w.load_bindings()
-        show_page(w,PAGE_WINDOWS)
-        chooser = w.windows_page
-        chooser.tab_cache[(browser.handle,browser.path)] = (time.monotonic()+60,[
-            {'title':localized('Training playlist - YouTube'),'selected':True},
-            {'title':localized('Now playing - Deezer'),'selected':False}], "")
-        chooser.edit()
-        capture('browser-tabs.png')
-        chooser.finish()
-        show_page(w,PAGE_MOUSE)
-        w.mouse_page.reload(point_id)
-        w.mouse_page.edit_selected()
-        w.mouse_page.name.clearFocus()
-        capture('position-editor.png')
-        w.mouse_page.cancel()
         show_page(w,PAGE_ROUTINES)
         w.routines_page.reload(routine_id)
         capture('routines.png')

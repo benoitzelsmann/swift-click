@@ -1,6 +1,9 @@
 # Microsoft Store package
 
-Swift Click is also published in the Microsoft Store as an **MSIX** package. The Store
+Swift Click is being published in the Microsoft Store as an **MSIX** package, under the name
+**Swift Click Controller** (Store ID `9P98HKQ8D164`). Version 4.1.0.0 was submitted for
+certification on 2026-12-08. The listing's privacy policy URL is
+https://github.com/benoitzelsmann/swift-click/blob/main/docs/PRIVACY.md. The Store
 re-signs MSIX packages with Microsoft's certificate, so no code-signing certificate is
 needed, Store installs show no SmartScreen warning, and the Store installs updates.
 
@@ -28,12 +31,17 @@ Avoid third-party trademarks (Zwift, MyWhoosh) in the reserved name.
 ```
 
 It needs the Windows SDK (MakeAppx, MakePri), installed on GitHub's `windows-latest` runners.
-Once `identity.json` is committed, `release.yml` also builds the package on every tag and
+Since `identity.json` is committed, `release.yml` also builds the package on every tag and
 uploads it as the **SwiftClick-Store-msix** workflow artifact (not attached to the GitHub
 release: an unsigned MSIX cannot be installed outside the Store).
 
 The package version is `<VERSION>.0`: the Store reserves the fourth number. Each Store
-submission needs a higher version than the last one.
+submission needs a higher version than the last one, so a new Store package means a new `VERSION`.
+
+**4.1.0.0 is not the GitHub 4.1.0 code.** It was built locally from `main` after the `v4.1.0`
+tag (commits up to `ef8d54a`: display-scale fix for junctions and ERG, Store detection, update
+notices). The next release (4.1.1 or 4.2.0) brings GitHub and the Store back to the same code;
+from then on, build the Store package from the tagged commit.
 
 ## Test locally
 

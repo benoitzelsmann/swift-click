@@ -73,11 +73,12 @@ if ($Register) {
 if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $layout, $priRoot | Out-Null
 
-# Same files as the Inno Setup installer puts in {app}.
+# Same files as the Inno Setup installer puts in {app}, except INSTALLATION.md (Setup.exe and
+# SmartScreen steps do not apply to a Store install).
 Copy-Item -Path (Join-Path $frozen '*') -Destination $layout -Recurse
 Copy-Item -LiteralPath 'dist\notices' -Destination (Join-Path $layout 'notices') -Recurse
 Copy-Item -LiteralPath 'LICENSE' -Destination (Join-Path $layout 'LICENSE.txt')
-Copy-Item -LiteralPath 'docs\PRIVACY.md', 'docs\INSTALLATION.md' -Destination $layout
+Copy-Item -LiteralPath 'docs\PRIVACY.md' -Destination $layout
 
 # Logos, then resources.pri indexed from a folder holding only the logos and the
 # manifest, so MakePri does not index the whole Python runtime.
