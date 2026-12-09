@@ -1,0 +1,83 @@
+# Shimano Di2
+
+> **Experimental, not yet verified on a bike.** The Di2 support follows what Shimano's protocol is
+> known to do, but the exact button messages are inferred and have not been confirmed on a real
+> Ultegra R8100 yet. Use it to help us check, and expect rough edges. The Zwift Click is unaffected.
+
+Swift Click can use a Shimano Di2 as a second controller: the paddles, hood buttons and satellite
+buttons of your levers become buttons you assign actions to, exactly like the Click's buttons. A press
+goes to every connected riding app the same way a Click press does.
+
+## What is supported
+
+| System | Bluetooth | Input modes |
+| --- | --- | --- |
+| 12-speed with a wireless rear derailleur (Ultegra Di2 R8100, Dura-Ace Di2 R9200, 105 Di2 R7100) | Built into the derailleur (shows up as RDR followed by the model) | Buttons, or D-Fly channels |
+| 11-speed wired (Ultegra R8050, Dura-Ace R9150 and similar) with the EW-WU111 wireless unit | The wireless unit (shows up as EWWU111) | D-Fly channels only |
+
+Shimano power meters are ignored. Only one app can talk to the Di2 at a time, so close E-TUBE PROJECT
+on your phone first. Swift Click never writes a setting to the Di2.
+
+## Button mode or D-Fly
+
+| | Buttons | D-Fly channels |
+| --- | --- | --- |
+| What you get | Every switch of both levers: outer paddle, inner paddle, hood button and satellite button, left and right (up to 8 keys) | Four keys, **Channel 1 to 4** |
+| Setup in E-TUBE | None | Assign the switches you want to D-Fly Ch1 to Ch4 first |
+| Real shifting | **Stops while Swift Click is connected**; comes back when it disconnects | Stays on |
+| Passkey and pairing | Needed | Needed |
+| Gestures | Swift Click works out simple, double, long and hold from the switch states | The Di2 reports simple, double and long presses itself |
+
+Button mode opens the same session as E-TUBE PROJECT. While it is open the rear derailleur does
+**not shift**, which is how Shimano designed that session. Do not use it for a ride on the road. For
+indoor riding with a trainer where the Di2 only drives the app, that is the point: the paddles become
+free buttons. Pick D-Fly if you want to keep shifting.
+
+## Connect
+
+1. Close E-TUBE PROJECT on your phone.
+2. On **Connections → Controllers**, choose **Shimano Di2** (or **Both** to use it beside a Click).
+3. Press a shifter to wake the Di2, then click **Connect** on the Di2 card. Swift Click looks for the
+   Di2 and saves it.
+4. On Windows, pair when asked. Swift Click does the pairing itself with the passkey; if it cannot, pair
+   in Windows Settings, Bluetooth & devices, Add device. On a Mac, accept the pairing request and enter
+   the passkey.
+5. Press each paddle: **Button input** on the card shows what Swift Click receives.
+6. Assign actions under **Settings → Buttons**, in the Di2 section.
+
+The passkey is **000000** unless you changed it in E-TUBE PROJECT. **Passkey** on the card changes the one
+Swift Click uses; it does not change the Di2's.
+
+## Forget the Di2
+
+**Forget this Di2** clears the saved device so the next **Connect** searches again. Your button
+assignments stay. To remove the Windows pairing too, remove the device in Windows Settings, Bluetooth &
+devices.
+
+## Troubleshooting
+
+- **Di2 not found**: press a shifter to wake it, close E-TUBE PROJECT, and stay within a few metres.
+  If several Di2 systems are nearby, move the other bikes away.
+- **Wrong Di2 passkey / Check the passkey**: enter the one set in E-TUBE PROJECT, six digits. Swift Click
+  stops trying so the Di2 does not lock you out.
+- **Pairing needed**: pair the Di2 in the system's Bluetooth settings with its passkey, then connect again.
+- **Connected but no button input**: you are probably on a wired 11-speed system, or your firmware
+  sends a different message. Try D-Fly, and run the diagnostic below.
+- **The derailleur does not shift**: expected in button mode while connected. Click **Disconnect**, or
+  switch to D-Fly. Closing Swift Click also ends it.
+
+## Help check the buttons: the diagnostic tool
+
+If you have a Di2, you can confirm the button messages for everyone. From the Swift Click folder, with the
+Di2 awake and E-TUBE PROJECT closed:
+
+```text
+py tools/di2_probe.py              # button mode, asks you to press each paddle in turn
+py tools/di2_probe.py --dfly       # D-Fly channels
+py tools/di2_probe.py --scan-only  # only list the Shimano devices around
+```
+
+It prints every raw message next to how Swift Click reads it, and saves `di2-probe.json`. Send that
+file with your groupset model and derailleur firmware. The tool only sends the login and E-TUBE's own
+session opener, never a setting, and the derailleur shifts again when it ends. The log holds the
+Di2's Bluetooth address.

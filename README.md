@@ -16,6 +16,8 @@ Many smart trainers ship with Zwift Cog and Click hardware. [MyWhoosh is free to
 
 **Supported controllers:** the right-hand Zwift Click V2 (buttons **Y, A, B, Z, +**) and the Zwift Click V1 (buttons **+** and **−**). Zwift Play and Zwift Ride are not supported.
 
+**Shimano Di2 (experimental, not yet verified on a bike):** a 12-speed Di2 with built-in Bluetooth, or a wired system with its wireless unit, can act as a second controller: its paddles and buttons trigger the same actions. In button mode the derailleur does not shift while Swift Click is connected. See [Shimano Di2](docs/DI2.md).
+
 **Why not the left-hand Click V2?** It stays locked until the Zwift app gets it unlocked by Zwift's servers with your Zwift account, about once a day. The unlock is signed by Zwift and can't be reproduced offline, so Swift Click leaves the left side alone and tells you so if it's the only controller it finds. The right-hand Click V2 is never locked.
 
 ## How it works
@@ -195,7 +197,7 @@ swift_click/                    the application · run it with  python -m swift_
 ├── __main__.py                 entry point (also of the installed app)
 ├── app.py                      main window, startup and shutdown, the shared Qt/asyncio loop
 ├── core/                       shared logic, no interface
-│   ├── settings.py             configuration (schema 6): defaults, validation, migrations, actions
+│   ├── settings.py             configuration (schema 7): defaults, validation, migrations, actions
 │   ├── destinations.py         saved applications and websites, matched by identity or address
 │   ├── i18n.py                 English source text, French applied at run time
 │   └── paths.py                bundled resources, VERSION, per-user settings and log folders

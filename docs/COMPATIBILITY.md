@@ -12,6 +12,7 @@ progress.
 | Controller | Zwift Click V2 right, Y/A/B/Z/+, tested firmware 1.2.0 |
 | Click V1 | + and −, firmware 1.1.0 or later; keep-awake and idle reconnection not used |
 | Controller choice | Auto-detect, Click V1 or Click V2 right; Forget clears the saved controller |
+| Shimano Di2 (experimental, not yet verified on a bike) | 12-speed wireless derailleurs (RDR…, Ultegra R8100 and others) in button mode or D-Fly, and the 11-speed wired system through its EW-WU111 unit in D-Fly. Pairing with the passkey, the derailleur does not shift while connected in button mode. The button messages are inferred and await confirmation with `tools/di2_probe.py`. See [Shimano Di2](DI2.md) |
 | Other controllers | Left Click V2 (needs Zwift's daily server-signed unlock), Play and Ride are not supported |
 | Keyboard shortcuts | Ctrl / Alt / Shift / Win plus one key, sent to the window in front (SendInput on Windows; Win is Command and Alt is Option on a Mac) |
 | Riding app gears and buttons | OpenBikeControl over the local network, to every connected app that accepts the button; independent of foreground focus. See [Riding apps](#riding-apps) |
@@ -94,6 +95,10 @@ without input, controller-driven foreground routines during a ride, real
 YouTube/Netflix mouse targets, MyWhoosh lane/junction semantics, and physical
 negative-coordinate/disconnected-monitor scenarios remain to be qualified.
 Simulated checks do not establish compatibility with every Windows PC.
+
+Shimano Di2 is experimental. Automated tests cover the login, the frame decoders, the write
+whitelist and the press routing, but the button frames come from public observations of other
+groupsets: nothing has been checked yet on an Ultegra R8100, on any other Di2 or on a bike.
 
 The optional keep-awake method is experimental. It is restricted to the tested
 right controller firmware 1.2.0 and explicit consent. It uses the firmware-update

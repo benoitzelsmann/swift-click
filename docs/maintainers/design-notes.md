@@ -37,6 +37,28 @@ app actions (`OBC_ACTIONS`) were added to `ACTIONS`. The action picker shows the
 connected app, or the last one seen (`apps/<service>/buttons`), accepts them. Known apps keep their
 slot when the service is full; an app restarting on the same device replaces its old link.
 
+## Next version: Shimano Di2 (experimental)
+
+A second controller beside the Click (`swift_click/ble/di2.py`, `etube.py`, `pairing.py`). Settings
+schema 7 adds `devices` (click, di2 or both), a `di2` block (address, name, input, passkey) and the keys
+`di2_<side>_<switch>` (outer, inner, hood, sat) and `di2_ch1` to `di2_ch4`. The Di2 has its own router
+(`Controller.di2_router`) so its held keys never mix with the Click's, and both feed the same `emit`,
+hence every connected riding app.
+
+- Button mode logs in to Shimano's E-TUBE service (two-step AES-128 challenge on 0x2AF3/0x2AF4, the
+  passkey completes the first key) and opens E-TUBE's own session. The rear derailleur does not shift
+  while that session is open (Shimano dealer manual); this is by design and is stated in the interface.
+- Every write goes through `etube.guard_write()`: only the login and the session opener, and a switch
+  assignment prefix (`00 13 41 20`) is refused outright. Do not add writes.
+- D-Fly reads 0x2AC2 (channel events classified by the Di2) and keeps shifting. A wired 11-speed system
+  (EWWU, firmware 4.7.x) is forced to D-Fly.
+- Windows needs an encrypted link: `pairing.py` pairs with the passkey through WinRT when an access fails
+  with an authentication error; macOS prompts on its own.
+- **Unverified:** the button frame on 0x2AF9 (`33 41 18`, side, four switch bytes) is inferred from public
+  observations. `tools/di2_probe.py` is the diagnostic to confirm it on an Ultegra R8100; until then
+  the feature is labelled experimental everywhere. The Di2 protocol facts come from public
+  documentation only; no code was reused.
+
 ## Version 4.1
 
 A **Capture** action category: Screenshot, Start / stop recording and Save last 30 seconds, on

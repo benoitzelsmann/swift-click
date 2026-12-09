@@ -165,6 +165,14 @@ Choose the service under **Connections → Riding app**:
 - **TrainingPeaks Virtual**: start the connection, then pair **Swift Click** in TrainingPeaks
   Virtual's pairing screen.
 
+## Di2 buttons
+
+*Experimental, not yet verified on a bike.* A connected Shimano Di2 appears beside the Click under
+**Settings → Buttons**. Every Di2 key takes the same gestures and actions as a Click button. In
+button mode there are up to eight keys (left and right: outer paddle, inner paddle, hood button,
+satellite button); in D-Fly mode four (Channel 1 to 4), where the Di2 itself reports simple, double and long presses. Keep real shifting in mind: in button mode the
+derailleur does not shift while Swift Click is connected. See [Shimano Di2](DI2.md).
+
 ## MyWhoosh service setup
 
 On the pairing screen, select the OpenBikeControl handlebar icon. If **Dircon
