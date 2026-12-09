@@ -755,8 +755,10 @@ class DesktopTests(unittest.TestCase):
             self.assertIn(select.action, ASSIGNABLE)
 
     def test_dashboard_and_physical_editor_fit(self):
-        self.assertEqual(len(self.window.dashboard_states), 2)
-        self.assertEqual(len(self.window.bindings), 24)
+        # MyWhoosh, Zwift Click and Shimano Di2; four gestures for 6 Click keys and 12 Di2 keys.
+        self.assertEqual(len(self.window.dashboard_states), 3)
+        self.assertEqual(len(self.window.bindings), 72)
+        self.assertFalse(self.window.dashboard_rows[2].isVisibleTo(self.window))
         self.assertFalse(self.window.editor.cards["minus"].isVisibleTo(self.window.editor))
         show_page(self.window, PAGE_BUTTONS)
         self.qt.processEvents()
@@ -773,6 +775,78 @@ class DesktopTests(unittest.TestCase):
         self.assertTrue(editor.cards["a"].property("selected"))
         self.assertFalse(editor.cards["b"].property("selected"))
         self.assertFalse(self.window.network.isVisible())
+
+    def test_devices_choice_shows_matching_cards_and_buttons(self):
+        w = self.window
+        controller = w.controller
+        visible = lambda widget: widget.isVisibleTo(w)
+        show_page(w, PAGE_CONTROLLER)
+        w.refresh()
+        self.assertTrue(visible(w.click_card))
+        self.assertFalse(visible(w.di2_card))
+        self.assertFalse(visible(w.buttons_device))
+        w.devices_choice.choose(w.devices_choice.findData("di2"))
+        self.assertEqual(controller.config["devices"], "di2")
+        self.assertEqual(Controller(Shifter()).config["devices"], "di2")
+        self.assertFalse(visible(w.click_card))
+        self.assertTrue(visible(w.di2_card))
+        self.assertFalse(w.dashboard_rows[2].isHidden())
+        self.assertTrue(w.dashboard_rows[1].isHidden())
+        show_page(w, PAGE_BUTTONS)
+        self.qt.processEvents()
+        editor = w.editor
+        shown = {key for key, card in editor.cards.items() if card.isVisibleTo(editor)}
+        self.assertEqual(shown, {"di2_left_outer", "di2_left_inner", "di2_left_hood",
+                                 "di2_right_outer", "di2_right_inner", "di2_right_hood"})
+        self.assertTrue(editor.di2_image.isVisibleTo(editor))
+        self.assertFalse(editor.photo.isVisibleTo(editor))
+        # Cards sit beside their lever: left switches left of the drawing, right ones right of it.
+        drawing = editor.di2_image.geometry()
+        self.assertLess(editor.cards["di2_left_outer"].geometry().right(), drawing.left())
+        self.assertGreater(editor.cards["di2_right_outer"].geometry().left(), drawing.right())
+        editor.set_pressed({"di2_right_outer"})
+        self.assertTrue(editor.cards["di2_right_outer"].property("selected"))
+        self.assertEqual(editor.di2_image.pressed, {"di2_right_outer"})
+        w.di2_input.choose(w.di2_input.findData("dfly"))
+        self.assertEqual(controller.config["di2"]["input"], "dfly")
+        self.qt.processEvents()
+        shown = {key for key, card in editor.cards.items() if card.isVisibleTo(editor)}
+        self.assertEqual(shown, {"di2_ch1", "di2_ch2", "di2_ch3", "di2_ch4"})
+        # Reset only touches the controller shown.
+        config = copy.deepcopy(controller.config)
+        config["buttons"]["y"]["short"] = "shift_up"
+        config["buttons"]["di2_ch1"]["short"] = "shift_down"
+        controller.save(config)
+        w.restore_assignments()
+        self.assertEqual(controller.config["buttons"]["y"]["short"], "shift_up")
+        self.assertEqual(controller.config["buttons"]["di2_ch1"]["short"], "none")
+        w.devices_choice.choose(w.devices_choice.findData("both"))
+        self.assertTrue(visible(w.buttons_device))
+        self.assertFalse(w.click_card.isHidden() or w.di2_card.isHidden())
+        w.buttons_device.choose(w.buttons_device.findData("click"))
+        self.qt.processEvents()
+        self.assertTrue(editor.cards["y"].isVisibleTo(editor))
+        self.assertFalse(editor.cards["di2_ch1"].isVisibleTo(editor))
+
+    def test_di2_passkey_and_forget(self):
+        w = self.window
+        controller = w.controller
+        with patch("swift_click.ui.devices_view.ask_passkey", return_value="246810"):
+            w.di2_passkey.click()
+        self.assertEqual(controller.config["di2"]["passkey"], "246810")
+        w.refresh()
+        self.assertIn("246810", w.di2_passkey.text())
+        with patch("swift_click.ui.devices_view.ask_passkey", return_value="12"),              patch.object(w, "show_error") as error:
+            w.di2_passkey.click()
+        error.assert_called_once()
+        self.assertEqual(controller.config["di2"]["passkey"], "246810")
+        config = copy.deepcopy(controller.config)
+        config["di2"].update(address="AA:BB:CC:DD:EE:FF", name="RDR8150 1")
+        controller.save(config)
+        w.refresh()
+        w.di2_forget.click()
+        self.assertEqual(controller.config["di2"]["address"], "")
+        self.assertEqual(controller.config["di2"]["passkey"], "246810")
 
     def test_click_v1_shows_only_plus_and_minus(self):
         controller = self.window.controller

@@ -51,6 +51,15 @@ COLORS = {
     "plus": "#253246",
     "minus": "#253246",
 }
+from swift_click.core.settings import DI2_BUTTON_KEYS, DI2_CHANNEL_KEYS, DI2_KEYS  # noqa: E402
+from swift_click.ui.di2_diagram import DI2_BADGES, DI2_INK, Di2Image  # noqa: E402
+
+COLORS.update({key: DI2_INK for key in DI2_KEYS})
+# Di2 cards beside the levers: left lever on the left, right lever on the right.
+DI2_PLACES = {"buttons": {"di2_left_hood": (1, 0), "di2_left_outer": (2, 0), "di2_left_inner": (3, 0),
+                          "di2_left_sat": (4, 0), "di2_right_hood": (1, 4), "di2_right_outer": (2, 4),
+                          "di2_right_inner": (3, 4), "di2_right_sat": (4, 4)},
+              "dfly": {"di2_ch1": (1, 0), "di2_ch2": (2, 0), "di2_ch3": (1, 4), "di2_ch4": (2, 4)}}
 CONTROLLER_PHOTOS = {"click_v2_right": ("click-right.png", "Right-hand Zwift Click V2 controller"),
                      "click_v1": ("click-v1.png", "Zwift Click V1 controller")}
 # (row, column) of each two-column card in the 3 x 6 diagram grid.
@@ -60,6 +69,8 @@ MODEL_TITLES = {"click_v2_right": "Zwift Click V2 · Right", "click_v1": "Zwift 
 
 
 def key_name(key):
+    if key in DI2_BADGES:
+        return tr(DI2_BADGES[key])
     return {"plus": "+", "minus": "−"}.get(key, key.upper())
 from swift_click.ui.theme import color, stylesheet
 
@@ -370,10 +381,17 @@ class ControllerEditor(QWidget):
         self.photo.setMaximumSize(190, 190)
         self.photo.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
         grid.addWidget(self.photo, 1, 2, 1, 2, Qt.AlignmentFlag.AlignCenter)
+        self.di2_image = Di2Image()
+        self.di2_image.setMinimumSize(300, 196)
+        self.di2_image.setMaximumSize(380, 250)
+        self.di2_image.hide()
+        grid.addWidget(self.di2_image, 1, 2, 3, 2, Qt.AlignmentFlag.AlignCenter)
         self.grid = grid
-        for key in ("y", "z", "a", "b", "minus", "plus"):
+        for key in ("y", "z", "a", "b", "minus", "plus") + DI2_KEYS:
             self.binding_card(key, bindings)
-        self.apply_model(window.controller.config.get("model", "click_v2_right"))
+        config = window.controller.config
+        self.apply_view("di2" if config.get("devices") == "di2" else "click",
+                        config.get("model", "click_v2_right"), config["di2"]["input"])
 
         # Gesture checks appear only while managing presses, to keep the diagram compact.
         self.manage = push("Manage presses", self.toggle_presses)
@@ -773,10 +791,16 @@ class ControllerEditor(QWidget):
         grid.setHorizontalSpacing(6)
         grid.setVerticalSpacing(4)
         name = key_name(key)
-        badge = label(name)
-        badge.setFixedSize(25, 25)
+        # Built from the English badge so a language change translates it (L1 → G1).
+        badge = label(DI2_BADGES.get(key, name))
+        badge.setFixedSize(34 if key in DI2_KEYS else 25, 25)
         badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        ink = "white" if key in ("plus", "minus") else "#101822"
+        if key in DI2_KEYS:
+            from swift_click.ble.di2 import key_label
+            # The Buttons page has no hover tooltips: the full name goes to assistive tools.
+            badge.setAccessibleName(tr(key_label(key)))
+            frame.setAccessibleName(tr(key_label(key)))
+        ink = "white" if key in ("plus", "minus") or key in DI2_KEYS else "#101822"
         badge.setStyleSheet(f"background:{COLORS[key]};color:{ink};border-radius:8px;font-weight:700")
         grid.addWidget(badge, 0, 0, 4, 1)
         for row,kind in enumerate(GESTURES):
@@ -800,19 +824,44 @@ class ControllerEditor(QWidget):
         return frame
 
     def apply_model(self, model):
-        if getattr(self, "model", None) == model:
+        self.apply_view(getattr(self, "device", "click"), model, getattr(self, "di2_input", "buttons"),
+                        getattr(self, "satellites", False))
+
+    def apply_view(self, device, model, di2_input="buttons", satellites=False):
+        """Show the cards of one controller: a Click model, or the Di2 levers or channels."""
+        view = (device, model, di2_input, satellites)
+        if getattr(self, "view", None) == view:
             return
-        self.model = model
+        self.view = view
+        self.device, self.model, self.di2_input, self.satellites = view
         from swift_click.core.settings import model_keys
-        keys = model_keys({"model": model})
-        # Cards sit around the photo where the buttons are on the controller.
+        if device == "di2":
+            places = DI2_PLACES[di2_input]
+            keys = DI2_CHANNEL_KEYS if di2_input == "dfly" else tuple(
+                key for key in DI2_BUTTON_KEYS if satellites or not key.endswith("_sat"))
+        else:
+            places = CARD_PLACES[model]
+            keys = model_keys({"model": model})
+        # Cards sit around the picture where the buttons are on the controller.
         for key, frame in self.cards.items():
             self.grid.removeWidget(frame)
             # Re-add before showing: a parentless card would open as its own window.
-            row, column = CARD_PLACES[model].get(key, (2, 0))
+            row, column = places.get(key, (2, 0))
             self.grid.addWidget(frame, row, column, 1, 2, Qt.AlignmentFlag.AlignVCenter)
             frame.setVisible(key in keys)
-        self.photo.set_source(*CONTROLLER_PHOTOS.get(model, CONTROLLER_PHOTOS["click_v2_right"]))
+        # The Click photo takes the free height; Di2 cards stack evenly beside the levers.
+        self.grid.setRowStretch(1, 0 if device == "di2" else 1)
+        self.grid.setRowStretch(5, 1 if device == "di2" else 0)
+        self.photo.setVisible(device != "di2")
+        self.di2_image.setVisible(device == "di2")
+        self.di2_image.set_view(di2_input, satellites)
+        if device != "di2":
+            self.photo.set_source(*CONTROLLER_PHOTOS.get(model, CONTROLLER_PHOTOS["click_v2_right"]))
+
+    def device_keys(self):
+        """Keys of the controller shown, for Reset."""
+        from swift_click.core.settings import CLICK_KEYS
+        return DI2_KEYS if getattr(self, "device", "click") == "di2" else CLICK_KEYS
 
     def set_pressed(self, pressed):
         pressed = set(pressed)
@@ -823,6 +872,7 @@ class ControllerEditor(QWidget):
                 frame.style().unpolish(frame)
                 frame.style().polish(frame)
         self.pressed = pressed
+        self.di2_image.set_pressed(pressed)
 
 
 def make_page(title, subtitle="", action=None):
@@ -978,11 +1028,14 @@ def build_ui(w):
     summary_box.setContentsMargins(28, 12, 28, 12)
     summary_box.setSpacing(0)
     w.dashboard_states = []
-    for index, name in enumerate(("MyWhoosh", "Controller")):
-        row = QHBoxLayout()
+    w.dashboard_rows = []
+    w.dashboard_dividers = []
+    for index, name in enumerate(("MyWhoosh", "Zwift Click", "Shimano Di2")):
+        holder = QWidget()
+        row = QHBoxLayout(holder)
         row.setContentsMargins(0, 20, 0, 20)
         from swift_click.ui.icons import badge
-        picture = badge("window" if index == 0 else "controller")
+        picture = badge(("window", "controller", "bike")[index])
         if index == 0:
             from PySide6.QtGui import QIcon
             picture.set_icon(QIcon(str(resource("assets", "mywhoosh.png"))))
@@ -999,12 +1052,14 @@ def build_ui(w):
             row.addSpacing(12)
             row.addWidget(w.open_game_button)
         w.dashboard_states.append(state)
-        summary_box.addLayout(row)
-        if index == 0:
+        w.dashboard_rows.append(holder)
+        summary_box.addWidget(holder)
+        if index < 2:
             divider = QFrame()
             divider.setObjectName("separator")
             divider.setFixedHeight(1)
             summary_box.addWidget(divider)
+            w.dashboard_dividers.append(divider)
     box.addWidget(summary)
     w.command_status = label("No command sent yet", "muted")
     box.addWidget(w.command_status)
@@ -1012,8 +1067,12 @@ def build_ui(w):
     w.pages.addWidget(page)
 
     page, box = make_page("Connections")
-    # Controller first: it is the device the rider holds.
+    from swift_click.ui.devices_view import build_devices, build_di2_card, build_di2_guide
+    # Which controllers come first: the choice stays available at any time.
+    box.addWidget(build_devices(w))
+    # Controllers next: they are what the rider holds.
     surface, content = card()
+    w.click_card = surface
     content.setContentsMargins(24, 22, 24, 22)
     content.setSpacing(14)
     line = QHBoxLayout()
@@ -1033,7 +1092,7 @@ def build_ui(w):
     line.addLayout(info, 1)
     w.connect_button = push("Connect", lambda: w.launch(w.connect_ble()), True)
     w.connect_button.setToolTip("Press a button to wake the controller.")
-    w.disconnect_button = push("Disconnect", lambda: w.launch(w.controller.stop()))
+    w.disconnect_button = push("Disconnect", lambda: w.launch(w.controller.stop_click()))
     w.maintenance = ToggleSwitch("Keep awake")
     w.maintenance.setChecked(w.controller.maintenance_allowed)
     w.maintenance.clicked.connect(w.choose_maintenance)
@@ -1063,6 +1122,7 @@ def build_ui(w):
     footer.addWidget(w.maintenance)
     content.addLayout(footer)
     box.addWidget(surface)
+    box.addWidget(build_di2_card(w))
 
     frame, items = card()
     items.setContentsMargins(24, 22, 24, 22)
@@ -1097,6 +1157,7 @@ def build_ui(w):
     box.addWidget(label("Guides", "eyebrow"))
     w.controller_guide = GuidePanel("controller", CONTROLLER_STEPS, title="Controller guide")
     box.addWidget(w.controller_guide)
+    box.addWidget(build_di2_guide(w))
     w.game_guide = GuidePanel("mywhoosh", MYWHOOSH_STEPS, title="MyWhoosh guide")
     box.addWidget(w.game_guide)
     trouble = Disclosure("Connection trouble?")
@@ -1131,7 +1192,13 @@ def build_ui(w):
     w.mouse_page = MousePage(w)
     w.pages.addWidget(w.mouse_page)
 
-    page, box = make_page("Controller buttons", "")
+    from swift_click.ui.controls import ChoiceGroup
+    w.buttons_device = ChoiceGroup(translate=True)
+    w.buttons_device.setAccessibleName("Controller shown")
+    for text, value in (("Zwift Click", "click"), ("Shimano Di2", "di2")):
+        w.buttons_device.addItem(text, value)
+    w.buttons_device.currentIndexChanged.connect(lambda _: w.refresh())
+    page, box = make_page("Controller buttons", "", action=w.buttons_device)
     surface, content = card()
     content.setContentsMargins(20, 20, 20, 20)
     content.setSpacing(16)
@@ -1263,14 +1330,17 @@ def refresh_ui(w):
     w.ble_details.setVisible(bool(w.ble_details.text()))
     busy = status["running"] or status["connected"]
     stopping = w.controller.shutdown_lock.locked()
+    from swift_click.ui.devices_view import controllers_busy, refresh_devices
+    any_busy, all_connected = controllers_busy(w, status)
     w.session_button.setEnabled(
-        not (w.stopping or stopping or w.connecting_ble or (running and busy))
+        not (w.stopping or stopping or w.connecting_ble or getattr(w, "connecting_di2", False)
+             or (running and any_busy))
     )
     w.session_button.setText(
         "Session connected"
-        if connected and status["connected"]
+        if connected and all_connected
         else "Connecting…"
-        if running and busy
+        if running and any_busy
         else "Start session"
     )
     # Changes apply on the live link too; only the exit at Disconnect must not race.
@@ -1291,7 +1361,8 @@ def refresh_ui(w):
         if field.property("statusColor") != status_color:
             field.setStyleSheet(f"color:{status_color};font-weight:500")
             field.setProperty("statusColor", status_color)
-    w.editor.set_pressed(status["pressed"])
+    refresh_devices(w, status)
+    w.editor.set_pressed(set(status["pressed"]) | set(status["di2"]["pressed"]))
     if w.editor.settings.currentIndex() == 1 and w.editor.rendered_language != language():
         w.editor.refresh_usage()
         w.editor.update_pending()

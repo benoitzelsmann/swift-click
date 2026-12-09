@@ -1,0 +1,357 @@
+"""Shimano Di2 link: finds the rear derailleur, opens button mode or D-Fly, routes presses.
+
+Button mode logs in to the E-TUBE service and opens the same session as E-TUBE
+PROJECT: while it lasts the derailleur does not shift and its levers report
+every switch; when the link drops it shifts normally again. Nothing is stored
+on the Di2. D-Fly reads the four channels a rider assigned in E-TUBE, without
+stopping shifting; a wired 11-speed system relays presses only that way.
+Protocol details and sources: swift_click/ble/etube.py.
+
+Discovery: a 12-speed rear derailleur advertises as RDR + model (RDR8150) with
+Shimano's company ID 0x044A and service 0x18EF; the wired system's wireless
+unit as EWWU111. Shimano power meters (FCR...) also carry 0x18FF and are
+skipped. Wired-unit firmware is 4.7.x, wireless derailleurs 4.0.x to 4.4.x
+(OpenBikeControl/bikecontrol PR #430 notes, facts only).
+"""
+import asyncio
+import logging
+import time
+from collections import deque
+
+from bleak import BleakClient, BleakScanner
+
+from swift_click.ble import etube
+from swift_click.ble.pairing import PairingError, is_auth_error, pair, system_pairing_hint
+from swift_click.core.settings import enabled_gestures
+
+LOG = logging.getLogger("swift_click.ble.di2")
+NAME_PREFIXES = ("RDR", "EWWU")
+EXCLUDED_PREFIXES = ("FCR",)
+REPLY_TIMEOUT_S = 3
+HEALTH_INTERVAL_S = 15
+SIDE_LABELS = {"left": "Left", "right": "Right"}
+SWITCH_LABELS = {"outer": "outer paddle", "inner": "inner paddle", "hood": "hood button", "sat": "satellite"}
+
+
+def key_label(key):
+    """Short English label of a Di2 key, translated by the interface."""
+    if key.startswith("di2_ch"):
+        return "Channel " + key[-1]
+    _, side, switch = key.split("_", 2)
+    return f"{SIDE_LABELS[side]} {SWITCH_LABELS[switch]}"
+
+
+def is_di2(device, advertisement):
+    name = (advertisement.local_name or device.name or "").strip().upper()
+    if name.startswith(EXCLUDED_PREFIXES):
+        return False
+    if name.startswith(NAME_PREFIXES):
+        return True
+    services = {uuid.lower() for uuid in (advertisement.service_uuids or ())}
+    return etube.DFLY_SERVICE in services
+
+
+def wired_unit(firmware, name=""):
+    return (firmware or "").startswith("4.7.") or (name or "").upper().startswith("EWWU")
+
+
+class Reconnect(Exception):
+    """Pairing succeeded: open a fresh link right away."""
+
+
+class Di2Link:
+    def __init__(self, owner, router):
+        self.owner = owner
+        self.router = router
+        self.task = None
+        self.queue = asyncio.Queue(maxsize=256)
+        self.buttons = etube.ButtonState()
+        self.dfly = etube.DflyDecoder()
+        self.dfly_held = set()
+        self.frames = deque(maxlen=60)
+        self.shutdown_lock = asyncio.Lock()
+        self.reset_state()
+        self.state = "Ready · click Connect"
+
+    def reset_state(self):
+        self.connected = False
+        self.mode = None
+        self.firmware = None
+        self.battery = None
+        self.problem = None
+        self.last_input = None
+        self.last_pressed = ()
+        self.connected_at = None
+        self.paired_this_run = False
+
+    @property
+    def config(self):
+        return self.owner.config
+
+    @property
+    def settings(self):
+        return self.config["di2"]
+
+    def event(self, text):
+        self.owner.event("Di2 · " + text)
+
+    async def scan(self, timeout=5):
+        found = await BleakScanner.discover(timeout=timeout, return_adv=True)
+        return [{"address": device.address,
+                 "name": (advertisement.local_name or device.name or "Di2").strip()}
+                for device, advertisement in found.values() if is_di2(device, advertisement)]
+
+    def start(self):
+        if not self.settings["address"]:
+            raise ValueError("Find the Di2 before connecting")
+        if self.shutdown_lock.locked():
+            raise ValueError("Still disconnecting the Di2; try again in a moment")
+        if not self.task or self.task.done():
+            self.reset_state()
+            self.task = asyncio.create_task(self.run())
+
+    @property
+    def running(self):
+        return bool(self.task and not self.task.done())
+
+    async def stop(self):
+        self.router.reset()
+        async with self.shutdown_lock:
+            if self.task:
+                if not self.task.cancelling():
+                    self.task.cancel()
+                await asyncio.shield(asyncio.gather(self.task, return_exceptions=True))
+            self.task = None
+            self.connected = False
+            self.state = "Disconnected"
+
+    async def run(self):
+        try:
+            while True:
+                delay = 1
+                try:
+                    await self.connect_once()
+                    self.event(f"disconnected after {int(time.time() - (self.connected_at or time.time()))} s · "
+                               "reconnecting")
+                except asyncio.CancelledError:
+                    raise
+                except Reconnect:
+                    delay = .2
+                except etube.LoginError as exc:
+                    self.state = str(exc)
+                    self.event(str(exc))
+                    if exc.wrong_passkey:
+                        self.problem = "passkey"
+                        return  # Retrying the same passkey would only be refused again.
+                except PairingError as exc:
+                    self.problem = "pairing"
+                    self.state = str(exc)
+                    self.event(str(exc))
+                    return
+                except Exception as exc:
+                    message = ("The Di2 did not respond in time" if isinstance(exc, TimeoutError)
+                               else str(exc) or type(exc).__name__)
+                    self.event(message)
+                finally:
+                    self.connected = False
+                    self.release_all()
+                if self.problem is None:
+                    self.state = "Searching for the Di2 · press a shifter to wake it"
+                await asyncio.sleep(delay)
+        finally:
+            self.connected = False
+            self.release_all()
+
+    def release_all(self):
+        self.router.reset()
+        self.buttons.reset()
+        self.dfly.reset()
+        self.dfly_held.clear()
+
+    async def connect_once(self):
+        self.state = "Connecting to the Di2…"
+        address = self.settings["address"].upper()
+        device = await BleakScanner.find_device_by_filter(lambda d, _a: d.address.upper() == address, timeout=8)
+        if device is None:
+            raise RuntimeError("Di2 not found · press a shifter to wake it")
+        disconnected = asyncio.Event()
+        while not self.queue.empty():
+            self.queue.get_nowait()
+        async with BleakClient(device, timeout=15, disconnected_callback=lambda _: disconnected.set()) as client:
+            self.firmware = await self.read_text(client, etube.FIRMWARE_CHAR)
+            self.battery = await self.read_battery(client)
+            mode = self.settings["input"]
+            if mode == "buttons" and wired_unit(self.firmware, self.settings["name"]):
+                mode = "dfly"
+                self.event("wired system: its presses come through D-Fly channels only")
+            self.mode = mode
+            try:
+                if mode == "buttons":
+                    await self.open_button_mode(client, disconnected)
+                else:
+                    await client.start_notify(etube.DFLY_SWITCH, self.notification(etube.DFLY_SWITCH))
+            except (etube.LoginError, asyncio.CancelledError):
+                raise
+            except Exception as exc:
+                if is_auth_error(exc) and not self.paired_this_run:
+                    await self.pair(device.address)
+                    raise Reconnect() from exc
+                raise
+            self.connected = True
+            self.connected_at = time.time()
+            self.state = "Di2 connected · waiting for button input"
+            if mode == "buttons":
+                self.event(f"button mode on, firmware {self.firmware or 'unknown'} · shifting resumes when "
+                           "Swift Click disconnects")
+            else:
+                self.event(f"D-Fly channels, firmware {self.firmware or 'unknown'}")
+            await self.session(client, disconnected)
+
+    async def pair(self, address):
+        self.paired_this_run = True
+        self.state = "Pairing with the Di2…"
+        result = await pair(address, self.settings["passkey"])
+        if result == "system":
+            raise PairingError(system_pairing_hint())
+        self.event("paired" if result == "paired" else "already paired")
+
+    async def read_text(self, client, characteristic):
+        try:
+            return bytes(await client.read_gatt_char(characteristic)).decode(errors="replace").rstrip("\0") or None
+        except Exception:
+            return None
+
+    async def read_battery(self, client):
+        try:
+            value = await asyncio.wait_for(client.read_gatt_char(etube.BATTERY_CHAR), 5)
+        except Exception:
+            return self.battery
+        return value[0] if value and value[0] <= 100 else self.battery
+
+    async def write(self, client, characteristic, data):
+        await client.write_gatt_char(characteristic, etube.guard_write(characteristic, data), response=True)
+
+    async def open_button_mode(self, client, disconnected):
+        replies = asyncio.Queue()
+        await client.start_notify(etube.AUTH_CONTROL, lambda _, data: replies.put_nowait(bytes(data)))
+        nonce = bytes(await client.read_gatt_char(etube.AUTH_NONCE))
+        first, second = etube.login_frames(nonce, self.settings["passkey"])
+        self.state = "Logging in to the Di2…"
+        await self.write(client, etube.AUTH_CONTROL, first)
+        await self.login_reply(replies, 1, disconnected)
+        await self.write(client, etube.AUTH_CONTROL, second)
+        await self.login_reply(replies, 2, disconnected)
+        await self.write(client, *etube.COMMAND_MODE)
+        for characteristic in etube.RESPONSES:
+            await client.start_notify(characteristic, self.notification(characteristic))
+        for characteristic, data in etube.SESSION_OPENER:
+            await self.write(client, characteristic, data)
+            # E-TUBE leaves each command time to answer before the next one.
+            await asyncio.sleep(.1)
+
+    async def login_reply(self, replies, step, disconnected):
+        deadline = time.monotonic() + REPLY_TIMEOUT_S
+        while True:
+            remaining = deadline - time.monotonic()
+            if disconnected.is_set():
+                # The Di2 drops the link on a wrong passkey.
+                raise etube.LoginError("The Di2 refused the login · check its passkey", wrong_passkey=True)
+            if remaining <= 0:
+                raise etube.LoginError("The Di2 did not answer the login · press a shifter and try again")
+            try:
+                frame = await asyncio.wait_for(replies.get(), min(remaining, .25))
+            except TimeoutError:
+                continue
+            reply = etube.login_reply(frame)
+            if reply is None or reply[0] != step:
+                continue
+            if not reply[1]:
+                raise etube.LoginError("Wrong Di2 passkey · change it under Connections", wrong_passkey=True)
+            return
+
+    def notification(self, source):
+        def received(_, data):
+            data = bytes(data)
+            self.frames.append(f"{time.strftime('%H:%M:%S')} {source[4:8]} {data.hex(' ')}")
+            try:
+                self.queue.put_nowait((source, data))
+            except asyncio.QueueFull:
+                self.release_all()
+                self.event("too many notifications: button states reset")
+        return received
+
+    async def session(self, client, disconnected):
+        tasks = [asyncio.create_task(self.receive()),
+                 asyncio.create_task(self.check_connection(client)),
+                 asyncio.create_task(disconnected.wait())]
+        try:
+            done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            for task in done:
+                task.result()
+        finally:
+            self.release_all()
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+
+    async def check_connection(self, client, interval=HEALTH_INTERVAL_S):
+        while True:
+            await asyncio.sleep(interval)
+            value = await asyncio.wait_for(client.read_gatt_char(etube.BATTERY_CHAR), 5)
+            if value and value[0] <= 100:
+                self.battery = value[0]
+
+    async def receive(self):
+        while True:
+            source, data = await self.queue.get()
+            if self.mode == "buttons":
+                if source == etube.PCE_RESPONSE:
+                    pressed = self.buttons.feed(data)
+                    if pressed is not None:
+                        await self.deliver(pressed)
+            elif source == etube.DFLY_SWITCH:
+                for key, kind in self.dfly.feed(data):
+                    await self.dfly_event(key, kind)
+
+    async def deliver(self, pressed, started=None):
+        self.last_input = time.time()
+        if pressed:
+            self.last_pressed = tuple(sorted(pressed))
+        self.state = "Button input"
+        await self.router.update(set(pressed), started)
+
+    async def tap(self, key):
+        await self.deliver(self.dfly_held | {key})
+        await self.deliver(set(self.dfly_held))
+
+    async def dfly_event(self, key, kind):
+        """Turn D-Fly events, already classified by the Di2, into presses for the router."""
+        if kind == "short":
+            await self.tap(key)
+        elif kind == "double":
+            # Some systems report the first press, then the double; others only the double.
+            if enabled_gestures(self.config, key)["double"] and key not in self.router.pending:
+                await self.tap(key)
+            await self.tap(key)
+        elif kind == "long":
+            if key not in self.dfly_held:
+                self.dfly_held.add(key)
+                long_s = self.router.press_timings()["long_ms"] / 1000
+                # The Di2 reports a long press once it has lasted; date it back.
+                await self.deliver(set(self.dfly_held), {key: self.router.clock() - long_s})
+        elif kind == "release" and key in self.dfly_held:
+            self.dfly_held.discard(key)
+            await self.deliver(set(self.dfly_held))
+
+    def forget(self):
+        di2 = dict(self.settings, address="", name="")
+        self.owner.save(dict(self.config, di2=di2))
+        self.event("forgotten")
+
+    def status(self):
+        return {"connected": self.connected, "state": self.state, "running": self.running,
+                "mode": self.mode, "input": self.settings["input"], "firmware": self.firmware,
+                "battery": self.battery, "problem": self.problem, "name": self.settings["name"],
+                "address": self.settings["address"], "last_input": self.last_input,
+                "pressed": list(self.router.held), "last_pressed": list(self.last_pressed),
+                "seen": sorted(self.buttons.seen)}
