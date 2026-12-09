@@ -143,9 +143,6 @@ def build_help_page(w):
     guides_box.addWidget(row)
     box.addWidget(guides)
 
-    trouble_card, trouble_box = card()
-    trouble_box.setContentsMargins(20, 8, 20, 8)
-    trouble_box.setSpacing(0)
     trouble = Disclosure("Connection trouble?")
     trouble.body.addWidget(label(
         "<b>Grey LAN:</b> check Direct Connect under Connectivity and allow Bonjour if MyWhoosh asks.<br>"
@@ -154,8 +151,7 @@ def build_help_page(w):
         "<b>Connected but not shifting:</b> check the controller, assignments on the Buttons page and Virtual Shifting in MyWhoosh.<br>"
         "<b>TrainingPeaks Virtual:</b> choose TrainingPeaks Virtual on the Riding app page, then pair Swift Click in the app's pairing screen."
     ))
-    trouble.setStyleSheet("QFrame#disclosure{border-top:0}")
-    trouble_box.addWidget(trouble)
+    box.addWidget(trouble)
     w.network = ChoiceGroup()
     w.network.setAccessibleName("Local network used for the riding app")
     w.network_panel = Disclosure("Network and log · local network, activity")
@@ -169,8 +165,7 @@ def build_help_page(w):
     w.activity.setAccessibleName("Connection diagnostics")
     w.activity.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
     w.network_panel.body.addWidget(w.activity)
-    trouble_box.addWidget(w.network_panel)
-    box.addWidget(trouble_card)
+    box.addWidget(w.network_panel)
 
     from swift_click.ui.desktop import card, label, push
     surface, content = card()

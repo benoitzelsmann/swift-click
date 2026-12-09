@@ -287,6 +287,21 @@ class ControllerImage(QWidget):
         painter.drawPixmap(target, self.image, QRectF(self.image.rect()))
 
 
+class LeversImage(QWidget):
+    """The Di2 levers drawing, for the picture tile and the rail; faded while not connected."""
+
+    def __init__(self):
+        super().__init__()
+        self.dim = True
+        self.setAccessibleName("Shimano Di2 levers")
+
+    def paintEvent(self, event):
+        from swift_click.ui.rail import paint_levers
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        paint_levers(painter, QRectF(self.rect()), not self.dim)
+
+
 class ControllerEditor(QWidget):
     def __init__(self, bindings, window):
         super().__init__()
@@ -324,9 +339,6 @@ class ControllerEditor(QWidget):
         for key in ("y", "z", "a", "b", "minus", "plus") + DI2_KEYS:
             self.binding_card(key, bindings)
         config = window.controller.config
-        self.apply_view("di2" if config.get("devices") == "di2" else "click",
-                        config.get("model", "click_v2_right"), config["di2"]["input"])
-
         # Gesture checks appear only while managing presses, to keep the diagram compact.
         self.manage = push("Manage presses", self.toggle_presses)
         self.manage.setCheckable(True)
@@ -335,6 +347,10 @@ class ControllerEditor(QWidget):
         self.restore.setAccessibleName("Reset button assignments")
         grid.addWidget(self.restore, 0, 4, 1, 2,
                        Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight)
+        self.mode = None
+        self.bindings = bindings
+        self.apply_view("di2" if config.get("devices") == "di2" else "click",
+                        config.get("model", "click_v2_right"), config["di2"]["input"])
 
         choices, choice_box = card()
         self.choices_frame = choices
@@ -453,10 +469,17 @@ class ControllerEditor(QWidget):
         choice_box.addStretch()
         picker = QWidget()
         picker_layout = QVBoxLayout(picker)
-        choices.setMinimumWidth(540)
         choices.setMaximumWidth(640)
-        picker_layout.addWidget(choices, alignment=Qt.AlignmentFlag.AlignCenter)
+        # The card takes the width up to its maximum and is centred; it never outgrows the page.
+        picker_row = QHBoxLayout()
+        picker_row.addStretch(1)
+        picker_row.addWidget(choices, 1000, Qt.AlignmentFlag.AlignTop)
+        picker_row.addStretch(1)
+        picker_layout.addLayout(picker_row)
+        picker_layout.addStretch(1)
         self.settings.addWidget(picker)
+        self.settings.currentChanged.connect(self.fit_current_page)
+        self.fit_current_page(0)
 
     def enable_gesture(self, key, kind, checked):
         config = copy.deepcopy(self.window_owner.controller.config)
@@ -502,8 +525,12 @@ class ControllerEditor(QWidget):
         self.save_button.setEnabled(True)
         self.settings.setCurrentIndex(1)
 
+    def picker_width(self, wanted):
+        """The picker's minimum width, never more than the page can show."""
+        return min(wanted, max(360, self.width()))
+
     def show_actions(self):
-        self.choices_frame.setMinimumWidth(540)
+        self.choices_frame.setMinimumWidth(self.picker_width(540))
         self.choices_frame.setMaximumWidth(640)
         for option in self.options.buttons():
             option.setChecked(self.pending is not None and option.property("action") == action_id(self.pending))
@@ -553,7 +580,7 @@ class ControllerEditor(QWidget):
         if group == "Keyboard":
             self.record_shortcut()
             return
-        self.choices_frame.setMinimumWidth(620 if group in ("Media", "Riding app", "MyWhoosh") else 540)
+        self.choices_frame.setMinimumWidth(self.picker_width(620 if group in ("Media", "Riding app", "MyWhoosh") else 540))
         self.choices_frame.setMaximumWidth(640)
         self.refresh_usage()
         self.group_title.setText(tr(group))
@@ -812,21 +839,80 @@ class ControllerEditor(QWidget):
         else:
             places = CARD_PLACES[model]
             keys = model_keys({"model": model})
-        # Cards sit around the picture where the buttons are on the controller.
-        for key, frame in self.cards.items():
-            self.grid.removeWidget(frame)
-            # Re-add before showing: a parentless card would open as its own window.
-            row, column = places.get(key, (2, 0))
-            self.grid.addWidget(frame, row, column, 1, 2, Qt.AlignmentFlag.AlignVCenter)
-            frame.setVisible(key in keys)
-        # The Click photo takes the free height; Di2 cards stack evenly beside the levers.
-        self.grid.setRowStretch(1, 0 if device == "di2" else 1)
-        self.grid.setRowStretch(5, 1 if device == "di2" else 0)
-        self.photo.setVisible(device != "di2")
-        self.di2_image.setVisible(device == "di2")
+        self.places, self.keys = places, keys
+        self.arrange(force=True)
         self.di2_image.set_view(di2_input, satellites)
         if device != "di2":
             self.photo.set_source(*CONTROLLER_PHOTOS.get(model, CONTROLLER_PHOTOS["click_v2_right"]))
+
+    def fit_current_page(self, index):
+        """The stack is as tall as the page shown, not as the tallest one."""
+        for position in range(self.settings.count()):
+            page = self.settings.widget(position)
+            policy = QSizePolicy.Policy.Preferred if position == index else QSizePolicy.Policy.Ignored
+            page.setSizePolicy(QSizePolicy.Policy.Preferred, policy)
+        self.settings.updateGeometry()
+
+    def layout_mode(self):
+        # A card must be wide enough for the longest action name in the current language:
+        # around the picture only when the cards fit beside it, two columns when two fit, else one.
+        any_field = next(iter(self.bindings.values()))
+        names = (tr(ACTIONS[action][1]) for action in ASSIGNABLE
+                 if action not in ("mouse_position", "routine", "key_shortcut", "switch_windows"))
+        longest = max(any_field.fontMetrics().horizontalAdvance(name) for name in names)
+        card = longest + 36 + 150
+        width = self.width()
+        beside = 2 * card + 300 + 24 if self.device == "di2" else 3 * card + 24
+        return "around" if width >= beside else "two" if width >= 2 * card + 12 else "one"
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.arrange()
+
+    def arrange(self, force=False):
+        """Place the cards: around the picture when wide, else stacked under it."""
+        mode = self.layout_mode()
+        if mode == self.mode and not force:
+            return
+        self.mode = mode
+        grid, di2 = self.grid, self.device == "di2"
+        for frame in list(self.cards.values()) + [self.photo, self.di2_image]:
+            grid.removeWidget(frame)
+        for row in range(10):
+            grid.setRowStretch(row, 0)
+        picture = self.di2_image if di2 else self.photo
+        align = Qt.AlignmentFlag.AlignCenter
+        if mode == "around":
+            # The Click photo takes the free height; Di2 cards stack evenly beside the levers.
+            grid.addWidget(picture, 1, 2, 3 if di2 else 1, 2, align)
+            for key, frame in self.cards.items():
+                # Re-add before showing: a parentless card would open as its own window.
+                row, column = self.places.get(key, (2, 0))
+                grid.addWidget(frame, row, column, 1, 2, Qt.AlignmentFlag.AlignVCenter)
+            grid.setRowStretch(5 if di2 else 1, 1)
+        else:
+            span = 3 if mode == "two" else 6
+            grid.addWidget(picture, 1, 0, 1, 6, align)
+            order = [k for k in self.cards if k in self.keys]
+            if di2:
+                # Left-hand keys first (down the first column), then the right-hand ones.
+                left = [k for k in order if k.startswith("di2_left") or k in ("di2_ch1", "di2_ch2")]
+                order = left + [k for k in order if k not in left]
+                half = len(left)
+            for index, key in enumerate(order):
+                if di2 and mode == "two":
+                    row, column = 2 + (index if index < half else index - half), 0 if index < half else 3
+                elif mode == "two":
+                    row, column = 2 + index // 2, index % 2 * 3
+                else:
+                    row, column = 2 + index, 0
+                grid.addWidget(self.cards[key], row, column, 1, span, Qt.AlignmentFlag.AlignTop)
+            grid.setRowStretch(9, 1)
+        # Show after placing: re-adding a visible widget to the grid hides it.
+        for key, frame in self.cards.items():
+            frame.setVisible(key in self.keys)
+        picture.setVisible(True)
+        (self.photo if di2 else self.di2_image).setVisible(False)
 
     def device_keys(self):
         """Keys of the controller shown, for Reset."""
@@ -889,18 +975,19 @@ def scroll_page(page):
 class PhotoTile(QLabel):
     """The controller's photo on a soft tile, dimmed until it is connected."""
 
-    def __init__(self, size=104):
+    def __init__(self, size=104, levers=False):
         super().__init__()
         self.setObjectName("photoTile")
         self.setFixedSize(size, size)
-        self.image = ControllerImage()
+        self.image = LeversImage() if levers else ControllerImage()
         self.image.setFixedSize(size - 12, size - 12)
         holder = QVBoxLayout(self)
         holder.setContentsMargins(0, 0, 0, 0)
         holder.addWidget(self.image, 0, Qt.AlignmentFlag.AlignCenter)
 
     def show_model(self, model, live):
-        self.image.set_source(*CONTROLLER_PHOTOS.get(model, CONTROLLER_PHOTOS["click_v2_right"]))
+        if model is not None:
+            self.image.set_source(*CONTROLLER_PHOTOS.get(model, CONTROLLER_PHOTOS["click_v2_right"]))
         self.image.dim = not live
         self.image.update()
         from swift_click.ui.rail import set_live

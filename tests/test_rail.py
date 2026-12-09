@@ -294,6 +294,35 @@ class RailTests(unittest.TestCase):
         w.buttons_device.choose(w.buttons_device.findData("click"))
         self.assertTrue(w.editor.cards["y"].isVisibleTo(w.editor))
 
+    def test_di2_card_and_rail_row_show_the_levers_drawing(self):
+        from swift_click.ui.desktop import LeversImage
+        w = self.window
+        show_page(w, PAGE_CONTROLLER)
+        self.assertIsInstance(w.di2_photo.image, LeversImage)
+        self.assertEqual(w.di2_photo.size(), w.click_photo.size())
+        self.assertTrue(w.di2_photo.image.dim)
+        w.controller.di2.connected = True
+        w.refresh()
+        self.assertFalse(w.di2_photo.image.dim)
+        self.assertEqual(w.di2_photo.property("live"), True)
+        row = w.rail.rows["di2"]
+        self.assertTrue(row.levers)
+        self.assertFalse(row.picture.pixmap().isNull())
+        self.assertNotEqual(w.rail.rows["click"].levers, row.levers)
+
+    def test_every_disclosure_is_the_same_bare_line(self):
+        from swift_click.ui.connection_help import Disclosure, GuidePanel
+        w = self.window
+        panels = w.findChildren(Disclosure) + w.findChildren(GuidePanel)
+        self.assertGreaterEqual(len(panels), 8, [p.toggle.text() for p in panels])
+        for panel in panels:
+            self.assertEqual(panel.objectName(), "disclosure", panel.toggle.text())
+            self.assertEqual(panel.toggle.objectName(), "quiet", panel.toggle.text())
+            self.assertEqual(panel.layout().contentsMargins().left(), 0)
+        # Guides sit on the page itself, not in a card of their own.
+        for guide in (w.controller_guide, w.game_guide, w.di2_guide):
+            self.assertNotEqual(guide.parent().objectName(), "card")
+
     # Riding app page
 
     def test_riding_app_page_asks_which_app_and_shows_mywhoosh_options_only_for_it(self):

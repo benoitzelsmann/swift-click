@@ -772,9 +772,11 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(len(self.window.bindings), 72)
         self.assertFalse(self.window.rail.rows["di2"].isVisibleTo(self.window))
         self.assertFalse(self.window.editor.cards["minus"].isVisibleTo(self.window.editor))
+        self.window.resize(1500, 800)
         show_page(self.window, PAGE_BUTTONS)
         self.qt.processEvents()
         editor = self.window.editor
+        self.assertEqual(editor.mode, "around")
         photo = editor.photo.geometry()
         cards = {key: card.geometry() for key, card in editor.cards.items()}
         self.assertLess(cards["y"].bottom(), photo.top())
@@ -804,6 +806,7 @@ class DesktopTests(unittest.TestCase):
         self.assertTrue(visible(w.di2_card))
         self.assertFalse(w.rail.rows["di2"].isHidden())
         self.assertTrue(w.rail.rows["click"].isHidden())
+        w.resize(1500, 800)
         show_page(w, PAGE_BUTTONS)
         self.qt.processEvents()
         editor = w.editor
@@ -864,6 +867,7 @@ class DesktopTests(unittest.TestCase):
         controller = self.window.controller
         controller.save(dict(copy.deepcopy(controller.config), model="click_v1"))
         self.window.refresh()
+        self.window.resize(1500, 800)
         show_page(self.window, PAGE_BUTTONS)
         self.qt.processEvents()
         editor = self.window.editor
@@ -927,7 +931,7 @@ class DesktopTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "daily unlock"):
                 asyncio.run(self.window.connect_ble())
 
-    def test_no_scrolling_at_minimum_window_size(self):
+    def test_no_sideways_scrolling_at_minimum_window_size(self):
         self.window.resize(760, 620)
         show_page(self.window, PAGE_BUTTONS)
         self.qt.processEvents()
@@ -937,7 +941,10 @@ class DesktopTests(unittest.TestCase):
             if not card.isVisibleTo(editor):
                 continue
             self.assertTrue(editor.rect().contains(card.geometry()))
-            self.assertTrue(self.window.rect().contains(card.mapTo(self.window, card.rect().bottomRight())))
+            # Cards stack under the picture at this width, so the page may scroll down but never sideways.
+            self.assertLessEqual(card.mapTo(self.window, card.rect().bottomRight()).x(), self.window.width())
+        bar = self.window.pages.widget(PAGE_BUTTONS).horizontalScrollBar()
+        self.assertEqual(bar.maximum(), 0)
 
     def test_standard_window_frame_and_controls_survive_resizing(self):
         flags = self.window.windowFlags()

@@ -140,9 +140,6 @@ QPushButton#option:checked { background:@selection; border-color:@accent; color:
 QLabel#pill { color:@text; font-size:12px; background:@subtle; border-radius:11px; padding:4px 10px; }
 QPushButton#category { background:@subtle; border:1px solid transparent; border-radius:12px; text-align:left; padding:13px 16px; }
 QPushButton#category:hover { background:@hover; border-color:@strong_border; }
-QPushButton#disclosureButton { border:1px solid transparent; background:@subtle; border-radius:10px; text-align:left; padding:9px 14px; font-weight:600; }
-QPushButton#disclosureButton:hover { background:@hover; border-color:transparent; }
-QPushButton#disclosureButton:checked { background:@subtle; border-color:transparent; color:@text; }
 QPushButton#languageChoice { text-align:left; padding:12px 16px 12px 76px; border-radius:12px; background:@subtle; border:1px solid transparent; }
 QPushButton#languageChoice:hover { border-color:@strong_border; }
 QPushButton#languageChoice:checked { background:@selection; border:1px solid @accent; }

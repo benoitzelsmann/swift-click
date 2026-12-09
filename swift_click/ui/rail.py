@@ -5,7 +5,7 @@ connected stays visible at the bottom, next to the Ko-fi card. Under COMPACT_BEL
 folds to icons, with each name in a tooltip.
 """
 from PySide6.QtCore import QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QPainter
+from PySide6.QtGui import QColor, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
@@ -22,6 +22,28 @@ from swift_click.core.i18n import tr
 from swift_click.ui.controls import KeyboardButton
 from swift_click.ui.icons import icon
 from swift_click.ui.theme import color
+
+def paint_levers(painter, rect, live):
+    """The Di2 levers drawing fitted into rect, faded until the Di2 is connected."""
+    from swift_click.ui.di2_diagram import HEIGHT, WIDTH, renderer
+    from swift_click.ui.theme import current_mode
+    scale = min(rect.width() / WIDTH, rect.height() / HEIGHT)
+    target = QRectF(0, 0, WIDTH * scale, HEIGHT * scale)
+    target.moveCenter(rect.center())
+    painter.setOpacity(1. if live else .5)
+    renderer(current_mode(), (), False, color("accent")).render(painter, target)
+
+
+def levers_pixmap(width, height, live, ratio=2):
+    pixmap = QPixmap(width * ratio, height * ratio)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    paint_levers(painter, QRectF(0, 0, width * ratio, height * ratio), live)
+    painter.end()
+    pixmap.setDevicePixelRatio(ratio)
+    return pixmap
+
 
 RAIL_WIDTH = 232
 COMPACT_WIDTH = 76
@@ -100,9 +122,10 @@ class RailButton(KeyboardButton):
 class StatusRow(QFrame):
     """A compact card for one controller or the riding app; light green while connected."""
 
-    def __init__(self, symbol):
+    def __init__(self, symbol, levers=False):
         super().__init__()
         self.setObjectName("railStatus")
+        self.levers = levers
         self.name = ""
         self.state = ""
         self.compact = False
@@ -112,8 +135,9 @@ class StatusRow(QFrame):
         self.grid.setHorizontalSpacing(8)
         self.grid.setVerticalSpacing(0)
         self.picture = QLabel()
-        self.picture.setFixedSize(18, 18)
-        self.picture.setPixmap(icon(symbol, role="muted").pixmap(18, 18))
+        self.picture.setFixedSize(20, 20)
+        self.picture.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.show_picture(False)
         self.grid.addWidget(self.picture, 0, 0, 2, 1, Qt.AlignmentFlag.AlignVCenter)
         self.title = QLabel()
         self.title.setStyleSheet("font-size:13px;font-weight:600")
@@ -138,9 +162,15 @@ class StatusRow(QFrame):
         self.elide()
         set_live(self, live)
         set_live(self.status, live)
-        self.picture.setPixmap(icon(self.symbol, role="success" if live else "muted").pixmap(18, 18))
+        self.show_picture(live)
         self.setToolTip(f"{tr(name)} · {tr(state)}")
         self.setAccessibleName(f"{tr(name)} · {tr(state)}")
+
+    def show_picture(self, live):
+        if self.levers:
+            self.picture.setPixmap(levers_pixmap(20, 20, live))
+        else:
+            self.picture.setPixmap(icon(self.symbol, role="success" if live else "muted").pixmap(18, 18))
 
     def set_compact(self, compact):
         self.compact = compact
@@ -237,7 +267,7 @@ class SideRail(QFrame):
         self.state.setObjectName("railState")
         self.state.setStyleSheet("font-size:13px")
         inside.addWidget(self.state)
-        self.rows = {"click": StatusRow("controller"), "di2": StatusRow("controller"), "app": StatusRow("bike")}
+        self.rows = {"click": StatusRow("controller"), "di2": StatusRow("controller", levers=True), "app": StatusRow("bike")}
         for row in self.rows.values():
             inside.addWidget(row)
         self.session_button = push("Start session", window.toggle_session, True)

@@ -197,20 +197,20 @@ def set_disclosure_icon(button, expanded):
 class GuidePanel(QFrame):
     def __init__(self, key, steps, *, title="Connection guide"):
         super().__init__()
-        self.setObjectName("card")
+        self.setObjectName("disclosure")
         self.steps = steps
         self.index = 0
         self.key = f"guides/{key}/expanded-v2"
         self.preferences = QSettings(str(config_dir() / "interface.ini"), QSettings.Format.IniFormat)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 16, 24, 16)
-        layout.setSpacing(16)
-        self.toggle = disclosure_button(title, "disclosureButton")
-        self.toggle.setFixedHeight(40)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
+        self.toggle = disclosure_button(title, "quiet")
+        self.toggle.setStyleSheet("text-align:left")
         layout.addWidget(self.toggle)
         self.content = QWidget()
         body = QVBoxLayout(self.content)
-        body.setContentsMargins(0, 0, 0, 0)
+        body.setContentsMargins(10, 0, 10, 8)
         body.setSpacing(8)
         self.counter = text_label("", "eyebrow")
         self.title = text_label("")

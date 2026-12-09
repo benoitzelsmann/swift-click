@@ -51,14 +51,15 @@ def build_devices(w):
 
 def build_di2_card(w):
     from swift_click.ui.controls import ChoiceGroup
-    from swift_click.ui.icons import badge
     card, label, push = _widgets()
     surface, content = card()
-    content.setContentsMargins(24, 22, 24, 22)
+    content.setContentsMargins(20, 18, 20, 18)
     content.setSpacing(14)
     line = QHBoxLayout()
-    line.setSpacing(12)
-    line.addWidget(badge("controller", 48), 0, Qt.AlignmentFlag.AlignTop)
+    line.setSpacing(16)
+    from swift_click.ui.desktop import PhotoTile
+    w.di2_photo = PhotoTile(levers=True)
+    line.addWidget(w.di2_photo, 0, Qt.AlignmentFlag.AlignTop)
     info = QVBoxLayout()
     info.setSpacing(2)
     w.di2_title = label("Shimano Di2", size=16)
@@ -146,6 +147,7 @@ def refresh_devices(w, status):
     w.di2_status.setToolTip(link["state"])
     set_live(w.di2_card, link["connected"])
     w.rail.rows["di2"].set_row("Shimano Di2", state, link["connected"])
+    w.di2_photo.show_model(None, link["connected"])
     w.di2_title.setText(_di2_name(config))
     details = []
     if link["connected"]:
