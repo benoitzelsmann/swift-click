@@ -23,21 +23,22 @@ DI2_BADGES = {"di2_left_outer": "L1", "di2_left_inner": "L2", "di2_left_hood": "
               "di2_right_outer": "R1", "di2_right_inner": "R2", "di2_right_hood": "RH", "di2_right_sat": "RS",
               "di2_ch1": "Ch1", "di2_ch2": "Ch2", "di2_ch3": "Ch3", "di2_ch4": "Ch4"}
 DI2_INK = "#253246"
+BADGE_DARK = "#60708f"  # lighter badge so it reads on the dark canvas
 SVG_NAME = "di2-levers.svg"
-VIEW_X = 30  # left edge of the SVG viewBox; the levers are mirrored around x = 260
-WIDTH, HEIGHT = 460, 420  # size of the SVG viewBox
+VIEW_X = 10  # left edge of the SVG viewBox; the levers are mirrored around x = 260
+WIDTH, HEIGHT = 500, 420  # size of the SVG viewBox
 # Colours used by the master file, by role (this is the light palette).
-MASTER = {"line": "#253246", "rubber": "#46536a", "body": "#2f3a4d", "cap": "#2a3342", "button": "#8d9ab0",
-          "blade": "#7d8ba1", "sheen": "#c4cddb", "paddle": "#4a566b", "paddle_back": "#334055",
-          "grip": "#7f8da3", "satellite": "#5c6a82", "pin": "#a9b4c6", "texture": "#6a788f"}
-DARK = {"line": "#0b0d10", "rubber": "#5d6b83", "body": "#46536a", "cap": "#3b4659", "button": "#a7b4c8",
-        "blade": "#9aa7bb", "sheen": "#dfe5ee", "paddle": "#6f7d95", "paddle_back": "#4f5c72",
-        "grip": "#a3aebf", "satellite": "#7b89a1", "pin": "#d3dae6", "texture": "#90a0b8"}
+MASTER = {"line": "#15181c", "rubber": "#2e3238", "body": "#3a3f47", "cap": "#33383f", "button": "#6b727d",
+          "blade": "#4a5059", "sheen": "#7b828d", "paddle": "#262a2f", "paddle_back": "#1f2226",
+          "grip": "#555c68", "satellite": "#6a727e", "pin": "#8a919c", "texture": "#4d545e"}
+DARK = {"line": "#8f98a6", "rubber": "#454b55", "body": "#4f5661", "cap": "#4a505b", "button": "#98a0ad",
+        "blade": "#6a717d", "sheen": "#b3bac5", "paddle": "#3a3f48", "paddle_back": "#30353c",
+        "grip": "#7a8290", "satellite": "#8d95a2", "pin": "#b3bac5", "texture": "#6e7683"}
 PALETTES = {"light": MASTER, "dark": DARK}
-# Badge position of each switch, in a right lever's local space (the lever group starts at 262, 12).
+# Badge position of each switch, in a right lever's local space (the lever group starts at 310, 12).
 MIDDLE = 260
-LEVER_ORIGIN = QPointF(262, 12)
-BADGES = {"hood": QPointF(134, 2), "outer": QPointF(196, 268), "inner": QPointF(36, 326), "sat": QPointF(21, 126)}
+LEVER_ORIGIN = QPointF(310, 12)
+BADGES = {"hood": QPointF(-20, 22), "outer": QPointF(176, 300), "inner": QPointF(-8, 346), "sat": QPointF(-18, 112)}
 _COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 
 
@@ -134,13 +135,14 @@ class Di2Image(QWidget):
             anchor = origin + (zone_center(svg, side, switch) - view) * scale
             point = origin + (self.badge_point(side, switch) - view) * scale
             active = key in self.pressed
-            fill = QColor(color("accent") if active else DI2_INK)
+            fill = QColor(color("accent") if active else BADGE_DARK if current_mode() == "dark" else DI2_INK)
             painter.setPen(QPen(fill, 1.4))
             painter.drawLine(anchor, point)
             painter.setBrush(fill)
-            painter.drawEllipse(anchor, 2.6, 2.6)
+            painter.setPen(QPen(QColor("#ffffff"), 1.2))
+            painter.drawEllipse(anchor, 3, 3)
             box = QRectF(point.x() - 14, point.y() - 9, 28, 18)
             painter.setPen(Qt.PenStyle.NoPen)
             painter.drawRoundedRect(box, 7, 7)
-            painter.setPen(QColor("#ffffff"))
+            painter.setPen(QColor("#ffffff") if active or current_mode() == "light" else QColor("#ffffff"))
             painter.drawText(box, Qt.AlignmentFlag.AlignCenter, tr(DI2_BADGES[key]))
