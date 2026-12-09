@@ -1,4 +1,7 @@
-"""OpenBikeControl TCP/mDNS service with a local status panel."""
+"""OpenBikeControl network service for trainer apps, with a local status panel.
+
+Two announcements are possible, one at a time: OpenBikeControl's own mDNS service
+(MyWhoosh, Incyclist and others) or Wahoo Direct Connect (TrainingPeaks Virtual)."""
 import argparse
 import asyncio
 import errno
@@ -12,10 +15,15 @@ import uuid
 from zeroconf import IPVersion, ServiceInfo, Zeroconf
 
 from swift_click.ble.controller import Controller
+from swift_click.obc.apps import KNOWN_APPS, MAX_TEXT, SERVICE_UUID, accepts, app_info, display_name
 
 LOG = logging.getLogger("swift_click")
 SERVICE = "_openbikecontrol._tcp.local."
+OPENBIKECONTROL, DIRECT_CONNECT = "openbikecontrol", "direct_connect"
+SERVICES = (OPENBIKECONTROL, DIRECT_CONNECT)
 DEFAULT_PORT = 8080
+# Direct Connect devices usually listen on 36866; another free port is announced if it is taken.
+DEFAULT_PORTS = {OPENBIKECONTROL: DEFAULT_PORT, DIRECT_CONNECT: 36866}
 # The service is open to the local network without authentication: bound the
 # number of sockets a neighbour can hold open.
 MAX_CLIENTS = 8
@@ -74,18 +82,66 @@ class Shifter:
         peer = writer.get_extra_info("peername")
         return peer[0] if isinstance(peer, tuple) and peer else None
 
-    def game_clients(self):
-        return [w for w in self.clients if self.app_info.get(w, {}).get("id") == "mywhoosh"]
+    def app_clients(self):
+        """Connected apps that named themselves, oldest first."""
+        return sorted((w for w in self.clients if w in self.app_info), key=lambda w: self.joined.get(w, 0))
+
+    game_clients = app_clients
+
+    def targets(self, button):
+        return [w for w in self.app_clients() if accepts(self.app_info[w], button)]
 
     def capabilities(self):
-        """Advertised MyWhoosh button IDs, for diagnostics and transport choice."""
-        return sorted({b for w in self.game_clients() for b in self.app_info[w]["buttons"]})
+        """Advertised button IDs, for diagnostics and the action picker."""
+        return sorted({b for w in self.app_clients() for b in self.app_info[w]["buttons"]})
+
+    def connected_apps(self):
+        return [dict(self.app_info[w], name=display_name(self.app_info[w]["id"])) for w in self.app_clients()]
+
+    def app_name(self, button=None):
+        """Names of the apps that take this button (all apps without one), for status texts."""
+        clients = self.app_clients() if button is None else self.targets(button)
+        return ", ".join(dict.fromkeys(display_name(self.app_info[w]["id"]) for w in clients))
 
     def supports(self, button):
-        infos = [info for writer, info in self.app_info.items() if writer in self.clients and info["id"] == "mywhoosh"]
-        if not infos:
+        if not self.app_clients():
             return None
-        return any(not info["buttons"] or button in info["buttons"] for info in infos)
+        return bool(self.targets(button))
+
+    def protected(self, writer):
+        """Known trainer apps keep their slot when the service is full."""
+        return self.app_info.get(writer, {}).get("id") in KNOWN_APPS
+
+    def admit(self, writer):
+        """Register a new connection, closing a spare one when the service is full."""
+        if len(self.clients) >= MAX_CLIENTS:
+            # Silent sockets go first, then apps Swift Click does not know; never a known game.
+            spare = sorted((w for w in self.clients if not self.protected(w)),
+                           key=lambda w: (w in self.app_info, self.joined.get(w, 0)))
+            if not spare:
+                LOG.warning("Connection refused: too many clients")
+                writer.close()
+                return False
+            LOG.warning("Too many clients: closing the oldest one that is not a known app")
+            self.drop(spare[0])
+        self.clients.add(writer)
+        self.joined[writer] = time.monotonic()
+        return True
+
+    def identify(self, writer, info):
+        """Record an app's announcement; the same app restarting on the same device replaces its old link."""
+        # Another device naming itself the same app must not be able to disconnect it: both stay connected.
+        host = self.peer_host(writer)
+        replaced = [w for w in self.app_clients() if w is not writer
+                    and self.app_info[w]["id"] == info["id"] and self.peer_host(w) == host]
+        for previous in replaced:
+            self.drop(previous)
+        if replaced:
+            # Presses queued for the old link must not reach the new one late.
+            self.generation += 1
+        self.last_error = ""
+        self.app_info[writer] = info
+        LOG.info("Application %s (%s), buttons: %s", info["id"] or "unnamed", info["version"], info["buttons"])
 
     async def send(self, data, targets=None):
         async with self.write_lock:
@@ -101,7 +157,7 @@ class Shifter:
                 await asyncio.wait_for(writer.drain(), 2)
                 delivered.append(writer)
             except (TimeoutError, OSError) as exc:
-                self.last_error = "MyWhoosh transmission failed"
+                self.last_error = "Sending to the app failed"
                 LOG.warning("TCP send failed: %s", type(exc).__name__)
                 self.drop(writer)
         return delivered
@@ -116,18 +172,8 @@ class Shifter:
                         native_socket.ioctl(socket.SIO_KEEPALIVE_VALS, (1, 30000, 10000))
             except (OSError, AttributeError):
                 LOG.warning("TCP keepalive configuration unavailable")
-        if len(self.clients) >= MAX_CLIENTS:
-            # Make room by closing the oldest client that is not the game; never MyWhoosh.
-            spare = sorted((w for w in self.clients if self.app_info.get(w, {}).get("id") != "mywhoosh"),
-                           key=lambda w: self.joined.get(w, 0))
-            if not spare:
-                LOG.warning("Connection refused: too many clients")
-                writer.close()
-                return
-            LOG.warning("Too many clients: closing the oldest one that is not MyWhoosh")
-            self.drop(spare[0])
-        self.clients.add(writer)
-        self.joined[writer] = time.monotonic()
+        if not self.admit(writer):
+            return
         identify_by = time.monotonic() + self.identify_timeout
         async def exact(size):
             return await asyncio.wait_for(reader.readexactly(size), self.frame_timeout)
@@ -146,35 +192,23 @@ class Shifter:
                     break
                 self.last_received = time.monotonic()
                 if data == b"\x00":
-                    continue  # MyWhoosh keepalive
+                    continue  # Keepalive byte sent by MyWhoosh
                 if data == b"\x04":
                     version, size = await exact(2)
-                    if version != 1 or size > 32:
+                    if version != 1 or size > MAX_TEXT:
                         raise ValueError("Invalid application information")
-                    app_id = (await exact(size)).decode("utf-8", errors="strict").lower()
+                    app_id = await exact(size)
                     size = (await exact(1))[0]
-                    if size > 32:
+                    if size > MAX_TEXT:
                         raise ValueError("Application version too long")
-                    app_version = (await exact(size)).decode("utf-8", errors="strict")
-                    size = (await exact(1))[0]
-                    buttons = list(await exact(size))
-                    if app_id == "mywhoosh":
-                        # MyWhoosh restarting on the same device replaces its stale
-                        # connection. Another device naming itself MyWhoosh must not
-                        # be able to disconnect the game: both stay connected.
-                        host = self.peer_host(writer)
-                        for previous in self.game_clients():
-                            if previous is not writer and self.peer_host(previous) == host:
-                                self.drop(previous)
-                        self.generation += 1
-                        self.last_error = ""
-                    self.app_info[writer] = {"id": app_id, "version": app_version, "buttons": buttons}
-                    LOG.info("Application %s (%s), buttons: %s", app_id, app_version, buttons)
+                    app_version = await exact(size)
+                    buttons = await exact((await exact(1))[0])
+                    self.identify(writer, app_info(app_id, app_version, buttons))
                 elif data == b"\x03":
                     await exact(3)  # Haptic feedback, not implemented.
                 else:
                     # The protocol has no frame length. Keep the session and record the byte for diagnosis.
-                    LOG.warning("Unknown MyWhoosh message type 0x%s ignored", data.hex())
+                    LOG.warning("Unknown OpenBikeControl message type 0x%s ignored", data.hex())
         except (TimeoutError, OSError, asyncio.IncompleteReadError, ValueError) as exc:
             LOG.info("Connection interrupted: %s", exc)
         finally:
@@ -192,7 +226,7 @@ class Shifter:
                 self.last_error = "Command expired during reconnection"
                 LOG.warning("Command 0x%02x discarded after reconnection or delay", button)
                 return False
-            clients = [w for w in self.game_clients() if not self.app_info[w]["buttons"] or button in self.app_info[w]["buttons"]]
+            clients = self.targets(button)
             if not clients:
                 return False
             if duration == 0:
@@ -214,7 +248,7 @@ class Shifter:
         """Keep a navigation button pressed until stop is set; always send its release."""
         if not 1 <= button <= 255:
             raise ValueError("Invalid command")
-        clients = [w for w in self.game_clients() if not self.app_info[w]["buttons"] or button in self.app_info[w]["buttons"]]
+        clients = self.targets(button)
         if not clients:
             return False
         generation = self.generation
@@ -238,7 +272,8 @@ class Shifter:
     async def heartbeat(self):
         while True:
             await asyncio.sleep(30)
-            await self.send(bytes.fromhex("02 ff 01"))
+            # Status messages exist only on the OpenBikeControl link, not inside Direct Connect.
+            await self.send(bytes.fromhex("02 ff 01"), [w for w in self.clients if not getattr(w, "tunnelled", False)])
 
 
 async def listen(handler, host, port):
@@ -266,27 +301,39 @@ async def main(args, on_ready=None, *, shifter=None, controller=None):
 
     from contextlib import AsyncExitStack
 
-    from swift_click.mywhoosh.local_http import serve_request
+    from swift_click.obc.local_http import serve_request
 
     async def http(reader, writer):
         await serve_request(reader, writer, shifter, controller)
 
+    service = getattr(args, "service", OPENBIKECONTROL)
+    if service not in SERVICES:
+        raise ValueError("Unknown network service")
     async with AsyncExitStack() as stack:
-        tcp, args.port = await listen(shifter.client, "0.0.0.0", args.port)
+        if service == DIRECT_CONNECT:
+            from swift_click.obc import direct_connect
+            tcp, args.port = await listen(lambda r, w: direct_connect.serve(shifter, r, w), "0.0.0.0", args.port)
+        else:
+            tcp, args.port = await listen(shifter.client, "0.0.0.0", args.port)
         await stack.enter_async_context(tcp)
         if web_port:
             await stack.enter_async_context(await asyncio.start_server(http, "127.0.0.1", web_port))
         zc = Zeroconf(interfaces=[args.ip], ip_version=IPVersion.V4Only)
-        info = ServiceInfo(SERVICE, "Swift Click." + SERVICE,
-            addresses=[socket.inet_aton(args.ip)], port=args.port,
-            server=advertised_hostname() + ".",
-            # BikeControl publishes a binary version byte, rather than ASCII '1'.
-            properties={"version": b"\x01", "id": f"swift-click-{uuid.getnode():012x}",
-                "name": "Swift Click", "manufacturer": "Custom", "model": "Swift Click Desktop",
-                "service-uuids": "d273f680-d548-419d-b9d1-fa0472345229"})
+        if service == DIRECT_CONNECT:
+            info = direct_connect.service_info(args.ip, args.port, advertised_hostname() + ".")
+        else:
+            info = ServiceInfo(SERVICE, "Swift Click." + SERVICE,
+                addresses=[socket.inet_aton(args.ip)], port=args.port,
+                server=advertised_hostname() + ".",
+                # A binary version byte, rather than ASCII '1', as the apps expect.
+                properties={"version": b"\x01", "id": f"swift-click-{uuid.getnode():012x}",
+                    "name": "Swift Click", "manufacturer": "Custom", "model": "Swift Click Desktop",
+                    "service-uuids": SERVICE_UUID})
         try:
             # A second Swift Click on the same network is announced as "Swift Click-2".
-            await asyncio.to_thread(zc.register_service, info, allow_name_change=True)
+            # "wahoo-fitness-tnp" is longer than the 15 bytes mDNS strictly allows a service type.
+            await asyncio.to_thread(zc.register_service, info, allow_name_change=True,
+                                    strict=service != DIRECT_CONNECT)
             LOG.info("Advertising %s on %s:%s", info.name, args.ip, args.port)
             LOG.info("Advertised host: %s", info.server)
             if web_port:
@@ -311,9 +358,12 @@ async def main(args, on_ready=None, *, shifter=None, controller=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ip", default=local_ip(), help="IPv4 address of the local network adapter")
-    parser.add_argument("--port", type=int, default=DEFAULT_PORT)
+    parser.add_argument("--service", choices=SERVICES, default=OPENBIKECONTROL)
+    parser.add_argument("--port", type=int, default=None, help="TCP port; the service's usual port by default")
     parser.add_argument("--web-port", type=int, default=8765, help="loopback status panel port; 0 disables it")
     args = parser.parse_args()
+    if args.port is None:
+        args.port = DEFAULT_PORTS[args.service]
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     try:
         asyncio.run(main(args))

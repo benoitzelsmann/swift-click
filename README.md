@@ -203,11 +203,14 @@ swift_click/                    the application · run it with  python -m swift_
 │   ├── controller.py           Zwift Click V1 / right V2: scan, connect, decode buttons,
 │   │                           gestures (simple, double, long, hold), reconnection
 │   └── oad.py                  optional keep-awake session for the right Click V2 1.2.0
-├── mywhoosh/                   everything that talks to MyWhoosh
-│   ├── server.py               OpenBikeControl service on TCP, announced by mDNS
-│   ├── junction_vision.py      reads the junction arrows on screen
-│   ├── intensity_vision.py     finds the ERG intensity − / + buttons on screen
+├── obc/                        the riding app link (OpenBikeControl)
+│   ├── server.py               network service announced by mDNS; sends each app the buttons it takes
+│   ├── direct_connect.py       the same service over Wahoo Direct Connect (TrainingPeaks Virtual)
+│   ├── apps.py                 app announcements, display names, protocol UUIDs
 │   └── local_http.py           optional status page for developers (--panel)
+├── mywhoosh/                   MyWhoosh screen reading
+│   ├── junction_vision.py      reads the junction arrows on screen
+│   └── intensity_vision.py     finds the ERG intensity − / + buttons on screen
 ├── system/                     actions on Windows and macOS
 │   ├── window_actions.py       runs actions and routines on windows, tabs and saved clicks
 │   ├── window_discovery.py     finds MyWhoosh and media windows
@@ -226,6 +229,7 @@ swift_click/                    the application · run it with  python -m swift_
 │   ├── updates.py              opt-in daily update check and the new-version notice
 │   ├── mouse_view.py · routine_view.py · window_catalog.py · timing_view.py   Actions and Settings pages
 │   ├── capture_settings.py · capture_badge.py   capture settings card, on-screen REC badge
+│   ├── app_link.py             riding app card, service choice, actions the app accepts
 │   └── connection_help.py · language_picker.py · shortcut_dialog.py · …     guides and dialogs
 └── resources/                  icons, help screenshots, locales/fr.json, product.json, panel.html
 
@@ -245,8 +249,8 @@ site/                           the website, published on the gh-pages branch
 ```
 
 A press travels like this: `ble/controller.py` decodes the Bluetooth notification and recognises the
-gesture, then looks up its action in the settings. Gear and steering commands go to MyWhoosh through
-`mywhoosh/server.py`; media keys, shortcuts, clicks and routines go through `system/`. Start with
+gesture, then looks up its action in the settings. Gears, steering and other riding app buttons go to
+the connected app through `obc/server.py`; media keys, shortcuts, clicks and routines go through `system/`. Start with
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) to run it from source, test and build it.
 
 Swift Click is an independent project by [benoitzelsmann](https://github.com/benoitzelsmann), not affiliated with Zwift or MyWhoosh. Product names and logos belong to their owners. Website: [swiftclick.org](https://swiftclick.org/). Feedback: [Facebook community](https://www.facebook.com/groups/1113287361465366/), [GitHub Issues](https://github.com/benoitzelsmann/swift-click/issues) or **Settings → Contact** in the app.

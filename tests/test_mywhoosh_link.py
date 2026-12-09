@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
 
 from swift_click.ble.controller import ROUTE_BUTTONS, Controller
-from swift_click.mywhoosh.server import Shifter
+from swift_click.obc.server import Shifter
 from swift_click.core.settings import DEFAULT, validate
 
 APP_INFO = b"\x04\x01\x08mywhoosh\x055.7.0"
@@ -108,7 +108,7 @@ class LinkTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_connections_beyond_the_limit_are_refused(self):
         await self.connect(1, 2)
-        with patch("swift_click.mywhoosh.server.MAX_CLIENTS", 1):
+        with patch("swift_click.obc.server.MAX_CLIENTS", 1):
             port = self.server.sockets[0].getsockname()[1]
             reader, writer = await asyncio.open_connection("127.0.0.1", port)
             self.addAsyncCleanup(self.close_writer, writer)
@@ -140,7 +140,7 @@ class LinkTests(unittest.IsolatedAsyncioTestCase):
         other.write(b"\x04\x01\x05tools\x011\x00")
         await other.drain()
         await asyncio.sleep(.05)
-        with patch("swift_click.mywhoosh.server.MAX_CLIENTS", 2):
+        with patch("swift_click.obc.server.MAX_CLIENTS", 2):
             reader, writer = await asyncio.open_connection("127.0.0.1", port)
             self.addAsyncCleanup(self.close_writer, writer)
             self.assertEqual(await asyncio.wait_for(reader.readexactly(3), 2), b"\x02\xff\x01")
@@ -149,7 +149,7 @@ class LinkTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.shifter.clients), 2)
 
     async def test_busy_port_falls_back_to_a_free_one(self):
-        from swift_click.mywhoosh.server import listen
+        from swift_click.obc.server import listen
         busy = await asyncio.start_server(lambda reader, writer: writer.close(), "127.0.0.1", 0)
         port = busy.sockets[0].getsockname()[1]
         try:
@@ -163,7 +163,7 @@ class LinkTests(unittest.IsolatedAsyncioTestCase):
             await busy.wait_closed()
 
     async def test_reserved_windows_port_falls_back_to_a_free_one(self):
-        from swift_click.mywhoosh import server as link
+        from swift_click.obc import server as link
         real = asyncio.start_server
         async def start(handler, host, port):
             if port == 8080:
@@ -192,6 +192,7 @@ class RouteTransportTests(unittest.IsolatedAsyncioTestCase):
         self.shifter.shift = AsyncMock(return_value=True)
         self.shifter.hold = AsyncMock(return_value=True)
         self.shifter.last_error = ""
+        self.shifter.app_name.return_value = "MyWhoosh"
         self.controller = Controller(self.shifter)
         self.controller.windows = Mock()
         self.controller.windows.run = AsyncMock(return_value=True)

@@ -25,7 +25,7 @@ from swift_click.ui.desktop import (
     PAGE_MYWHOOSH,
     show_page,
 )
-from swift_click.mywhoosh.server import Shifter
+from swift_click.obc.server import Shifter
 from tests.test_positions import point
 
 
@@ -211,7 +211,7 @@ class DesktopTests(unittest.TestCase):
         self.window.bindings["y","long"].click()
         editor = self.window.editor
         self.assertEqual(editor.pick_pages.currentIndex(),0)
-        editor.category_buttons["MyWhoosh"].click()
+        editor.category_buttons["Riding app"].click()
         self.assertEqual(editor.pick_pages.currentIndex(),1)
         self.assertIn("A · Simple",editor.usage_labels["shift_up"].text())
         self.assertIn("None",editor.current_assignment.text())
@@ -227,8 +227,9 @@ class DesktopTests(unittest.TestCase):
         self.window.bindings["a","hold"].click()
         editor = self.window.editor
         self.assertTrue(editor.category_buttons["Media"].isEnabled())
-        self.assertTrue(editor.category_buttons["MyWhoosh"].isEnabled())
-        editor.show_group("MyWhoosh")
+        self.assertTrue(editor.category_buttons["Riding app"].isEnabled())
+        self.assertFalse(editor.category_buttons["MyWhoosh"].isEnabled())
+        editor.show_group("Riding app")
         self.assertTrue(editor.option_cells["whoosh_left"].isVisible())
         self.assertFalse(editor.option_cells["shift_up"].isVisible())
         self.assertFalse(editor.category_buttons["Routines"].isEnabled())

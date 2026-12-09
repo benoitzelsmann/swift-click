@@ -3,7 +3,7 @@ import copy
 import unittest
 
 from swift_click.ble.controller import DEFAULT, PressRouter, decode_buttons, validate
-from swift_click.mywhoosh.server import Shifter
+from swift_click.obc.server import Shifter
 
 
 class DecoderTests(unittest.TestCase):

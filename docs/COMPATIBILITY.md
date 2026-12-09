@@ -14,23 +14,43 @@ progress.
 | Controller choice | Auto-detect, Click V1 or Click V2 right; Forget clears the saved controller |
 | Other controllers | Left Click V2 (needs Zwift's daily server-signed unlock), Play and Ride are not supported |
 | Keyboard shortcuts | Ctrl / Alt / Shift / Win plus one key, sent to the window in front (SendInput on Windows; Win is Command and Alt is Option on a Mac) |
-| MyWhoosh gears | OpenBikeControl network connection; independent of foreground focus |
+| Riding app gears and buttons | OpenBikeControl over the local network, to every connected app that accepts the button; independent of foreground focus. See [Riding apps](#riding-apps) |
 | Media | System volume, mute/unmute, play/pause and previous/next track, on Windows and macOS |
 | Video | Complete left/right key presses to the selected Media window; player needs keyboard focus |
 | Applications and media | Named applications and websites (YouTube, Netflix, Spotify or custom); MyWhoosh is never minimized or moved |
 | Websites | Existing Edge and Chrome tabs (Safari, Chrome, Edge and Brave on a Mac) identified by their address, not the video title; several matches ask for a choice |
 | Routines | Simple actions plus ordered open, activate, minimize, normal close, switch, click, seek and wait steps; routines cannot close or minimize MyWhoosh |
-| MyWhoosh moves | OpenBikeControl Steer Left/Right when MyWhoosh announces them, otherwise A / D keys with MyWhoosh in front |
+| Steering | OpenBikeControl Steer Left/Right when the app announces them; with MyWhoosh only, A / D keys with MyWhoosh in front otherwise |
 | MyWhoosh junctions | Reads the on-screen direction tiles at press time and clicks the matching arrow inside MyWhoosh; tested with MyWhoosh 5.7.0; found at any Windows display scale |
 | MyWhoosh ERG intensity | Finds the Intensity bar at press time and clicks − or + inside MyWhoosh, 1 to 10 clicks per press; checked in live MyWhoosh 5.7.0 ERG workouts |
 | Screenshots and recordings | Qt Multimedia, bundled; no Xbox Game Bar needed. PNG screenshots, H.264 MP4 up to 30 fps at native resolution without sound (hardware encoding through Windows Media Foundation when available), last 30 seconds kept in memory at 720p. MyWhoosh window (also when covered) or the entire screen; a minimized MyWhoosh or one on another virtual desktop cannot be captured. Simple, Double and Long only. The REC badge is excluded from captures (Windows 10 2004 or later, covered by the 22H2 requirement). On macOS it needs the Screen Recording permission |
 | Mouse | Named physical coordinates, local previews and associated windows; targeted routine clicks verify the window |
-| MyWhoosh link port | TCP 8080, or a free port announced over mDNS when 8080 is taken |
+| Riding app link port | OpenBikeControl service on TCP 8080, Direct Connect on TCP 36866, or a free port announced over mDNS when it is taken |
 | macOS | Apple Silicon (M1 and later, macOS 13 or newer); built and tested automatically on every change. Mouse positions are saved in display points, browser tabs use Apple Events |
 | Windows ARM | Not available or qualified |
 | Browser extension | Not used |
 
 Five editable timing controls were added in 1.4.0. Existing configurations receive the previous defaults without resetting assignments; active presses retain their snapshots.
+
+## Riding apps
+
+Swift Click announces one network service at a time, chosen at first launch and under
+**Connections → Riding app**: **MyWhoosh, Incyclist and others** (OpenBikeControl's own mDNS
+service) or **TrainingPeaks Virtual** (Wahoo Direct Connect, which carries the OpenBikeControl
+Bluetooth service over TCP). Riding app actions appear only when the connected app, or the last
+one seen, accepts them. Junctions and ERG intensity read MyWhoosh's window and stay MyWhoosh only.
+
+| App | Swift Click service | Status |
+| --- | --- | --- |
+| MyWhoosh | MyWhoosh, Incyclist and others | Tested with MyWhoosh 5.7.0 |
+| TrainingPeaks Virtual | TrainingPeaks Virtual | Implemented, not yet tested on a real installation; OpenBikeControl since TPV 0.4.36 |
+| Incyclist | MyWhoosh, Incyclist and others | Implemented, not yet tested; OpenBikeControl since Incyclist 1.3.6 |
+| VoxVelo, Vieta, Sueur, Velotoss, Strappo | MyWhoosh, Incyclist and others | Should work, not tested |
+| icTrainer, Biketerra, Ride Cave, Grimpa, Auuki | Bluetooth only | Not supported: Swift Click would have to act as a Bluetooth device |
+| Kardiacs, TrainerKit, Pedal Mania, SaddleOut | Unknown | Not checked |
+
+Analog values (brake strength, a chosen gear, a cruise-control target in watts) are not sent:
+each action is a press and a release.
 
 ## Completed checks
 

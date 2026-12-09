@@ -125,7 +125,7 @@ class Probe:
 
     async def run_controller(self):
         from swift_click.ble.controller import Controller
-        from swift_click.mywhoosh.server import Shifter
+        from swift_click.obc.server import Shifter
         controller = Controller(Shifter())
         controller.config['address'] = self.args.address
         original_event = controller.event

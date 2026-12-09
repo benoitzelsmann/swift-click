@@ -1,0 +1,184 @@
+"""Connections and the action picker follow the connected riding app and the announced service."""
+import os
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from unittest.mock import AsyncMock, Mock, patch
+
+from PySide6.QtWidgets import QApplication
+
+from swift_click.app import STYLE, MainWindow
+from swift_click.ble.controller import Controller
+from swift_click.obc.server import DIRECT_CONNECT, OPENBIKECONTROL
+from swift_click.ui.app_link import SERVICE_KEY, ask_first_service, current_service
+from swift_click.ui.desktop import PAGE_BUTTONS, show_page
+
+
+class RidingAppWindowTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.qt = QApplication.instance() or QApplication([])
+        cls.qt.setStyleSheet(STYLE)
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.data_patch = patch.dict(os.environ, {"SWIFT_CLICK_DATA_DIR": self.temp.name})
+        self.data_patch.start()
+        self.config_patch = patch("swift_click.ble.controller.CONFIG", Path(self.temp.name) / "controller.json")
+        self.config_patch.start()
+        self.window = MainWindow(auto_start=False)
+        self.window.show()
+        self.qt.processEvents()
+
+    def tearDown(self):
+        self.window.closing = True
+        self.window.timer.stop()
+        if self.window.tray:
+            self.window.tray.hide()
+        self.window.hide()
+        self.window.deleteLater()
+        self.qt.processEvents()
+        self.config_patch.stop()
+        self.data_patch.stop()
+        self.temp.cleanup()
+
+    def connect_app(self, app_id, version, buttons):
+        writer = Mock()
+        writer.get_extra_info.return_value = ("192.168.1.20", 5000)
+        self.window.shifter.clients.add(writer)
+        self.window.shifter.joined[writer] = 0
+        self.window.shifter.app_info[writer] = {"id": app_id, "version": version, "buttons": list(buttons)}
+        self.window.is_ready = True
+        self.window.refresh()
+        return writer
+
+    def test_existing_installations_keep_the_openbikecontrol_service(self):
+        self.assertEqual(current_service(self.window.preferences), OPENBIKECONTROL)
+        self.assertEqual(self.window.service_choice.currentData(), OPENBIKECONTROL)
+        self.assertEqual(self.window.app_title.text(), "Riding app")
+
+    def test_card_names_the_connected_app_and_keeps_mywhoosh_details(self):
+        self.connect_app("mywhoosh", "5.7.0", (1, 2, 0x18, 0x19))
+        w = self.window
+        self.assertEqual(w.app_title.text(), "MyWhoosh")
+        self.assertEqual(w.dashboard_app_name.text(), "MyWhoosh")
+        self.assertEqual(w.game_status.text(), "Connected")
+        self.assertEqual(w.app_details.text(), "Version 5.7.0")
+        self.assertFalse(w.route_status.isHidden())
+        self.assertFalse(w.open_game_button.isHidden())
+        # Closed again, the card remembers which app this service is used with.
+        w.shifter.clients.clear()
+        w.shifter.app_info.clear()
+        w.refresh()
+        self.assertEqual(w.app_title.text(), "MyWhoosh")
+        self.assertEqual(w.game_status.text(), "Waiting for an app")
+
+    def test_choosing_trainingpeaks_switches_service_and_hides_mywhoosh_helpers(self):
+        w = self.window
+        w.service_choice.choose(w.service_choice.findData(DIRECT_CONNECT))
+        self.assertEqual(w.preferences.value(SERVICE_KEY), DIRECT_CONNECT)
+        w.refresh()
+        self.assertTrue(w.open_game_button.isHidden())
+        self.assertTrue(w.game_guide.isHidden())
+        w.is_ready = True
+        w.refresh()
+        self.assertIn("TrainingPeaks Virtual", w.game_hint.text())
+        self.connect_app("", "", ())
+        self.assertEqual(w.app_title.text(), "Direct Connect app")
+        self.assertTrue(w.route_status.isHidden())
+
+    def test_changing_service_while_running_restarts_the_link(self):
+        w = self.window
+        w.service_task = Mock(done=Mock(return_value=False))
+        with patch.object(w, "recover_link", new=Mock(return_value="recover")), patch.object(w, "launch") as launch:
+            w.service_choice.choose(w.service_choice.findData(DIRECT_CONNECT))
+        launch.assert_called_once_with("recover")
+        w.service_task = None
+
+    def open_picker(self):
+        show_page(self.window, PAGE_BUTTONS)
+        self.window.bindings["a", "double"].click()
+        self.qt.processEvents()
+        return self.window.editor
+
+    def visible(self, editor, group):
+        editor.show_group(group)
+        return {a for a, cell in editor.option_cells.items() if not cell.isHidden()}
+
+    def test_riding_app_actions_follow_the_buttons_the_app_accepts(self):
+        self.connect_app("trainingpeaks", "0.4.41", (1, 2, 0x18, 0x19, 0x33, 0x40))
+        editor = self.open_picker()
+        shown = self.visible(editor, "Riding app")
+        self.assertEqual(shown, {"shift_up", "shift_down", "whoosh_left", "whoosh_right", "obc_pause", "obc_camera"})
+        # Once the app is closed, the last list it sent still applies.
+        self.window.shifter.app_info.clear()
+        self.window.refresh()
+        self.assertEqual(self.visible(editor, "Riding app"), shown)
+
+    def test_an_app_taking_every_button_shows_every_action(self):
+        self.connect_app("incyclist", "1.3.7", ())
+        editor = self.open_picker()
+        self.assertIn("obc_brake", self.visible(editor, "Riding app"))
+        self.assertIn("obc_cruise", self.visible(editor, "Riding app"))
+
+    def test_mywhoosh_category_only_with_its_service(self):
+        editor = self.open_picker()
+        self.assertFalse(editor.category_buttons["MyWhoosh"].isHidden())
+        self.window.service_choice.choose(self.window.service_choice.findData(DIRECT_CONNECT))
+        editor.show_actions()
+        self.assertTrue(editor.category_buttons["MyWhoosh"].isHidden())
+        self.assertFalse(editor.category_buttons["Riding app"].isHidden())
+
+    def test_first_launch_question_defaults_to_openbikecontrol(self):
+        with patch("swift_click.ui.app_link.QDialog.exec", return_value=1):
+            self.assertEqual(ask_first_service(), OPENBIKECONTROL)
+        with patch("swift_click.ui.app_link.QDialog.exec", return_value=0):
+            self.assertIsNone(ask_first_service())
+
+
+class RidingAppCommandTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.patch = patch("swift_click.ble.controller.CONFIG", Path(self.folder.name) / "controller.json")
+        self.patch.start()
+        self.shifter = Mock()
+        self.shifter.shift = AsyncMock(return_value=True)
+        self.shifter.hold = AsyncMock(return_value=True)
+        self.shifter.last_error = ""
+        self.shifter.app_name.return_value = "TrainingPeaks Virtual"
+        self.controller = Controller(self.shifter)
+
+    async def asyncTearDown(self):
+        self.patch.stop()
+        self.folder.cleanup()
+
+    async def test_app_button_is_a_short_press(self):
+        self.shifter.supports.return_value = True
+        self.assertTrue(await self.controller.emit("a", "short", "obc_pause"))
+        self.shifter.shift.assert_awaited_once_with(0x33, state=1, duration=.1)
+        self.assertEqual(self.controller.last_command, "Sent to TrainingPeaks Virtual")
+
+    async def test_brake_stays_down_while_held(self):
+        self.shifter.supports.return_value = True
+        stop = threading.Event()
+        self.assertTrue(await self.controller.emit("a", "hold", "obc_brake", stop))
+        self.shifter.hold.assert_awaited_once_with(0x1A, stop)
+
+    async def test_refused_button_names_the_app(self):
+        self.shifter.supports.return_value = False
+        self.assertFalse(await self.controller.emit("a", "short", "obc_cruise"))
+        self.assertEqual(self.controller.last_command, "Not available in TrainingPeaks Virtual")
+        self.shifter.shift.assert_not_awaited()
+
+    async def test_no_app_is_reported(self):
+        self.shifter.supports.return_value = None
+        self.shifter.shift.return_value = False
+        self.assertFalse(await self.controller.emit("a", "short", "obc_camera"))
+        self.assertEqual(self.controller.last_command, "No riding app connected")
+
+
+if __name__ == "__main__":
+    unittest.main()

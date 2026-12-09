@@ -115,7 +115,7 @@ class ReplayBufferTests(unittest.TestCase):
 class CaptureDispatchTests(unittest.IsolatedAsyncioTestCase):
     async def test_button_press_runs_the_capture_action(self):
         from swift_click.ble import controller as module
-        from swift_click.mywhoosh.server import Shifter
+        from swift_click.obc.server import Shifter
         with tempfile.TemporaryDirectory() as folder, \
                 mock.patch.object(module, "CONFIG", Path(folder) / "controller.json"):
             ctrl = module.Controller(Shifter())

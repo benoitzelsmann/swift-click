@@ -16,8 +16,8 @@ macOS (Apple Silicon): create `.venv` with Python 3.12, install `requirements/ma
 `.venv/bin/python -m swift_click`.
 
 Options: `--connect` connects the controller and MyWhoosh at start, `--mouse` opens the mouse
-positions page, `--panel` serves a status page on http://127.0.0.1:8765. The MyWhoosh link can also
-run alone: `python -m swift_click.mywhoosh.server --help`.
+positions page, `--panel` serves a status page on http://127.0.0.1:8765. The riding app link can also
+run alone: `python -m swift_click.obc.server --service direct_connect` (see `--help`).
 
 Settings and logs go to the per-user folder (`%LOCALAPPDATA%\SwiftClick` on Windows). Set
 `SWIFT_CLICK_DATA_DIR` to use a scratch folder instead of your own settings.
