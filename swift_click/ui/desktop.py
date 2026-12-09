@@ -382,8 +382,8 @@ class ControllerEditor(QWidget):
         self.photo.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
         grid.addWidget(self.photo, 1, 2, 1, 2, Qt.AlignmentFlag.AlignCenter)
         self.di2_image = Di2Image()
-        self.di2_image.setMinimumSize(300, 196)
-        self.di2_image.setMaximumSize(380, 250)
+        self.di2_image.setMinimumSize(300, 242)
+        self.di2_image.setMaximumSize(400, 323)
         self.di2_image.hide()
         grid.addWidget(self.di2_image, 1, 2, 3, 2, Qt.AlignmentFlag.AlignCenter)
         self.grid = grid

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 0 460 420" width="460" height="420" role="img" aria-label="Pair of Shimano Dura-Ace Di2 style dual-control levers">
+  <g id="left-lever" transform="translate(520,0) scale(-1,1) translate(262,12)" stroke="#253246" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- inner shift paddle, behind the brake blade -->
+    <path id="left-inner" fill="#334055" d="M100 236 C90 254 84 280 87 312 C88 322 94 326 101 322 L108 250 Z"/>
+    <!-- outer shift paddle -->
+    <path id="left-outer" fill="#4a566b" d="M102 178 C126 176 152 200 162 232 C168 254 167 286 158 314 C152 334 142 346 130 350 C124 346 122 340 124 330 C127 290 120 244 104 204 Z"/>
+    <path d="M114 206 C128 226 136 258 134 296 M126 202 C142 224 148 256 146 296 M138 214 C150 234 156 262 152 300 M122 316 C128 330 132 334 134 338" fill="none" stroke="#7f8da3" stroke-width="2.4" stroke-dasharray="0.1 5" opacity=".9"/>
+    <!-- brake blade -->
+    <path id="left-blade" fill="#7d8ba1" d="M36 72 C42 118 58 160 78 196 C98 232 112 262 117 300 C120 330 118 350 118 366 C118 380 128 386 136 382 C143 378 143 362 143 340 C145 300 139 262 128 232 C118 208 104 190 100 160 C97 130 96 100 98 76 Z"/>
+    <path d="M52 122 C64 162 82 200 100 236 C112 262 122 296 123 336" fill="none" stroke="#c4cddb" stroke-width="3" opacity=".75"/>
+    <!-- hood body and rubber -->
+    <path id="left-body" fill="#2f3a4d" d="M30 62 C44 52 70 50 86 54 C98 76 102 98 96 116 C86 112 74 104 64 98 C48 88 36 76 30 62 Z"/>
+    <path id="left-rubber" fill="#46536a" d="M68 48 C86 30 140 22 176 36 C196 44 206 52 204 62 C201 78 196 90 187 104 C178 120 170 132 150 136 C130 140 112 136 104 126 C100 108 97 96 90 84 C82 70 70 62 68 48 Z"/>
+    <path d="M118 52 C150 54 176 56 198 56 M108 70 C140 72 170 70 194 70 M106 90 C136 90 166 88 188 86 M108 108 C134 108 158 106 176 102" fill="none" stroke="#6a788f" stroke-width="1" opacity=".6"/>
+    <circle cx="103" cy="118" r="2.6" fill="#a9b4c6" stroke="none"/>
+    <!-- hood top and its button -->
+    <path id="left-cap" fill="#2a3342" transform="rotate(-16 60 32)" d="M32 18 C32 8 40 2 52 2 L76 2 C88 2 94 8 94 18 L94 44 C94 56 84 62 72 62 L52 62 C40 62 32 56 32 44 Z"/>
+    <ellipse id="left-hood" cx="62" cy="16" rx="23" ry="10" transform="rotate(-16 62 16)" fill="#8d9ab0"/>
+    <!-- satellite sprint switch, plugged in beside the hood -->
+    <g id="left-satgroup" class="sat">
+      <path d="M40 62 C30 70 22 78 20 88" fill="none" stroke-width="1.6"/>
+      <rect id="left-sat" x="4" y="86" width="34" height="14" rx="7" fill="#5c6a82"/>
+    </g>
+  </g>
+  <g id="right-lever" transform="translate(262,12)" stroke="#253246" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- inner shift paddle, behind the brake blade -->
+    <path id="right-inner" fill="#334055" d="M100 236 C90 254 84 280 87 312 C88 322 94 326 101 322 L108 250 Z"/>
+    <!-- outer shift paddle -->
+    <path id="right-outer" fill="#4a566b" d="M102 178 C126 176 152 200 162 232 C168 254 167 286 158 314 C152 334 142 346 130 350 C124 346 122 340 124 330 C127 290 120 244 104 204 Z"/>
+    <path d="M114 206 C128 226 136 258 134 296 M126 202 C142 224 148 256 146 296 M138 214 C150 234 156 262 152 300 M122 316 C128 330 132 334 134 338" fill="none" stroke="#7f8da3" stroke-width="2.4" stroke-dasharray="0.1 5" opacity=".9"/>
+    <!-- brake blade -->
+    <path id="right-blade" fill="#7d8ba1" d="M36 72 C42 118 58 160 78 196 C98 232 112 262 117 300 C120 330 118 350 118 366 C118 380 128 386 136 382 C143 378 143 362 143 340 C145 300 139 262 128 232 C118 208 104 190 100 160 C97 130 96 100 98 76 Z"/>
+    <path d="M52 122 C64 162 82 200 100 236 C112 262 122 296 123 336" fill="none" stroke="#c4cddb" stroke-width="3" opacity=".75"/>
+    <!-- hood body and rubber -->
+    <path id="right-body" fill="#2f3a4d" d="M30 62 C44 52 70 50 86 54 C98 76 102 98 96 116 C86 112 74 104 64 98 C48 88 36 76 30 62 Z"/>
+    <path id="right-rubber" fill="#46536a" d="M68 48 C86 30 140 22 176 36 C196 44 206 52 204 62 C201 78 196 90 187 104 C178 120 170 132 150 136 C130 140 112 136 104 126 C100 108 97 96 90 84 C82 70 70 62 68 48 Z"/>
+    <path d="M118 52 C150 54 176 56 198 56 M108 70 C140 72 170 70 194 70 M106 90 C136 90 166 88 188 86 M108 108 C134 108 158 106 176 102" fill="none" stroke="#6a788f" stroke-width="1" opacity=".6"/>
+    <circle cx="103" cy="118" r="2.6" fill="#a9b4c6" stroke="none"/>
+    <!-- hood top and its button -->
+    <path id="right-cap" fill="#2a3342" transform="rotate(-16 60 32)" d="M32 18 C32 8 40 2 52 2 L76 2 C88 2 94 8 94 18 L94 44 C94 56 84 62 72 62 L52 62 C40 62 32 56 32 44 Z"/>
+    <ellipse id="right-hood" cx="62" cy="16" rx="23" ry="10" transform="rotate(-16 62 16)" fill="#8d9ab0"/>
+    <!-- satellite sprint switch, plugged in beside the hood -->
+    <g id="right-satgroup" class="sat">
+      <path d="M40 62 C30 70 22 78 20 88" fill="none" stroke-width="1.6"/>
+      <rect id="right-sat" x="4" y="86" width="34" height="14" rx="7" fill="#5c6a82"/>
+    </g>
+  </g>
+</svg>
