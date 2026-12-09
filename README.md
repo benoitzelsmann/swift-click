@@ -22,13 +22,14 @@ Many smart trainers ship with Zwift Cog and Click hardware. [MyWhoosh is free to
 
 ## How it works
 
-1. **Connect** the controller and MyWhoosh once, on the **Connections** page. Choose *Auto-detect*, *Zwift Click V1* or *Zwift Click V2 · right side*; **Forget this controller** clears the saved one.
-2. **Assign** an action to each gesture of each button, under **Settings → Buttons**.
-3. **Ride.** Swift Click runs in the background and sends each action the moment you press.
+1. **Connect** your controller on the **Controller** page: choose *Zwift Click*, *Shimano Di2* or *Both*, then **Connect**. Under **Advanced**, choose *Auto-detect*, *Zwift Click V1* or *Zwift Click V2 · right side*; **Forget this controller** clears the saved one.
+2. **Connect** your riding app on the **Riding app** page: choose the app you ride with (*MyWhoosh, Incyclist and others*, or *TrainingPeaks Virtual*), then **Connect**.
+3. **Assign** an action to each gesture of each button, on the **Buttons** page.
+4. **Ride.** Swift Click runs in the background and sends each action the moment you press.
 
-The **Dashboard** shows both connections at a glance, the last command sent, and buttons to start the session or open MyWhoosh.
+The side rail lists the pages in that order. At its bottom it shows what is connected, turning light green when a controller or the riding app is, with one button to **Start session** (it connects everything in use) or **Stop session**, and the last command sent. Under 900 px wide the rail folds to icons.
 
-![Connections: choose Auto-detect, Zwift Click V1 or Zwift Click V2 right side, then connect the controller and MyWhoosh](docs/images/connections.png)
+![Controller page: choose Zwift Click, Shimano Di2 or both, then connect; the connected controller's card turns green](docs/images/connections.png)
 
 ## Buttons and gestures
 
@@ -41,7 +42,7 @@ Each button recognises four gestures — five buttons on the Click V2, two on th
 | **Long** | Press held past 650 ms | Next / previous track |
 | **Hold** (*Continuous hold* in the app) | Held past 1.5 s, repeats while held | Volume, lateral move, video seek |
 
-Only **Simple** is active by default, so each press reacts instantly. Choose **Manage presses** on the Buttons page: a check box appears next to every gesture, tick the ones you want, then choose **Done**. Timings are adjustable under **Settings → General**.
+Only **Simple** is active by default, so each press reacts instantly. Choose **Manage presses** on the Buttons page: a check box appears next to every gesture, tick the ones you want, then choose **Done**. Timings are adjustable under **Gesture timings**, below the button editor.
 
 To assign an action, click the gesture's slot on the diagram and pick a category (**MyWhoosh**, **Media**, **Mouse**, **Routines**, **Keyboard** or **Capture**), then the action. With a Click V1 the diagram shows its photo with **+** above and **−** below. Switching between Click V1 and Click V2 keeps every assignment; **+** is shared by both.
 
@@ -50,9 +51,9 @@ To assign an action, click the gesture's slot on the diagram and pick a category
 | Action | What it does |
 |---|---|
 | **Gear up / Gear down** | Shifts through MyWhoosh's virtual gears, sent over the network, so MyWhoosh doesn't need to be in front. |
-| **Move left / Move right** | Moves your rider across the road for as long as you hold, using OpenBikeControl *Steer* commands. A keyboard fallback (A / D) is available under **Settings → General → Advanced controls**. |
+| **Move left / Move right** | Moves your rider across the road for as long as you hold, using OpenBikeControl *Steer* commands. A keyboard fallback (A / D) is available under **MyWhoosh options** on the Riding app page. |
 | **Junction left / straight / right** | Chooses your road when MyWhoosh shows its direction tiles. |
-| **ERG intensity − / +** | Clicks the − or + button of MyWhoosh's *Intensity* bar during an ERG workout, 1 % to 10 % per press (set it under **Settings → General → Advanced controls**). |
+| **ERG intensity − / +** | Clicks the − or + button of MyWhoosh's *Intensity* bar during an ERG workout, 1 % to 10 % per press (set it under **MyWhoosh options** on the Riding app page). |
 
 ![All MyWhoosh actions: gear up and down, move left and right, junction turns and ERG intensity, with coloured badges for the buttons already using them](docs/images/mywhoosh-actions.png)
 
@@ -93,11 +94,11 @@ Choose **Capture** in the action picker to keep a picture or a video of your rid
 
 Capture actions work on Simple, Double and Long presses, not on Hold. Files are named *Swift Click Screenshot*, *Recording* or *Replay* with the date and time, and never replace an earlier file. Closing Swift Click during a recording finishes the file first.
 
-The first time you assign a Capture action, Swift Click asks where to save the files, then tells you that the folder can be changed at any time under **Settings → General → Screenshots and recordings**, with a **Choose another folder** button.
+The first time you assign a Capture action, Swift Click asks where to save the files, then tells you that the folder can be changed at any time under **Settings → Screenshots and recordings**, with a **Choose another folder** button.
 
 ![Capture actions in the action picker: Screenshot, Start / stop recording and Save last 30 seconds](docs/images/capture-actions.png)
 
-The **Screenshots and recordings** card in **Settings → General** holds the folder (*Videos\Swift Click* by default, *Movies/Swift Click* on a Mac; **Change folder**, **Open folder**, and **Default folder** to return to it) and what to capture: the **MyWhoosh window**, recorded even behind other windows, or the **Entire screen** that shows MyWhoosh. A minimized MyWhoosh, or one on another virtual desktop, can't be captured. A status line says whether the last 30 seconds are being kept, and **Take a screenshot** and **Start recording** let you try without a controller.
+The **Screenshots and recordings** card in **Settings** holds the folder (*Videos\Swift Click* by default, *Movies/Swift Click* on a Mac; **Change folder**, **Open folder**, and **Default folder** to return to it) and what to capture: the **MyWhoosh window**, recorded even behind other windows, or the **Entire screen** that shows MyWhoosh. A minimized MyWhoosh, or one on another virtual desktop, can't be captured. A status line says whether the last 30 seconds are being kept, and **Take a screenshot** and **Start recording** let you try without a controller.
 
 ![Screenshots and recordings settings: save folder, MyWhoosh window or entire screen, and buttons to take a screenshot or start recording](docs/images/capture-settings.png)
 
@@ -123,7 +124,7 @@ A routine chains several steps behind a single gesture. Build it visually under 
 | **Minimize / Close window** | Tidies a window away (never MyWhoosh) |
 | **Wait** | Pauses 0.1 to 10 seconds between steps |
 
-Example, *Skip ad and return*: show YouTube, click the saved *Skip* position, return to MyWhoosh. Assign it under **Settings → Buttons → Routines**: the routine list opens directly. If you switch windows yourself while a routine runs, it stops instead of pulling focus back.
+Example, *Skip ad and return*: show YouTube, click the saved *Skip* position, return to MyWhoosh. Assign it on the **Buttons** page, under **Routines**: the routine list opens directly. If you switch windows yourself while a routine runs, it stops instead of pulling focus back.
 
 ![Visual routine editor: open YouTube, click Skip, return to MyWhoosh](docs/images/routine-editor.png)
 
@@ -131,25 +132,30 @@ Example, *Skip ad and return*: show YouTube, click the saved *Skip* position, re
 
 More detail in the [windows, clicks and routines guide](docs/ACTIONS.md).
 
-## Settings
+## Settings and help
+
+**Settings** holds:
 
 - **Appearance**: light, dark or follow the system.
 - **Language**: English or French, asked at first launch.
-- **Gesture timings**: double-press window, long-press and hold thresholds, repeat speed for volume and video.
-- **Advanced controls**: lateral moves over the network (default) or with the A / D keys.
 - **Screenshots and recordings**: the folder captures are saved to, what they show (MyWhoosh window or entire screen), and buttons to try a screenshot or a recording without a controller.
 - **Settings backup**: export everything to one local file and restore it later; a recovery copy is kept before every restore.
-- **Updates**: checked when you ask, or once a day if you accept when Swift Click asks. A new version shows a notice on the Dashboard with its release notes; download it, skip that version or be reminded at the next start. Nothing is downloaded or installed for you.
-- **Contact**: report a problem or suggest an improvement; *Copy technical details* adds versions and connection states without any personal data. The same page links to the community and to Ko-fi if you'd like to support the project.
+
+Two groups of settings sit beside what they change. **Gesture timings** (double-press window, long-press and hold thresholds, repeat speed for volume and video) are under the button editor on **Buttons**. **MyWhoosh options** (lateral moves over the network, the default, or with the A / D keys; the key duration; the ERG intensity step) are on **Riding app**, and only appear with the MyWhoosh service.
+
+**Help** holds the guides (controller, Di2, MyWhoosh, TrainingPeaks Virtual), connection trouble, the network and activity log, and:
+
+- **Updates**: checked when you ask, or once a day if you accept when Swift Click asks. A new version shows a notice at the top of the Controller page with its release notes; download it, skip that version or be reminded at the next start. Nothing is downloaded or installed for you.
+- **Feedback**: report a problem or suggest an improvement; *Copy technical details* adds versions and connection states without any personal data. The same page links to the community and to Ko-fi if you'd like to support the project.
 
 ## Install
 
 1. Download from [Releases](https://github.com/benoitzelsmann/swift-click/releases/latest):
    - **Windows**: the file ending in **Setup.exe**, then run it. Python is included.
    - **Mac** (Apple Silicon): the file ending in **macOS-arm64.dmg**, then drag Swift Click to Applications. The first time, open it from System Settings → Privacy & Security → **Open Anyway**, then allow Bluetooth, Local Network, Accessibility, Screen Recording and browser Automation when asked.
-2. In **Connections**, choose your controller (or leave *Auto-detect*), wake it and choose **Connect**.
-3. Choose **Connect** for MyWhoosh, then in MyWhoosh click the **OpenBikeControl** handlebar icon and accept with **YES**.
-4. Assign your buttons under **Settings → Buttons**.
+2. On **Controller**, choose your controller, wake it and choose **Connect**.
+3. On **Riding app**, choose **Connect**, then in MyWhoosh click the **OpenBikeControl** handlebar icon and accept with **YES**.
+4. Assign your buttons on **Buttons**.
 
 Requires Windows 10 22H2 or Windows 11 (x64), or a Mac with Apple Silicon (M1 and later, macOS 13 or newer), with Bluetooth, and MyWhoosh on the same computer or local network. The Windows installer is unsigned and the Mac app is not notarized: the system may warn before opening them. Check the SHA-256 checksums attached to the release.
 
@@ -177,7 +183,7 @@ Join the [Swift Click Community on Facebook](https://www.facebook.com/groups/111
   </tr>
 </table>
 
-The same card is in the app under **Settings → Contact**:
+The same card is in the app under **Help**:
 
 ![Contact page in Swift Click: feedback, community and the Support Swift Click card with its Buy me a coffee button](docs/images/contact.png)
 
@@ -225,11 +231,11 @@ swift_click/                    the application · run it with  python -m swift_
 │   ├── app_launcher.py         opens installed applications
 │   └── mac_native.py, mac_browser.py   macOS backends (Quartz, AppKit, Accessibility)
 ├── ui/                         the interface
-│   ├── desktop.py              pages, navigation, dashboard, button editor
+│   ├── desktop.py              pages, button editor, and the Controller, Riding app and Buttons pages
 │   ├── controls.py · theme.py · icons.py   shared widgets, light/dark colours, painted icons
-│   ├── about_view.py · app_support.py      General, Credits and Contact pages, update check
+│   ├── about_view.py · app_support.py      Settings and Help pages, update check
 │   ├── updates.py              opt-in daily update check and the new-version notice
-│   ├── mouse_view.py · routine_view.py · window_catalog.py · timing_view.py   Actions and Settings pages
+│   ├── mouse_view.py · routine_view.py · window_catalog.py · timing_view.py   My actions pages and the gesture timings
 │   ├── capture_settings.py · capture_badge.py   capture settings card, on-screen REC badge
 │   ├── app_link.py             riding app card, service choice, actions the app accepts
 │   └── connection_help.py · language_picker.py · shortcut_dialog.py · …     guides and dialogs
@@ -255,4 +261,4 @@ gesture, then looks up its action in the settings. Gears, steering and other rid
 the connected app through `obc/server.py`; media keys, shortcuts, clicks and routines go through `system/`. Start with
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) to run it from source, test and build it.
 
-Swift Click is an independent project by [benoitzelsmann](https://github.com/benoitzelsmann), not affiliated with Zwift or MyWhoosh. Product names and logos belong to their owners. Website: [swiftclick.org](https://swiftclick.org/). Feedback: [Facebook community](https://www.facebook.com/groups/1113287361465366/), [GitHub Issues](https://github.com/benoitzelsmann/swift-click/issues) or **Settings → Contact** in the app.
+Swift Click is an independent project by [benoitzelsmann](https://github.com/benoitzelsmann), not affiliated with Zwift or MyWhoosh. Product names and logos belong to their owners. Website: [swiftclick.org](https://swiftclick.org/). Feedback: [Facebook community](https://www.facebook.com/groups/1113287361465366/), [GitHub Issues](https://github.com/benoitzelsmann/swift-click/issues) or **Help** in the app.

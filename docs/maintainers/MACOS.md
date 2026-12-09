@@ -15,7 +15,7 @@ python3.12 -m venv .venv
 ```
 
 The script installs the pinned versions of `requirements/macos.lock.txt`, collects
-the third-party licenses into `Contents/Resources/notices` (Settings → Credits →
+the third-party licenses into `Contents/Resources/notices` (Help → About Swift Click →
 Third-party licenses), runs the tests, builds `dist/Swift Click.app` for arm64, signs it
 ad hoc (no Apple Developer account), and writes
 `dist/SwiftClick-<version>-macOS-arm64.dmg` with its SHA-256 sum. The
@@ -92,7 +92,7 @@ the Mac model and macOS version.
 1. Check the download: `shasum -a 256` matches the release's macOS SHA256SUMS file.
 2. Drag to Applications, open, Open Anyway, then allow Accessibility.
 3. Start with keep-awake off. Connect the controller (Bluetooth prompt), press each
-   button and watch *Button input* under Connections.
+   button and watch *Button input* on the Controller page.
 4. Connect MyWhoosh on the same Mac (Local Network prompt), accept OpenBikeControl in
    MyWhoosh, shift up and down, steer left and right.
 5. Media: play/pause, next, volume with Music or Spotify, then a YouTube video in Safari

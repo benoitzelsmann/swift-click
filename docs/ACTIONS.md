@@ -2,11 +2,11 @@
 
 ## Prepare your targets
 
-1. In **Actions → Mouse positions**, give a point a name and choose Capture position.
+1. In **My actions → Mouse positions**, give a point a name and choose Capture position.
    Swift Click hides for three seconds. Place the pointer on the target; capture
    saves a small preview and identifies the window under the pointer. Double-click
    a saved point to edit it or capture it again after a move or display change.
-2. In **Actions → Applications and media**, add and name any open application window.
+2. In **My actions → Applications and media**, add and name any open application window.
    **Detect** looks for MyWhoosh and media sessions reported by the system. It fills
    unconfigured defaults only when a single target is found. Otherwise select the window
    yourself. Selecting a browser (Edge or Chrome; Safari, Chrome, Edge or Brave on a Mac)
@@ -66,20 +66,20 @@ When testing from Swift Click, the starting window is Swift Click itself. With a
 controller button during a ride, it is the window active at that moment.
 
 After saving, use **Test** and **Stop**, then assign **Run routine** under
-**Settings → Buttons**. Routines run once on Simple, Double or Long; they cannot
+the **Buttons** page. Routines run once on Simple, Double or Long; they cannot
 be repeated with Continuous hold. A new window action cancels the preceding
 sequence. Disconnecting or closing Swift Click discards pending actions. If you
 switch windows manually, the routine stops instead of pulling focus back.
 
 ![Selected routine in the catalogue](images/routines.png)
 
-![Named mouse positions in the Actions catalogue](images/mouse-positions.png)
+![Named mouse positions in the My actions catalogue](images/mouse-positions.png)
 
 ## Keep the controller simple
 
 Choose **Manage presses** on the Buttons page: a check box appears beside each gesture.
 Enable only the gestures you need, then choose **Done**. Simple reacts on release.
-The following durations are defaults; edit them under **Settings → General**.
+The following durations are defaults; edit them under **Gesture timings**, below the button editor.
 Double adds up to 300 ms of waiting to Simple. Long reacts on release after 650 ms.
 Continuous hold begins at 1.5 seconds and excludes the other gestures. Without
 Long, an earlier release remains Simple; without Long or Hold, a prolonged press
@@ -91,7 +91,7 @@ and do not depend on the foreground window.
 
 Media also includes **Mute / unmute**, which toggles the system output mute once.
 Assign it to Simple, Double or Long; it is excluded from Continuous hold. Gesture
-timing details are displayed under **Settings → General**. The old direct Switch
+timing details are displayed under **Gesture timings** on the Buttons page. The old direct Switch
 windows shortcut is no longer offered; add a Switch step to a named routine instead.
 
 ## Keyboard shortcuts
@@ -113,13 +113,13 @@ Continuous hold. Files are named *Swift Click Screenshot / Recording / Replay* w
 and time, and never replace an earlier file.
 
 The first time you assign a Capture action, Swift Click asks where to save the files, then
-says they go to that folder and that it can be changed at any time in **Settings → General →
+says they go to that folder and that it can be changed at any time in **Settings →
 Screenshots and recordings**; **Choose another folder** picks a new one at once. That card
 also has **Change folder**, **Open folder**, **Default folder** to return to *Videos\Swift Click*
 (*Movies/Swift Click* on a Mac),
 and **Take a screenshot** and **Start recording** to try the settings without a controller.
 
-- **What to capture** (Settings → General): the MyWhoosh window, recorded even when another
+- **What to capture** (Settings): the MyWhoosh window, recorded even when another
   window covers it, or the entire screen that shows MyWhoosh (the main screen otherwise).
   A minimized MyWhoosh, or one on another virtual desktop, cannot be captured.
 - **Recording**: H.264 MP4 at the native resolution, up to 30 frames per second, without
@@ -135,7 +135,7 @@ and **Take a screenshot** and **Start recording** to try the settings without a 
 
 ## Adjustable durations
 
-Use **Settings → General → Button timing** to change the following values and
+Use **Gesture timings** on the Buttons page to change the following values and
 choose **Save**. **Reset timings** fills in the defaults; save to confirm the reset.
 
 | Setting | Default | Range |
@@ -159,7 +159,7 @@ it uses the list the last app sent. Brake and steering can stay down on a contin
 Junctions and ERG intensity are in the **MyWhoosh** category, shown only when Swift Click
 announces the MyWhoosh, Incyclist and others service.
 
-Choose the service under **Connections → Riding app**:
+Choose the service on the **Riding app** page:
 
 - **MyWhoosh, Incyclist and others**: the OpenBikeControl network service.
 - **TrainingPeaks Virtual**: start the connection, then pair **Swift Click** in TrainingPeaks
@@ -167,8 +167,8 @@ Choose the service under **Connections → Riding app**:
 
 ## Di2 buttons
 
-*Experimental, not yet verified on a bike.* A connected Shimano Di2 appears beside the Click under
-**Settings → Buttons**. Every Di2 key takes the same gestures and actions as a Click button. In
+*Experimental, not yet verified on a bike.* A connected Shimano Di2 appears beside the Click on the
+**Buttons** page, with chips to switch between the two. Every Di2 key takes the same gestures and actions as a Click button. In
 button mode there are up to eight keys (left and right: outer paddle, inner paddle, hood button,
 satellite button); in D-Fly mode four (Channel 1 to 4), where the Di2 itself reports simple, double and long presses. Keep real shifting in mind: in button mode the
 derailleur does not shift while Swift Click is connected. See [Shimano Di2](DI2.md).
@@ -182,4 +182,4 @@ then connect Swift Click and accept **OpenBikeControl Instance Found** with YES.
 
 ![MyWhoosh connection-service installation prompt](../swift_click/resources/assets/help/mywhoosh-service.png)
 
-The app contains the same illustrated guide under **Connections → MyWhoosh guide**.
+The app contains the same illustrated guide on the **Riding app** page (**MyWhoosh guide**), and in **Help → Guides**.

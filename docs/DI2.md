@@ -36,14 +36,14 @@ free buttons. Pick D-Fly if you want to keep shifting.
 ## Connect
 
 1. Close E-TUBE PROJECT on your phone.
-2. On **Connections → Controllers**, choose **Shimano Di2** (or **Both** to use it beside a Click).
-3. Press a shifter to wake the Di2, then click **Connect** on the Di2 card. Swift Click looks for the
+2. On **Controller**, under *Which controller do you use?*, choose **Shimano Di2** (or **Both** to use it beside a Click).
+3. Press a shifter to wake the Di2, then click **Connect** on the Di2 card, which turns green once connected. Swift Click looks for the
    Di2 and saves it.
 4. On Windows, pair when asked. Swift Click does the pairing itself with the passkey; if it cannot, pair
    in Windows Settings, Bluetooth & devices, Add device. On a Mac, accept the pairing request and enter
    the passkey.
 5. Press each paddle: **Button input** on the card shows what Swift Click receives.
-6. Assign actions under **Settings → Buttons**, in the Di2 section.
+6. Assign actions on **Buttons**. With **Both**, the chips **Zwift Click | Shimano Di2** at the top switch the editor.
 
 The passkey is **000000** unless you changed it in E-TUBE PROJECT. **Passkey** on the card changes the one
 Swift Click uses; it does not change the Di2's.

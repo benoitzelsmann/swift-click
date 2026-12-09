@@ -36,7 +36,7 @@ Five editable timing controls were added in 1.4.0. Existing configurations recei
 ## Riding apps
 
 Swift Click announces one network service at a time, chosen at first launch and under
-**Connections → Riding app**: **MyWhoosh, Incyclist and others** (OpenBikeControl's own mDNS
+**Riding app** page, *Which app do you ride with?*: **MyWhoosh, Incyclist and others** (OpenBikeControl's own mDNS
 service) or **TrainingPeaks Virtual** (Wahoo Direct Connect, which carries the OpenBikeControl
 Bluetooth service over TCP). Riding app actions appear only when the connected app, or the last
 one seen, accepts them. Junctions and ERG intensity read MyWhoosh's window and stay MyWhoosh only.

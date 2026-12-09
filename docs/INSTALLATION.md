@@ -49,13 +49,14 @@ To uninstall, quit Swift Click and move it from Applications to the Trash.
 ## First steps
 
 1. A new installation asks for English or French. You can change it later under
-   **Settings → General**.
-2. In **Connections**, choose your controller (*Auto-detect*, *Zwift Click V1* or
-   *Zwift Click V2 · right side*), wake it and choose **Connect**.
-3. Choose **Connect** for MyWhoosh, then in MyWhoosh click the **OpenBikeControl**
+   **Settings**.
+2. On **Controller**, choose your controller (*Zwift Click*, *Shimano Di2* or *Both*; under
+   **Advanced**, *Auto-detect*, *Zwift Click V1* or *Zwift Click V2 · right side*), wake it and
+   choose **Connect**.
+3. On **Riding app**, choose your app and **Connect**, then in MyWhoosh click the **OpenBikeControl**
    handlebar icon and accept with **YES**. If MyWhoosh reports *Dircon Service
    Unavailable*, accept the service installation, restart MyWhoosh and connect again.
-4. Assign your buttons under **Settings → Buttons**.
+4. Assign your buttons on **Buttons**.
 
 The left-hand Click V2 is not supported: it stays locked until the Zwift app has it
 unlocked by Zwift's servers, about once a day. Zwift Play and Zwift Ride are not
@@ -79,7 +80,7 @@ Upgrading from 4.0 to 4.1 keeps everything too. The new capture settings start w
 their defaults; the first time you assign a Capture action, Swift Click asks where to
 save screenshots and recordings.
 
-Before upgrading, you can also export your settings under **Settings → General →
+Before upgrading, you can also export your settings under **Settings →
 Settings backup**.
 
 ## Going back to an earlier version

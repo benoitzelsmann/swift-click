@@ -45,10 +45,10 @@ Export settings writes a local backup containing assignments, targets, previews 
 controller information. Restore settings preserves a recovery copy before replacing
 configuration. Treat these backup files as private.
 
-Check for updates contacts GitHub only when selected. On the Dashboard, Swift Click
+Check for updates contacts GitHub only when selected. At the top of the Controller page, Swift Click
 also asks once whether it may check for new versions automatically; if you accept, it
 sends the same request at most once a day, and you can turn it off at any time in
-Settings → Credits. GitHub receives the normal network request, including the
+Help → Updates. GitHub receives the normal network request, including the
 connection's IP address. No settings or logs are included, and nothing is downloaded
 or installed: GitHub's answer contains the latest version number and its release notes.
 When a new version is out, Swift Click shows those notes and

@@ -7,8 +7,8 @@ the [README](../../README.md#codebase); for day-to-day development see [DEVELOPM
 
 Windows and macOS (Apple Silicon) app connecting the **right-hand Zwift Click V2** or a **Zwift Click V1**
 to MyWhoosh, media controls and named mouse targets. The interface supports English and French: the language is
-asked at first launch and can be changed under Settings → General. The installer is in English.
-Choose the controller under Connections (Auto-detect, Click V1 or Click V2 right side); **Forget this
+asked at first launch and can be changed under Settings. The installer is in English.
+Choose the controller on the Controller page (Zwift Click, Shimano Di2 or Both; under Advanced, Auto-detect, Click V1 or Click V2 right side); **Forget this
 controller** clears the saved one. Click V1 support (+ and −) uses manufacturer
 byte 0x09 and the 0x37 ClickKeyPadStatus message; it is not yet qualified on real hardware and
 keep-awake/idle reconnection stay Click V2 only.
@@ -31,7 +31,7 @@ holds only the junction and ERG screen reading). TrainingPeaks Virtual does not 
 OpenBikeControl mDNS service but Wahoo Direct Connect (`_wahoo-fitness-tnp._tcp`), which tunnels
 the OpenBikeControl GATT service over TCP (`swift_click/obc/direct_connect.py`). MyWhoosh also lists
 Direct Connect trainers, so only one service is announced at a time: asked at first launch,
-changed under Connections, stored in `interface.ini` as `link/service`. Existing installations
+changed on the Riding app page, stored in `interface.ini` as `link/service`. Existing installations
 keep the OpenBikeControl service; `controller.json` is unchanged (no new schema), and 14 riding
 app actions (`OBC_ACTIONS`) were added to `ACTIONS`. The action picker shows them only when the
 connected app, or the last one seen (`apps/<service>/buttons`), accepts them. Known apps keep their
@@ -67,7 +67,7 @@ so no Game Bar or other program is needed: the MyWhoosh window, even when covere
 showing it; MP4 without sound; the last 30 seconds are kept in memory at 720p only while that
 action is assigned to an enabled press and the controller session runs. A REC badge
 (`swift_click/ui/capture_badge.py`) is excluded from the captures. The folder is asked the first
-time a Capture action is assigned (Settings → General → Screenshots and recordings).
+time a Capture action is assigned (Settings → Screenshots and recordings).
 
 Released as 4.1.0 on 2026-12-06 (beta, then promoted). After the tag, `main` gained junction and
 ERG detection at any Windows display scale, the Microsoft Store package
@@ -76,7 +76,7 @@ opt-in daily update check with a new-version notice (`swift_click/ui/updates.py`
 
 ## Version 4.0
 
-Settings → Contact shows a **Support Swift Click** card (colour coffee mug drawn by
+Help (formerly Settings → Contact) shows a **Support Swift Click** card (colour coffee mug drawn by
 `swift_click/ui/icons.py` (`coffee_pixmap`), same drawing as `site/images/coffee.svg`) with a *Buy me a coffee* button when
 `product.json` holds an `https://` `donate` link (Ko-fi today); without one the card is
 hidden. The README, the website and `.github/FUNDING.yml` carry the same Ko-fi link. The 3.7.0 beta binaries do
@@ -145,9 +145,11 @@ per-user Windows installer, integrity checks and release workflow.
 ## Use
 
 Install the Windows Setup.exe or the Mac disk image, then open Swift Click. Start a session from the
-Dashboard. Connections → Controller and MyWhoosh provide status, illustrated guides
-and troubleshooting. Settings → Buttons configures assignments. Actions groups
+bottom of the side rail, which also shows what is connected. The Controller and Riding app pages
+provide status and illustrated guides, Help the troubleshooting. Buttons configures assignments
+and gesture timings. My actions groups
 Mouse positions, Applications and media and Routines in that order, so targets are prepared before use.
+The rail (`swift_click/ui/rail.py`) folds to icons under 900 px; the minimum window is 760 px wide.
 Button-action choices remain pending until Save; Cancel keeps the previous assignment.
 The picker separates MyWhoosh, volume, playback, video and mouse actions. Each action
 shows the gestures already using it; reuse remains allowed. The window title and
@@ -160,11 +162,11 @@ enabled Simple, Double, Long and Continuous hold gestures. Simple triggers on re
 650 ms. Continuous hold starts at 1.5 seconds. All gestures are exclusive; disabled
 gestures keep their assignments. Manage these switches inline on the Buttons page.
 
-Actions → Applications and media selects MyWhoosh and media targets. Focus is restored and
+My actions → Applications and media selects MyWhoosh and media targets. Focus is restored and
 verified before targeted input, with no input on denied activation. Video sends
 complete arrow presses; MyWhoosh directions sent by keyboard hold A / D. All held keys are
 released on cancellation or focus loss. Gears still use OpenBikeControl regardless
-of focus. Actions → Routines provides guided show, video-seek and saved-click
+of focus. My actions → Routines provides guided show, video-seek and saved-click
 templates with optional return to the previous window. Give the video player focus
 inside the selected browser window for arrow commands.
 Seek amounts depend on the player, usually five seconds on YouTube and ten on Netflix.
@@ -176,10 +178,10 @@ button returns to its action picker, where Save confirms the assignment. Named c
 unless the physical mouse moves. A click can change the active window. Recapture
 a target after moving its window or changing display resolution or scaling.
 
-The Dashboard shows connection states and an Open MyWhoosh button. That button
+The Riding app card shows the connection state and an Open MyWhoosh button. That button
 uses the registered Start-menu application identity or activates the running game;
 it does not start the Swift Click network connection. Routine results stay on the
-Actions pages. Routines use a catalogue and a separate create/edit view, with
+My actions pages. Routines use a catalogue and a separate create/edit view, with
 existing windows and positions selected by name. Native app icons identify windows.
 
 MyWhoosh reaches Swift Click on TCP port 8080, announced on the local network by mDNS.
