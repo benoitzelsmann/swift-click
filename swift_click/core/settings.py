@@ -70,7 +70,10 @@ DEFAULT = {"schema":CURRENT_SCHEMA,"address":"","model":"click_v2_right","prefer
            "enabled":{key:{kind:kind == "short" for kind in GESTURES} for key in CONTROLLER_KEYS},
            "positions":{}, "windows":{}, "window_roles":{}, "routines":{},"timings":copy.deepcopy(TIMING_DEFAULTS),
            "navigation":{"press_ms":500,"route_via":"network","intensity_clicks":1},
-           "capture":copy.deepcopy(CAPTURE_DEFAULTS)}
+           "capture":copy.deepcopy(CAPTURE_DEFAULTS),
+           # Named button configurations; "buttons" and "enabled" above are the active one's, live.
+           "profiles":{}, "profile":""}
+PROFILE_NAME_MAX = 40
 
 
 def model_keys(config):
@@ -373,21 +376,71 @@ def _validate(config):
         if not isinstance(gestures,dict) or set(gestures) != set(GESTURES):
             raise ValueError("Each button requires four gestures")
         for kind,binding in gestures.items():
-            action = action_id(binding)
-            if action not in (REPEATABLE if kind == "hold" else ASSIGNABLE):
-                raise ValueError("Action not allowed for this gesture")
-            if action == "mouse_position":
-                if not isinstance(binding,dict) or set(binding) != {"action","position_id"} or binding["position_id"] not in points:
-                    raise ValueError("Choose a saved position")
-            elif action == "routine":
-                if not isinstance(binding,dict) or set(binding) != {"action","routine_id"} or binding["routine_id"] not in routines:
-                    raise ValueError("Choose a routine")
-            elif action == "key_shortcut":
-                from swift_click.system.keyboard_shortcuts import validate_shortcut
-                validate_shortcut(binding)
-            elif not isinstance(binding,str):
-                raise ValueError("Invalid assignment")
+            check_binding(kind, binding, points, routines)
+    validate_profiles(result, points, routines)
     return result
+
+
+def check_binding(kind, binding, points, routines):
+    action = action_id(binding)
+    if action not in (REPEATABLE if kind == "hold" else ASSIGNABLE):
+        raise ValueError("Action not allowed for this gesture")
+    if action == "mouse_position":
+        if not isinstance(binding,dict) or set(binding) != {"action","position_id"} or binding["position_id"] not in points:
+            raise ValueError("Choose a saved position")
+    elif action == "routine":
+        if not isinstance(binding,dict) or set(binding) != {"action","routine_id"} or binding["routine_id"] not in routines:
+            raise ValueError("Choose a routine")
+    elif action == "key_shortcut":
+        from swift_click.system.keyboard_shortcuts import validate_shortcut
+        validate_shortcut(binding)
+    elif not isinstance(binding,str):
+        raise ValueError("Invalid assignment")
+
+
+def stored_assignments(buttons, enabled, points, routines):
+    """A saved configuration's assignments, repaired rather than refused.
+
+    Only the active configuration is checked as it is edited: in the others, a deleted position or
+    routine, or a button unknown to this version, simply becomes None."""
+    buttons = buttons if isinstance(buttons, dict) else {}
+    enabled = enabled if isinstance(enabled, dict) else {}
+    clean_buttons, clean_enabled = copy.deepcopy(DEFAULT["buttons"]), copy.deepcopy(DEFAULT["enabled"])
+    for key in CONTROLLER_KEYS:
+        gestures, flags = buttons.get(key), enabled.get(key)
+        for kind in GESTURES:
+            if isinstance(gestures, dict) and kind in gestures:
+                try:
+                    check_binding(kind, gestures[kind], points, routines)
+                except (ValueError, TypeError, KeyError, AttributeError):
+                    pass
+                else:
+                    clean_buttons[key][kind] = copy.deepcopy(gestures[kind])
+            if isinstance(flags, dict) and type(flags.get(kind)) is bool:
+                clean_enabled[key][kind] = flags[kind]
+    return clean_buttons, clean_enabled
+
+
+def validate_profiles(result, points, routines):
+    from swift_click.core.riding_app import APPS
+    profiles = result.setdefault("profiles", {})
+    if not isinstance(profiles, dict):
+        raise ValueError("Invalid configurations")
+    for ident, profile in profiles.items():
+        if not isinstance(ident, str) or str(uuid.UUID(ident)) != ident or not isinstance(profile, dict):
+            raise ValueError("Invalid configuration")
+        name = profile.get("name")
+        if not isinstance(name, str) or not 1 <= len(name.strip()) <= PROFILE_NAME_MAX:
+            raise ValueError("Configuration name required (40 characters maximum)")
+        if profile.get("app") not in APPS:
+            raise ValueError("Invalid configuration")
+        used = profile.setdefault("used", 0)
+        if type(used) is not int or used < 0:
+            raise ValueError("Invalid configuration")
+        buttons, enabled = stored_assignments(profile.get("buttons"), profile.get("enabled"), points, routines)
+        profiles[ident] = {"name": name, "app": profile["app"], "used": used, "buttons": buttons, "enabled": enabled}
+    if result.setdefault("profile", "") not in profiles:
+        result["profile"] = ""
 
 
 def write_config(path, config):

@@ -30,7 +30,9 @@ from swift_click.ui.controls import GestureCheck, KeyboardButton, SelectionList,
 from swift_click.ui.icons import action_icon, icon
 
 # Actions that only exist in MyWhoosh: screen reading and clicks in its own window.
-MYWHOOSH_ONLY = ("junction_left", "junction_straight", "junction_right", "intensity_down", "intensity_up")
+from swift_click.core.riding_app import MYWHOOSH, ONLY  # noqa: E402
+
+MYWHOOSH_ONLY = ONLY[MYWHOOSH]
 ACTION_GROUPS = {
     # Everything the bike app does, named after the app in use (MyWhoosh or TPV): its
     # OpenBikeControl buttons, and MyWhoosh's junctions and ERG intensity when it is the app.
@@ -66,6 +68,8 @@ AROUND_PLACES = {
             "di2_right_inner": (3, 4, 5), "di2_right_sat": (4, 4, 5),
             "di2_ch1": (1, 0, 1), "di2_ch2": (2, 0, 1), "di2_ch3": (1, 4, 5), "di2_ch4": (2, 4, 5)}}
 AROUND_STRETCH = {"click_v2_right": (4, 3, 3, 3, 3, 4), "click_v1": (4, 3, 3, 3, 3, 4), "di2": (5, 5, 6, 6, 5, 5)}
+# Every card has the same width, within these bounds, and leans towards the picture.
+CARD_WIDTH = (200, 300)
 MODEL_TITLES = {"click_v2_right": "Zwift Click V2 · Right", "click_v1": "Zwift Click V1"}
 
 
@@ -289,7 +293,7 @@ class AssignmentButton(KeyboardButton):
         self.setText("\n".join(lines))
         # Cut text keeps its whole name in the tooltip.
         self.setToolTip(text if " ".join(lines) != text else "")
-        height = (26, 48, 66)[len(lines) - 1]
+        height = (28, 48, 66)[len(lines) - 1]
         if self.height() != height or self.minimumHeight() != height:
             self.setFixedHeight(height)
 
@@ -563,6 +567,9 @@ class ControllerEditor(QWidget):
         self.show_actions()
         self.save_button.setEnabled(True)
         self.settings.setCurrentIndex(1)
+        # While an action is chosen, only the picker shows: configurations and tabs step aside.
+        self.window_owner.profile_bar.hide()
+        self.window_owner.buttons_device.hide()
 
     def picker_width(self, wanted):
         """The picker's minimum width, never more than the page can show."""
@@ -830,6 +837,11 @@ class ControllerEditor(QWidget):
     def end_edit(self):
         self.pending = None
         self.settings.setCurrentIndex(0)
+        owner = self.window_owner
+        if hasattr(owner, "profile_bar"):
+            owner.profile_bar.reload()
+            from swift_click.core.settings import uses_click, uses_di2
+            owner.buttons_device.setVisible(uses_click(owner.controller.config) and uses_di2(owner.controller.config))
         field = getattr(self, "field", None)
         if field is not None:
             field.setFocus()
@@ -932,6 +944,18 @@ class ControllerEditor(QWidget):
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self.arrange()
+        self.size_cards()
+
+    def size_cards(self):
+        """One width for every card: what is left beside the picture, split between both sides."""
+        picture = 300 if getattr(self, "device", "click") == "di2" else 230
+        spacing = self.grid.horizontalSpacing() * 4
+        low, high = CARD_WIDTH
+        width = max(low, min(high, (self.width() - picture - spacing) // 2))
+        if getattr(self, "card_width", None) != width:
+            self.card_width = width
+            for frame in self.cards.values():
+                frame.setFixedWidth(width)
 
     def arrange(self, force=False):
         """Place the cards around the picture, always: their labels wrap rather than move away."""
@@ -960,8 +984,11 @@ class ControllerEditor(QWidget):
         for key, frame in self.cards.items():
             if key in AROUND_PLACES[kind]:
                 row, first, last = AROUND_PLACES[kind][key]
+                # Cards lean towards the picture: left ones to the right of their cell, and so on.
+                side = (Qt.AlignmentFlag.AlignRight if last <= 2 else Qt.AlignmentFlag.AlignLeft if first >= 3
+                        else Qt.AlignmentFlag.AlignHCenter)
                 # Re-add before showing: a parentless card would open as its own window.
-                grid.addWidget(frame, row, first, 1, last - first + 1, Qt.AlignmentFlag.AlignVCenter)
+                grid.addWidget(frame, row, first, 1, last - first + 1, side | Qt.AlignmentFlag.AlignVCenter)
         # The Click photo takes the free height; Di2 cards spread along the levers' height.
         for row in ((1, 2, 3, 4) if di2 else (2,)):
             grid.setRowStretch(row, 1)
@@ -970,6 +997,7 @@ class ControllerEditor(QWidget):
             frame.setVisible(key in self.keys)
         picture.setVisible(True)
         (self.photo if di2 else self.di2_image).setVisible(False)
+        self.size_cards()
 
     def device_keys(self):
         """Keys of the controller shown, for Reset."""
@@ -1294,17 +1322,28 @@ def build_buttons_page(w):
     from swift_click.ui.connection_help import Disclosure
     from swift_click.ui.controls import ChoiceGroup
     from swift_click.ui.timing_view import TimingSettings
-    # With both controllers, these chips switch the editor between them.
-    w.buttons_device = ChoiceGroup(translate=True)
-    w.buttons_device.setAccessibleName("Controller shown")
-    for text, value in (("Zwift Click", "click"), ("Shimano Di2", "di2")):
-        w.buttons_device.addItem(text, value)
-    w.buttons_device.currentIndexChanged.connect(lambda _: w.refresh())
-    page, box = make_page("Controller buttons", "", action=w.buttons_device)
+    from swift_click.ui.icons import icon
+    from swift_click.ui.profiles_view import ProfileBar
+    page, box = make_page("Controller buttons", "")
+    # Saved sets of assignments, each for one riding app.
+    w.profile_bar = ProfileBar(w)
+    box.addWidget(w.profile_bar)
     surface, content = card()
     content.setContentsMargins(20, 20, 20, 20)
     content.setSpacing(16)
     box.addWidget(surface, 1)
+    # With both controllers, these tabs head the editor: which controller's buttons are shown.
+    w.buttons_device = ChoiceGroup(translate=True)
+    w.buttons_device.setAccessibleName("Controller shown")
+    for text, value, symbol in (("Zwift Click", "click", "controller"), ("Shimano Di2", "di2", "levers")):
+        w.buttons_device.addItem(text, value)
+        tab = w.buttons_device.buttons[-1]
+        tab.setObjectName("deviceTab")
+        tab.setIcon(icon(symbol))
+        tab.setIconSize(QSize(22, 22))
+        tab.setMinimumWidth(190)
+    w.buttons_device.currentIndexChanged.connect(lambda _: w.refresh())
+    content.addWidget(w.buttons_device)
     w.buttons_note = label("", "muted")
     w.buttons_note.setWordWrap(True)
     w.buttons_note.hide()

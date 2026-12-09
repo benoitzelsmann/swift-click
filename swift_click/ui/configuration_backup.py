@@ -91,6 +91,8 @@ def choose_import(window):
         window.mouse_page.cancel()
         window.windows_page.finish()
         window.routines_page.finish()
+        from swift_click.ui.profiles_view import follow_profile
+        follow_profile(window)
         window.load_bindings()
         window.mouse_page.reload()
         window.windows_page.reload()

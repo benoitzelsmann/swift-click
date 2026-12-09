@@ -100,6 +100,10 @@ QFrame#card { background:@surface; border:1px solid @border; border-radius:16px;
 QFrame#card[live="true"] { background:@live; border-color:@live_line; }
 QFrame#binding { background:@surface; border:1px solid @border; border-radius:12px; }
 QFrame#binding[selected="true"] { background:@selection; border-color:@accent; }
+QFrame#profileBar { background:@surface; border:1px solid @border; border-radius:14px; }
+QPushButton#deviceTab { background:@subtle; border:1px solid @border; border-radius:12px; padding:10px 22px; font-size:15px; font-weight:600; color:@muted; }
+QPushButton#deviceTab:hover { border-color:@strong_border; color:@text; }
+QPushButton#deviceTab:checked { background:@selection; border:2px solid @accent; color:@text; }
 QFrame#separator { background:@border; border:0; }
 QFrame#recoveryNotice { background:@selection; border-bottom:1px solid @accent; }
 QFrame#updateNotice { background:@selection; border:1px solid @accent; border-radius:16px; }

@@ -15,6 +15,8 @@ PROGRAMS = {MYWHOOSH: ("mywhoosh",), TPV: ("tpvirtual",)}
 # Names in the Windows Start menu (Get-StartApps) and in the macOS Applications folder.
 START_MENU = {MYWHOOSH: r"^MyWhoosh(?: HD)?$", TPV: r"^(?:TPVirtual|TrainingPeaks Virtual)$"}
 MAC_NAMES = {MYWHOOSH: "MyWhoosh", TPV: "TPVirtual"}
+# Actions only one app understands: MyWhoosh junction buttons and ERG intensity.
+ONLY = {MYWHOOSH: ("junction_left", "junction_straight", "junction_right", "intensity_down", "intensity_up")}
 _current = MYWHOOSH
 
 
@@ -31,6 +33,11 @@ def set_current(app):
 
 def name(app=None):
     return NAMES[app or _current]
+
+
+def supports(app, action):
+    """Whether an action means something to the app: another app's own actions do not."""
+    return not any(action in actions for other, actions in ONLY.items() if other != app)
 
 
 def is_app_path(path, app=None):

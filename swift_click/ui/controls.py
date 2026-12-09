@@ -437,6 +437,8 @@ class ChoiceGroup(QWidget):
     def clear(self):
         for button in self.buttons:
             self.flow.removeWidget(button)
+            # Hidden at once: until it is deleted, a removed chip would still be drawn.
+            button.hide()
             button.deleteLater()
         self.buttons, self.values = [], []
         if self.index != -1:

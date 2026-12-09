@@ -144,6 +144,51 @@ class RidingAppWindowTests(unittest.TestCase):
         self.assertNotIn("intensity_up", shown)
         self.assertIn("shift_up", shown)
 
+    def test_each_app_rides_with_its_own_configuration(self):
+        w = self.window
+        config = w.controller.config
+        self.assertEqual([p["name"] for p in config["profiles"].values()], ["MyWhoosh"])
+        w.bindings["a", "short"].set_action("junction_left")
+        w.bindings["y", "short"].set_action("shift_up")
+        w.save_bindings()
+        w.service_choice.choose(w.service_choice.findData(DIRECT_CONNECT))
+        config = w.controller.config
+        self.assertEqual(sorted(p["name"] for p in config["profiles"].values()), ["MyWhoosh", "TPV"])
+        # TPV has no junction buttons: that assignment stays with the MyWhoosh configuration.
+        self.assertEqual(w.bindings["a", "short"].action, "none")
+        self.assertEqual(w.bindings["y", "short"].action, "shift_up")
+        self.assertEqual(w.profile_bar.choice.currentText(), "TPV")
+        w.service_choice.choose(w.service_choice.findData(OPENBIKECONTROL))
+        self.assertEqual(w.bindings["a", "short"].action, "junction_left")
+
+    def test_choosing_a_configuration_of_the_other_app_switches_the_app(self):
+        from swift_click.core import profiles
+        w = self.window
+        config = profiles.for_app(w.controller.config, "tpv", "TPV")
+        config = profiles.for_app(config, "mywhoosh", "MyWhoosh")
+        w.controller.save(config)
+        w.profile_bar.reload()
+        tpv = next(ident for ident, p in config["profiles"].items() if p["app"] == "tpv")
+        w.profile_bar.choice.choose(w.profile_bar.choice.findData(tpv))
+        self.assertEqual(w.controller.config["profile"], tpv)
+        self.assertEqual(current_service(w.preferences), DIRECT_CONNECT)
+        self.assertEqual(w.service_choice.currentData(), DIRECT_CONNECT)
+        self.assertEqual(w.open_game_button.text(), "Open TPV")
+
+    def test_new_rename_and_delete_a_configuration(self):
+        w = self.window
+        with patch("swift_click.ui.profiles_view.ask_name", return_value="ERG"):
+            w.profile_bar.actions["plus"].click()
+        self.assertEqual(w.profile_bar.choice.currentText(), "ERG")
+        self.assertTrue(w.profile_bar.actions["trash"].isEnabled())
+        with patch("swift_click.ui.profiles_view.ask_name", return_value="Free ride"):
+            w.profile_bar.actions["edit"].click()
+        self.assertEqual(w.profile_bar.choice.currentText(), "Free ride")
+        with patch("swift_click.ui.controls.confirm_dialog", return_value=True):
+            w.profile_bar.actions["trash"].click()
+        self.assertEqual(w.profile_bar.choice.currentText(), "MyWhoosh")
+        self.assertFalse(w.profile_bar.actions["trash"].isEnabled())
+
     def test_first_launch_question_defaults_to_openbikecontrol(self):
         with patch("swift_click.ui.app_link.QDialog.exec", return_value=1):
             self.assertEqual(ask_first_service(), OPENBIKECONTROL)

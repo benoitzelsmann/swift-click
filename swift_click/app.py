@@ -99,6 +99,8 @@ class MainWindow(QMainWindow):
         build_ui(self)
         QApplication.instance().styleHints().colorSchemeChanged.connect(self.system_appearance_changed)
         self.load_networks()
+        from swift_click.ui.profiles_view import ensure_profiles
+        ensure_profiles(self)
         self.load_bindings()
         for select in self.bindings.values():
             select.changed.connect(self.save_bindings)

@@ -900,5 +900,17 @@
   "Your riding app, an app or a website.": "Votre appli vélo, une application ou un site.",
   "Independent of Zwift, MyWhoosh, TrainingPeaks and Shimano. Names and logos belong to their owners.": "Indépendant de Zwift, MyWhoosh, TrainingPeaks et Shimano. Noms et logos appartiennent à leurs propriétaires.",
   "<b>Grey LAN:</b> check Direct Connect under Connectivity and allow Bonjour if MyWhoosh asks.<br><b>No prompt:</b> start the Swift Click connection, then click the OpenBikeControl handlebar in MyWhoosh.<br><b>Two devices:</b> use the same local network. If discovery fails, check the selected network and network permissions.<br><b>Connected but not shifting:</b> check the controller, assignments on the Buttons page and Virtual Shifting in MyWhoosh.<br><b>TPV:</b> choose TrainingPeaks Virtual on the Riding app page, then pair Swift Click in TPV's pairing screen.": "<b>LAN gris :</b> vérifiez Direct Connect dans Connectivity et autorisez Bonjour si demandé.<br><b>Aucune fenêtre :</b> démarrez le lien Swift Click puis cliquez sur le guidon OpenBikeControl dans MyWhoosh.<br><b>Deux appareils :</b> utilisez le même réseau local. Vérifiez le réseau choisi et les autorisations si la découverte échoue.<br><b>Connecté sans vitesses :</b> vérifiez la manette, les affectations sur la page Boutons et Virtual Shifting dans MyWhoosh.<br><b>TPV :</b> choisissez TrainingPeaks Virtual sur la page Appli vélo, puis appairez Swift Click dans l’écran d’appairage de TPV.",
-  "Also for Incyclist and the other OpenBikeControl apps.": "Fonctionne aussi avec Incyclist et les autres applis OpenBikeControl."
+  "Also for Incyclist and the other OpenBikeControl apps.": "Fonctionne aussi avec Incyclist et les autres applis OpenBikeControl.",
+  "Configuration": "Configuration",
+  "New": "Nouvelle",
+  "New configuration": "Nom de la nouvelle configuration",
+  "Rename configuration": "Nouveau nom de la configuration",
+  "Delete configuration": "Supprimer la configuration",
+  "Delete “{name}” and its button assignments?": "Supprimer « {name} » et ses affectations de boutons ?",
+  "{name} · for {app}": "{name} · pour {app}",
+  "Keep at least one configuration.": "Gardez au moins une configuration.",
+  "This configuration no longer exists.": "Cette configuration n’existe plus.",
+  "Configuration name required (40 characters maximum)": "Nom de configuration requis (40 caractères maximum)",
+  "Invalid configurations": "Configurations invalides",
+  "Invalid configuration": "Configuration invalide"
 }

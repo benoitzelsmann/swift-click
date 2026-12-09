@@ -6,8 +6,8 @@ picture's width and height, so the widget can highlight a pressed switch and anc
 """
 from functools import lru_cache
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QFont, QPainter, QPen, QPixmap
+from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt
+from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from swift_click.core.i18n import tr
@@ -60,18 +60,36 @@ def shown_x(x):
     return x if x <= GAP[0] else x - (GAP[1] - GAP[0])
 
 
+@lru_cache(maxsize=48)
+def reduced(mode, left, right, width, height):
+    """Part of the drawing (x from left to right, in grid units) reduced to width x height pixels.
+
+    Painting the full picture straight into a small rectangle samples it coarsely and the thin
+    lines break up; an area-averaged reduction keeps them smooth at any size."""
+    image = picture(mode).toImage().convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+    ratio = image.width() / WIDTH
+    part = image.copy(QRect(round(left * ratio), 0, round((right - left) * ratio), image.height()))
+    return QPixmap.fromImage(part.scaled(width, height, Qt.AspectRatioMode.IgnoreAspectRatio,
+                                         Qt.TransformationMode.SmoothTransformation))
+
+
+def draw_part(painter, target, left, right):
+    """Draw part of the drawing into target at the screen's real pixel density."""
+    density = painter.device().devicePixelRatioF() if painter.device() is not None else 1.
+    width, height = max(1, round(target.width() * density)), max(1, round(target.height() * density))
+    pixmap = reduced(current_mode(), left, right, width, height)
+    painter.drawPixmap(target, pixmap, QRectF(pixmap.rect()))
+
+
 def paint_picture(painter, rect, opacity=1.):
     """Both levers fitted into rect, without the empty middle."""
     target, scale = fitted(rect)
     painter.save()
     painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
     painter.setOpacity(opacity)
-    image = picture(current_mode())
-    ratio = image.width() / WIDTH
     for start, end in ((0, GAP[0]), (GAP[1], WIDTH)):
-        source = QRectF(start * ratio, 0, (end - start) * ratio, image.height())
-        painter.drawPixmap(QRectF(target.left() + shown_x(start) * scale, target.top(),
-                                  (end - start) * scale, HEIGHT * scale), image, source)
+        draw_part(painter, QRectF(target.left() + shown_x(start) * scale, target.top(),
+                                  (end - start) * scale, HEIGHT * scale), start, end)
     painter.restore()
 
 

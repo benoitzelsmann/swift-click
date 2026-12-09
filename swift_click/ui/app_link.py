@@ -83,15 +83,24 @@ def app_title(w):
     return riding_app.name()
 
 
-def choose_service(w, value):
+def set_service(w, value):
+    """Ride with another app: save the choice and restart a running link on its service."""
     if value not in SERVICES or value == current_service(w.preferences):
-        return
+        return False
     w.preferences.setValue(SERVICE_KEY, value)
     w.preferences.sync()
     riding_app.set_current(app_of(value))
     if w.service_task and not w.service_task.done():
         w.launch(w.recover_link())
-    w.refresh()
+    return True
+
+
+def choose_service(w, value):
+    """The app chosen on the Riding app page: its configuration's buttons come with it."""
+    if set_service(w, value):
+        from swift_click.ui.profiles_view import ride_with
+        ride_with(w, app_of(value))
+        w.refresh()
 
 
 def refresh_app_card(w, running):

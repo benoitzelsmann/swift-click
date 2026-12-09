@@ -73,6 +73,17 @@ def _render_icon(name, color):
         painter.drawLine(20,17,4,17)
         painter.drawLine(8,13,4,17)
         painter.drawLine(4,17,8,21)
+    elif name == "levers":
+        # A drop-bar lever seen from the side: hood, blade and its shift paddle.
+        hood = QPainterPath(QPointF(4, 11))
+        hood.cubicTo(4, 6, 8, 3, 12, 3)
+        hood.cubicTo(15, 3, 16.5, 5, 15.5, 7.5)
+        hood.cubicTo(14.5, 10, 14.5, 15, 19, 20.5)
+        painter.drawPath(hood)
+        painter.drawLine(QPointF(4, 11), QPointF(12, 11))
+        paddle = QPainterPath(QPointF(12, 11))
+        paddle.cubicTo(12, 15, 13, 18, 16, 21)
+        painter.drawPath(paddle)
     elif name == "controller":
         painter.drawRoundedRect(QRectF(3,6,18,12),4,4)
         painter.drawLine(6,12,10,12)

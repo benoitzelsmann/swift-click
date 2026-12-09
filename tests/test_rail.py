@@ -29,7 +29,8 @@ from swift_click.ui.desktop import (
 from swift_click.ui.rail import COMPACT_BELOW, COMPACT_WIDTH, RAIL_WIDTH
 
 TOP_LEVEL_KEYS = {"schema", "address", "model", "preferred_model", "idle_recovery_s", "devices", "di2", "buttons",
-                  "enabled", "positions", "windows", "window_roles", "routines", "timings", "navigation", "capture"}
+                  "enabled", "positions", "windows", "window_roles", "routines", "timings", "navigation", "capture",
+                  "profiles", "profile"}
 
 
 class RailTests(unittest.TestCase):
@@ -303,9 +304,10 @@ class RailTests(unittest.TestCase):
         self.assertFalse(w.di2_photo.image.dim)
         self.assertEqual(w.di2_photo.property("live"), True)
         row = w.rail.rows["di2"]
-        self.assertTrue(row.levers)
+        # Too small for the drawing, the rail row shows a lever symbol of its own.
+        self.assertEqual(row.symbol, "levers")
         self.assertFalse(row.picture.pixmap().isNull())
-        self.assertNotEqual(w.rail.rows["click"].levers, row.levers)
+        self.assertNotEqual(w.rail.rows["click"].symbol, row.symbol)
 
     def test_rail_shows_no_english_in_french(self):
         import re

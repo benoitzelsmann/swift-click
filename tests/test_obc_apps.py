@@ -160,6 +160,19 @@ class DirectConnectTests(unittest.IsolatedAsyncioTestCase):
         self.assertIs(self.shifter.supports(0x40), False)
         self.assertEqual(len(self.shifter.app_clients()), 1)
 
+    async def test_notifications_without_a_value_byte_mean_on(self):
+        self.assertEqual(await self.request(dc.ENABLE_NOTIFICATIONS, dc.BUTTON_STATE),
+                         (dc.ENABLE_NOTIFICATIONS, 1, 0, dc.BUTTON_STATE))
+        self.assertEqual(await self.response(), (dc.NOTIFICATION, 0, 0, dc.BUTTON_STATE + b"\x01"))
+        self.assertEqual(len(self.shifter.app_clients()), 1)
+
+    async def test_notifications_on_another_characteristic_are_accepted(self):
+        # Refused, an app may never go on to subscribe to the buttons.
+        self.assertEqual(await self.request(dc.ENABLE_NOTIFICATIONS, dc.HAPTIC + b"\x01"),
+                         (dc.ENABLE_NOTIFICATIONS, 1, 0, dc.HAPTIC))
+        self.assertEqual(await self.response(), (dc.NOTIFICATION, 0, 0, dc.BUTTON_STATE + b"\x01"))
+        self.assertTrue(await self.shifter.shift(0x01, duration=0))
+
     async def test_split_and_grouped_requests(self):
         data = dc.frame(dc.DISCOVER_SERVICES, 7) + dc.frame(0x07, 8)
         self.writer.write(data[:3])

@@ -194,7 +194,7 @@ def refresh_devices(w, status):
     if w.di2_status.property("statusColor") != status_color:
         w.di2_status.setStyleSheet(f"color:{status_color};font-weight:500")
         w.di2_status.setProperty("statusColor", status_color)
-    w.buttons_device.setVisible(click and di2)
+    w.buttons_device.setVisible(click and di2 and w.editor.settings.currentIndex() == 0)
     shown = w.buttons_device.currentData() if click and di2 else ("di2" if di2 else "click")
     # The editor follows what the Di2 really sends: a wired unit answers on D-Fly channels even
     # when the setting says buttons.

@@ -122,9 +122,12 @@ def answer(shifter, link, message, payload):
         if target == HAPTIC:
             return SUCCESS, target, False  # Haptic feedback, not implemented.
         return NOT_SUPPORTED, b"", False
-    if target != BUTTON_STATE or not value:
-        return NOT_SUPPORTED, b"", False
-    enable = value[0] != 0
+    # A request without its on/off byte means on. Notifications asked on another characteristic
+    # are accepted too: refusing them can stop an app before it subscribes to the buttons, and
+    # button states only ever travel on Button State.
+    enable = not value or value[0] != 0
+    if target != BUTTON_STATE:
+        LOG.info("Direct Connect notifications %s on %s", "on" if enable else "off", uuid.UUID(bytes=target))
     became = enable and not link.notifying
     link.notifying = enable
     if not enable:
@@ -163,7 +166,8 @@ async def serve(shifter, reader, writer):
                 del buffer[:HEADER.size + length]
                 code, body, became_target = answer(shifter, link, message, payload)
                 if code != SUCCESS:
-                    LOG.info("Direct Connect request 0x%02x answered with code %s", message, code)
+                    LOG.info("Direct Connect request 0x%02x answered with code %s · payload %s", message, code,
+                             payload[:40].hex())
                 writer.write(frame(message, sequence, body if code == SUCCESS else b"", code))
                 await writer.drain()
                 if became_target:

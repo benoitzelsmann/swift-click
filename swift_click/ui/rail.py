@@ -23,30 +23,17 @@ from swift_click.ui.icons import icon
 
 def paint_levers(painter, rect, live):
     """One Di2 lever fitted into a small square tile, faded until the Di2 is connected."""
-    from swift_click.ui.di2_diagram import picture
-    from swift_click.ui.theme import current_mode
-    image = picture(current_mode())
+    from swift_click.ui.di2_diagram import HEIGHT, WIDTH, draw_part
     # The right-hand lever: a pair would be too small to read in a square tile.
-    source = QRectF(image.width() / 2, 0, image.width() / 2, image.height())
-    scale = min(rect.width() / source.width(), rect.height() / source.height())
-    target = QRectF(0, 0, source.width() * scale, source.height() * scale)
+    left = WIDTH / 2
+    scale = min(rect.width() / (WIDTH - left), rect.height() / HEIGHT)
+    target = QRectF(0, 0, (WIDTH - left) * scale, HEIGHT * scale)
     target.moveCenter(QRectF(rect).center())
     painter.save()
     painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
     painter.setOpacity(1. if live else .75)
-    painter.drawPixmap(target, image, source)
+    draw_part(painter, target, left, WIDTH)
     painter.restore()
-
-
-def levers_pixmap(width, height, live, ratio=2):
-    pixmap = QPixmap(width * ratio, height * ratio)
-    pixmap.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(pixmap)
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    paint_levers(painter, QRectF(0, 0, width * ratio, height * ratio), live)
-    painter.end()
-    pixmap.setDevicePixelRatio(ratio)
-    return pixmap
 
 
 RAIL_WIDTH = 232
@@ -101,10 +88,9 @@ class RailButton(KeyboardButton):
 class StatusRow(QFrame):
     """A compact card for one controller or the riding app; light green while connected."""
 
-    def __init__(self, symbol, levers=False):
+    def __init__(self, symbol):
         super().__init__()
         self.setObjectName("railStatus")
-        self.levers = levers
         self.name = ""
         self.state = ""
         self.compact = False
@@ -165,8 +151,6 @@ class StatusRow(QFrame):
                 painter.end()
                 pixmap = faded
             self.picture.setPixmap(pixmap)
-        elif self.levers:
-            self.picture.setPixmap(levers_pixmap(20, 20, live))
         else:
             self.picture.setPixmap(icon(self.symbol, role="success" if live else "muted").pixmap(18, 18))
 
@@ -259,7 +243,7 @@ class SideRail(QFrame):
         self.state.setObjectName("railState")
         self.state.setStyleSheet("font-size:13px")
         inside.addWidget(self.state)
-        self.rows = {"click": StatusRow("controller"), "di2": StatusRow("controller", levers=True), "app": StatusRow("bike")}
+        self.rows = {"click": StatusRow("controller"), "di2": StatusRow("levers"), "app": StatusRow("bike")}
         for row in self.rows.values():
             inside.addWidget(row)
         self.session_button = push("Start session", window.toggle_session, True)
