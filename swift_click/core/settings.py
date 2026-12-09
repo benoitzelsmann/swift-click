@@ -23,8 +23,8 @@ ACTIONS = {"none": (None,"None"), "shift_up": (1,"Gear up"), "shift_down": (2,"G
            "volume_mute": (None,"Mute / unmute"),
            "seek_forward": (None,"Seek forward"), "mouse_click": (None,"Left click"),
            "mouse_position": (None,"Click saved position"),
-           "whoosh_left": (None,"Move left — MyWhoosh"),
-           "whoosh_right": (None,"Move right — MyWhoosh"),
+           "whoosh_left": (None,"Steer left"),
+           "whoosh_right": (None,"Steer right"),
            "junction_left": (None,"Junction left"), "junction_straight": (None,"Junction straight"),
            "junction_right": (None,"Junction right"),
            "intensity_down": (None,"ERG intensity −"), "intensity_up": (None,"ERG intensity +"),
@@ -32,8 +32,17 @@ ACTIONS = {"none": (None,"None"), "shift_up": (1,"Gear up"), "shift_down": (2,"G
            "key_shortcut": (None,"Keyboard shortcut"),
            "capture_screenshot": (None,"Screenshot"), "capture_record": (None,"Start / stop recording"),
            "capture_replay": (None,"Save last 30 seconds")}
+# Riding app buttons from the OpenBikeControl list, offered when the connected app accepts them.
+OBC_ACTIONS = {"obc_brake": (0x1A,"Brake"), "obc_pause": (0x33,"Pause"), "obc_resume": (0x34,"Resume"),
+               "obc_skip_interval": (0x32,"Next interval"),
+               "obc_difficulty_up": (0x30,"Difficulty +"), "obc_difficulty_down": (0x31,"Difficulty −"),
+               "obc_u_turn": (0x37,"U-turn"), "obc_camera": (0x40,"Camera view"),
+               "obc_hud": (0x44,"Show / hide HUD"), "obc_map": (0x45,"Show / hide map"),
+               "obc_power_up_1": (0x50,"Power-up 1"), "obc_power_up_2": (0x51,"Power-up 2"),
+               "obc_power_up_3": (0x52,"Power-up 3"), "obc_cruise": (0x3C,"Cruise control")}
+ACTIONS.update(OBC_ACTIONS)
 ASSIGNABLE = tuple(ACTIONS)
-REPEATABLE = ("volume_down","volume_up","seek_back","seek_forward","whoosh_left","whoosh_right","none")
+REPEATABLE = ("volume_down","volume_up","seek_back","seek_forward","whoosh_left","whoosh_right","obc_brake","none")
 CURRENT_SCHEMA = 6
 # Screenshots and recordings: an empty folder means the default Videos/Swift Click folder.
 CAPTURE_SOURCES = ("mywhoosh", "screen")

@@ -3,7 +3,7 @@ import asyncio
 import unittest
 from unittest.mock import AsyncMock, Mock
 
-from swift_click.mywhoosh.local_http import serve_request
+from swift_click.obc.local_http import serve_request
 
 
 class LocalHttpTests(unittest.IsolatedAsyncioTestCase):
@@ -12,6 +12,7 @@ class LocalHttpTests(unittest.IsolatedAsyncioTestCase):
         self.controller.status.return_value = {"connected": False}
         self.controller.scan = AsyncMock(return_value=[])
         self.shifter = Mock(clients=set(), app_info={})
+        self.shifter.connected_apps.return_value = []
         self.shifter.supports.return_value = True
         self.shifter.shift = AsyncMock(return_value=True)
         self.server = await asyncio.start_server(

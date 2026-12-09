@@ -350,7 +350,7 @@ class Controller:
                     press_ms = self.config.get("navigation",{}).get("press_ms",500)
                     sent = await self.shifter.shift(ident, state=1, duration=min(press_ms,2000)/1000)
                 if not sent:
-                    raise RuntimeError(self.shifter.last_error or "No MyWhoosh client")
+                    raise RuntimeError(self.shifter.last_error or "No riding app connected")
             elif action in ("seek_forward","seek_back","whoosh_left","whoosh_right","switch_windows","routine","mouse_click","mouse_position",
                             "junction_left","junction_straight","junction_right","intensity_down","intensity_up"):
                 completed = await self.windows.run(binding,copy.deepcopy(self.config),stop,hold=kind == "hold" and not getattr(stop,"released",False))
@@ -358,10 +358,16 @@ class Controller:
                     return True
             elif ident is not None:
                 if self.shifter.supports(ident) is False:
-                    raise RuntimeError("Command not supported by MyWhoosh")
-                if not await self.shifter.shift(ident,state=1,duration=.1):
-                    raise RuntimeError("No MyWhoosh client")
-            self.last_command = ("Sent to MyWhoosh" if ident is not None else
+                    raise RuntimeError(f"Not available in {self.shifter.app_name()}")
+                if kind == "hold" and not getattr(stop,"released",False):
+                    sent = await self.shifter.hold(ident, stop)
+                else:
+                    sent = await self.shifter.shift(ident,state=1,duration=.1)
+                if not sent:
+                    raise RuntimeError(self.shifter.last_error or "No riding app connected")
+            app = self.shifter.app_name(ident) if ident is not None else ""
+            self.last_command = ((f"Sent to {app}" if app else "Sent to the app")
+                                 if ident is not None else
                                  "Sent as a keyboard arrow" if action in ROUTE_BUTTONS else "Action completed")
             self.last_command_error = False
             self.event(f"{BUTTONS[key][1]} · {label}")

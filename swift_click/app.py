@@ -28,8 +28,8 @@ from qasync import QEventLoop
 
 from swift_click.core.paths import config_dir, log_dir, resource, version
 from swift_click.ble.controller import DEFAULT, Controller
-from swift_click.mywhoosh.server import DEFAULT_PORT, Shifter, local_ip
-from swift_click.mywhoosh.server import main as run_server
+from swift_click.obc.server import DEFAULT_PORTS, Shifter, local_ip
+from swift_click.obc.server import main as run_server
 from swift_click.core.settings import CONTROLLER_KEYS
 
 VERSION = version()
@@ -344,8 +344,12 @@ class MainWindow(QMainWindow):
         self.game_status.setText("Connecting…")
         self.start_button.setEnabled(False)
 
+        from swift_click.ui.app_link import READY_MESSAGES, current_service
+        service = current_service(self.preferences)
+        default_port = DEFAULT_PORTS[service]
         # The loopback status panel is a development aid, off unless asked for.
-        args = Namespace(ip=ip, port=DEFAULT_PORT, web_port=8765 if "--panel" in sys.argv else None)
+        args = Namespace(ip=ip, port=default_port, service=service,
+                         web_port=8765 if "--panel" in sys.argv else None)
 
         def ready(shifter, controller):
             self.shifter, self.controller = shifter, controller
@@ -353,12 +357,12 @@ class MainWindow(QMainWindow):
             self.link_failures = 0
             self.ready_event.set()
             self.load_bindings()
-            if args.port != DEFAULT_PORT:
+            if args.port != default_port:
                 self.message(
-                    f"Port {DEFAULT_PORT} is busy, so Swift Click uses port {args.port}. If MyWhoosh cannot find "
-                    f"Swift Click, close the program using port {DEFAULT_PORT} and reconnect."
+                    f"Port {default_port} is busy, so Swift Click uses port {args.port}. If the app cannot find "
+                    f"Swift Click, close the program using port {default_port} and reconnect."
                     )
-            self.message("Accept the connection in MyWhoosh to finish.")
+            self.message(READY_MESSAGES[service])
             if controller.config.get("auto_connect") and controller.config["address"]:
                 if not self.connecting_ble and not controller.shutdown_lock.locked():
                     controller.start()
@@ -421,7 +425,7 @@ class MainWindow(QMainWindow):
             return
         self.recovering_link = True
         try:
-            self.message("Restoring the MyWhoosh link…")
+            self.message("Restoring the app link…")
             await self.stop_link(keep_requested=True)
             self.shifter.reset()
             self.load_networks()
@@ -471,7 +475,8 @@ class MainWindow(QMainWindow):
                 controller.events[0] if controller.events else None, controller.last_command,
                 controller.oad_status, controller.windows.result, controller.windows.pending_choice is not None,
                 self.capture.recording_since is not None, self.capture.replay_status,
-                len(self.shifter.clients), len(self.shifter.app_info), self.is_ready,
+                len(self.shifter.clients), tuple((i["id"], tuple(i["buttons"])) for i in self.shifter.app_info.values()),
+                self.is_ready,
                 bool(self.service_task and not self.service_task.done()),
                 bool(controller.task and not controller.task.done()), controller.shutdown_lock.locked())
 
@@ -625,6 +630,12 @@ def run():
         if chosen:
             preferences.setValue("ui/language", chosen)
             preferences.sync()
+        # Then which app the rider uses, which sets the announced network service.
+        from swift_click.obc.server import OPENBIKECONTROL
+        from swift_click.ui.app_link import SERVICE_KEY, ask_first_service
+        set_language(chosen or "en")
+        preferences.setValue(SERVICE_KEY, ask_first_service() or OPENBIKECONTROL)
+        preferences.sync()
     del preferences
     loop = QEventLoop(qt)
     asyncio.set_event_loop(loop)

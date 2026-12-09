@@ -83,7 +83,7 @@ CONTROLLER_STEPS = (
          "click-right.png", "The battery level appears when the controller reports it."),
     Step("Assign actions",
          "Open <b>Settings → Buttons</b> to enable Simple, Double, Long or Continuous hold and assign actions. "
-         "To control MyWhoosh, connect it under <b>Connections → MyWhoosh</b> as well. "
+         "To control your riding app, connect it under <b>Connections → Riding app</b> as well. "
          "Save click targets under <b>Actions → Mouse positions</b>. Create sequences under <b>Actions → Routines</b>.",
          "click-right.png", "Connection settings and button assignments have separate pages."),
 )

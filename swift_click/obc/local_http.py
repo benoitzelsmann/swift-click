@@ -50,7 +50,7 @@ async def dispatch(method, path, raw, shifter, controller):
         return "200 OK", "text/html; charset=utf-8", resource("panel.html").read_text(encoding="utf8")
     if method == "GET" and path == "/status":
         return "200 OK", "application/json", json.dumps({"clients": len(shifter.clients),
-            "apps": list(shifter.app_info.values()), "bluetooth": controller.status()})
+            "apps": shifter.connected_apps(), "bluetooth": controller.status()})
     if method != "POST":
         raise RequestError("404 Not Found", "Not found")
     if path == "/action":
@@ -62,7 +62,7 @@ async def dispatch(method, path, raw, shifter, controller):
         if button is None:
             result = {"ok": False}
         elif shifter.supports(button) is False:
-            raise RequestError("400 Bad Request", "Command not supported by MyWhoosh")
+            raise RequestError("400 Bad Request", "Command not supported by the connected app")
         else:
             result = {"ok": await shifter.shift(button)}
     elif path == "/ble/scan":
@@ -78,7 +78,7 @@ async def dispatch(method, path, raw, shifter, controller):
         result = {"ok": True}
     elif path in ("/up", "/down"):
         ok = await shifter.shift(1 if path == "/up" else 2)
-        return "200 OK", "text/plain; charset=utf-8", "Command sent · check the gear in MyWhoosh." if ok else "No client connected."
+        return "200 OK", "text/plain; charset=utf-8", "Command sent · check the gear in the app." if ok else "No client connected."
     else:
         raise RequestError("404 Not Found", "Not found")
     return "200 OK", "application/json", json.dumps(result)

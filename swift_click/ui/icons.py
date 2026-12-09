@@ -540,10 +540,10 @@ def recording_icon(base):
 
 
 def action_icon(action):
-    if action in ("shift_up","shift_down","whoosh_left","whoosh_right","junction_left","junction_straight","junction_right",
-                  "intensity_down","intensity_up"):
-        from pathlib import Path
+    if action in ("junction_left","junction_straight","junction_right","intensity_down","intensity_up"):
         return QIcon(str(resource("assets", "mywhoosh.png")))
+    if action in ("shift_up","shift_down","whoosh_left","whoosh_right") or action.startswith("obc_"):
+        return icon("bike")
     if action == "none":
         return QIcon()
     if action == "routine":

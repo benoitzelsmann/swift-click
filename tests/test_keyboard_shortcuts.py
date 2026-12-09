@@ -55,7 +55,7 @@ class EmitTests(unittest.IsolatedAsyncioTestCase):
         from pathlib import Path
 
         from swift_click.ble import controller as module
-        from swift_click.mywhoosh.server import Shifter
+        from swift_click.obc.server import Shifter
         with tempfile.TemporaryDirectory() as folder,                 mock.patch.object(module, "CONFIG", Path(folder) / "controller.json"),                 mock.patch("swift_click.system.keyboard_shortcuts.send_shortcut") as send:
             ctrl = module.Controller(Shifter())
             binding = shortcut(["ctrl"], 0x43)

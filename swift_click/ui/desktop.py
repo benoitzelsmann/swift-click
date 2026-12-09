@@ -28,14 +28,15 @@ from PySide6.QtWidgets import (
 
 from swift_click.core.i18n import language, tr
 from swift_click.core.paths import resource
-from swift_click.core.settings import ACTIONS, ASSIGNABLE, GESTURE_NAMES, GESTURES, REPEATABLE, action_id
+from swift_click.core.settings import ACTIONS, ASSIGNABLE, GESTURE_NAMES, GESTURES, OBC_ACTIONS, REPEATABLE, action_id
 from swift_click.ui.controls import GestureCheck, KeyboardButton, SelectionList, ToggleSwitch
 from swift_click.ui.icons import action_icon, icon
 
 ACTION_GROUPS = {
-    "MyWhoosh": ("shift_up", "shift_down", "whoosh_left", "whoosh_right",
-                 "junction_left", "junction_straight", "junction_right",
-                 "intensity_down", "intensity_up"),
+    # Buttons of the OpenBikeControl protocol, sent to whichever riding app is connected.
+    "Riding app": ("shift_up", "shift_down", "whoosh_left", "whoosh_right", *OBC_ACTIONS),
+    # Screen reading and clicks in MyWhoosh's own window.
+    "MyWhoosh": ("junction_left", "junction_straight", "junction_right", "intensity_down", "intensity_up"),
     "Media": ("volume_down", "volume_up", "volume_mute", "media_previous", "media_play_pause", "media_next", "seek_back", "seek_forward"),
     "Mouse": ("mouse_click", "mouse_position"),
     "Routines": ("routine",),
@@ -66,13 +67,18 @@ from swift_click.ui.theme import color, stylesheet
 STYLE = stylesheet("light")
 
 # Inside a group the context is already given, so tiles keep short names and clear symbols.
-PICKER_TEXT = {"whoosh_left": "Move left", "whoosh_right": "Move right",
+PICKER_TEXT = {"whoosh_left": "Left", "whoosh_right": "Right", "obc_hud": "HUD", "obc_map": "Map",
                "junction_left": "Left turn", "junction_straight": "Straight on", "junction_right": "Right turn",
                "intensity_down": "Intensity −", "intensity_up": "Intensity +"}
 PICKER_SYMBOLS = {"shift_up": "chevron_up", "shift_down": "chevron_down",
                   "whoosh_left": "arrow_left", "whoosh_right": "arrow_right",
                   "junction_left": "turn_left", "junction_straight": "arrow_up", "junction_right": "turn_right",
-                  "intensity_down": "minus", "intensity_up": "plus"}
+                  "intensity_down": "minus", "intensity_up": "plus",
+                  "obc_brake": "stop", "obc_pause": "media_play_pause", "obc_resume": "play",
+                  "obc_skip_interval": "media_next", "obc_difficulty_up": "plus", "obc_difficulty_down": "minus",
+                  "obc_u_turn": "replay", "obc_camera": "eye", "obc_hud": "sliders", "obc_map": "target",
+                  "obc_power_up_1": "sparkle", "obc_power_up_2": "sparkle", "obc_power_up_3": "sparkle",
+                  "obc_cruise": "clock"}
 GESTURE_MARKS = {"short": "", "double": "×2", "long": "Long", "hold": "Hold"}
 
 
@@ -267,12 +273,6 @@ def card():
     return widget, layout
 
 
-def logo(size=64):
-    widget = ControllerImage("mywhoosh.png", "MyWhoosh")
-    widget.setFixedSize(size, size)
-    return widget
-
-
 class AssignmentButton(KeyboardButton):
     changed = Signal()
 
@@ -292,8 +292,6 @@ class AssignmentButton(KeyboardButton):
         ident = action_id(action)
         self.setProperty("i18nUserTooltip", ident == "mouse_position")
         self.full_text = tr(ACTIONS[ident][1])
-        if ident in ("whoosh_left","whoosh_right"):
-            self.full_text = tr("Move left" if ident == "whoosh_left" else "Move right")
         self.setIcon(action_icon(ident))
         self.setIconSize(QSize(16,16))
         if ident == "mouse_position":
@@ -417,10 +415,11 @@ class ControllerEditor(QWidget):
             button = push(group,lambda _=False,g=group:self.show_group(g))
             button.setObjectName("category")
             button.setMinimumHeight(62)
-            button.setIcon(action_icon({"MyWhoosh": "shift_up", "Routines": "routine", "Keyboard": "key_shortcut",
+            button.setIcon(action_icon({"Riding app": "shift_up", "MyWhoosh": "junction_left",
+                                        "Routines": "routine", "Keyboard": "key_shortcut",
                                         "Capture": "capture_screenshot"}.get(group, "mouse_click")))
-            category_grid.addWidget(button,index//2,index%2)
             self.category_buttons[group] = button
+        self.category_grid = category_grid
         self.pick_pages.addWidget(categories)
         action_page = QWidget()
         actions_box = QVBoxLayout(action_page)
@@ -452,7 +451,7 @@ class ControllerEditor(QWidget):
                 continue
             if action == "none":
                 option.setMinimumHeight(34)
-                category_grid.addWidget(option,(len(ACTION_GROUPS)+1)//2,0,1,2)
+                self.none_option = option
             else:
                 # One clean tile per action; tiles already in use carry coloured key badges.
                 option.setObjectName("option")
@@ -541,7 +540,7 @@ class ControllerEditor(QWidget):
         rules = {"short":"On release. With Double enabled, waits up to 300 ms.",
                  "double":"Two presses shorter than 650 ms; second starts within 300 ms.",
                  "long":"On release after 650 ms, before continuous hold starts.",
-                 "hold":"Starts at 1.5 s. Volume repeats every 150 ms; video every 400 ms; MyWhoosh arrows stay down."}
+                 "hold":"Starts at 1.5 s. Volume repeats every 150 ms; video every 400 ms; steering and brake stay down."}
         self.timing.setText(rules[field.gesture])
         self.current_assignment.setText(tr("Current action: {action}").format(action=self.binding_text(field.action)))
         self.refresh_usage()
@@ -555,12 +554,41 @@ class ControllerEditor(QWidget):
         for option in self.options.buttons():
             option.setChecked(self.pending is not None and option.property("action") == action_id(self.pending))
         for group, button in self.category_buttons.items():
-            allowed = [a for a in ACTION_GROUPS[group] if self.field.gesture != "hold" or a in REPEATABLE]
-            button.setEnabled(bool(allowed))
+            button.setEnabled(bool(self.group_actions(group)))
+        self.place_categories()
         self.pick_pages.setCurrentIndex(0)
         self.back_to_actions.hide()
         self.update_pending()
         self.fit_stage()
+
+    def visible_groups(self):
+        from swift_click.ui.app_link import current_service
+        from swift_click.obc.server import OPENBIKECONTROL
+        # Junctions and ERG intensity read MyWhoosh's window: offered only with its service.
+        whoosh = current_service(self.window_owner.preferences) == OPENBIKECONTROL
+        return [g for g in ACTION_GROUPS if g != "MyWhoosh" or whoosh]
+
+    def place_categories(self):
+        """Two columns of categories; None fills the last free cell, or a row of its own."""
+        groups = self.visible_groups()
+        for group, button in self.category_buttons.items():
+            self.category_grid.removeWidget(button)
+            button.setVisible(group in groups)
+        self.category_grid.removeWidget(self.none_option)
+        for index, group in enumerate(groups):
+            self.category_grid.addWidget(self.category_buttons[group], index // 2, index % 2)
+        if len(groups) % 2:
+            self.category_grid.addWidget(self.none_option, len(groups) // 2, 1)
+        else:
+            self.category_grid.addWidget(self.none_option, len(groups) // 2, 0, 1, 2)
+
+    def group_actions(self, group):
+        from swift_click.ui.app_link import offered
+        hold = self.field.gesture == "hold"
+        current = action_id(self.pending) if self.pending is not None else None
+        # An action already chosen stays visible even when the app no longer takes it.
+        return [a for a in ACTION_GROUPS[group] if (not hold or a in REPEATABLE)
+                and (offered(self.window_owner, a) or a == current or self.uses(a))]
 
     def show_group(self, group):
         self.active_group = group
@@ -571,25 +599,31 @@ class ControllerEditor(QWidget):
         if group == "Keyboard":
             self.record_shortcut()
             return
-        self.choices_frame.setMinimumWidth(620 if group in ("Media", "MyWhoosh") else 540)
+        self.choices_frame.setMinimumWidth(620 if group in ("Media", "Riding app", "MyWhoosh") else 540)
         self.choices_frame.setMaximumWidth(640)
         self.refresh_usage()
         self.group_title.setText(tr(group))
         for cell in self.option_cells.values():
             self.action_grid.removeWidget(cell)
             cell.hide()
-        allowed = [a for a in ACTION_GROUPS[group] if self.field.gesture != "hold" or a in REPEATABLE]
+        allowed = self.group_actions(group)
+        basics = [a for a in allowed if a not in OBC_ACTIONS]
         for index, action in enumerate(allowed):
             cell = self.option_cells[action]
-            if group == "MyWhoosh":
-                # Gears, then lateral moves, then the three junction buttons on one line,
-                # then ERG intensity − / + on the last line.
-                if action.startswith("junction_"):
-                    row, column, span = 2, ("junction_left", "junction_straight", "junction_right").index(action) * 2, 2
-                elif action.startswith("intensity_"):
-                    row, column, span = 3, (0 if action == "intensity_down" else 3), 3
+            if group == "Riding app":
+                # Gears and steering on the first line, then the app's own buttons three to a line.
+                if action in OBC_ACTIONS:
+                    place = index - len(basics)
+                    row, column, span = 1 + place // 3, place % 3 * 4, 4
                 else:
-                    row, column, span = index // 2, index % 2 * 3, 3
+                    row, column, span = 0, index * 3, 3
+                self.action_grid.addWidget(cell, row, column, 1, span)
+            elif group == "MyWhoosh":
+                # The three junction buttons on one line, then ERG intensity − / +.
+                if action.startswith("junction_"):
+                    row, column, span = 0, ("junction_left", "junction_straight", "junction_right").index(action) * 2, 2
+                else:
+                    row, column, span = 1, (0 if action == "intensity_down" else 3), 3
                 self.action_grid.addWidget(cell, row, column, 1, span)
             else:
                 columns = 2
@@ -978,17 +1012,17 @@ def build_ui(w):
     summary_box.setContentsMargins(28, 12, 28, 12)
     summary_box.setSpacing(0)
     w.dashboard_states = []
-    for index, name in enumerate(("MyWhoosh", "Controller")):
+    for index, name in enumerate(("Riding app", "Controller")):
         row = QHBoxLayout()
         row.setContentsMargins(0, 20, 0, 20)
         from swift_click.ui.icons import badge
-        picture = badge("window" if index == 0 else "controller")
-        if index == 0:
-            from PySide6.QtGui import QIcon
-            picture.set_icon(QIcon(str(resource("assets", "mywhoosh.png"))))
+        picture = badge("bike" if index == 0 else "controller")
         row.addWidget(picture)
         row.addSpacing(10)
-        row.addWidget(label(name, size=16), 1)
+        title = label(name, size=16)
+        row.addWidget(title, 1)
+        if index == 0:
+            w.dashboard_app_badge, w.dashboard_app_name = picture, title
         state = label("Not connected")
         state.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         row.addWidget(state)
@@ -1069,25 +1103,41 @@ def build_ui(w):
     items.setSpacing(14)
     line = QHBoxLayout()
     line.setSpacing(12)
-    line.addWidget(logo(40))
+    w.app_badge = badge("bike", 40)
+    line.addWidget(w.app_badge)
     line.addSpacing(2)
     info = QVBoxLayout()
     info.setSpacing(2)
-    info.addWidget(label("MyWhoosh", size=16))
+    w.app_title = label("Riding app", size=16)
+    info.addWidget(w.app_title)
     w.game_status = label("Not connected", "muted")
     info.addWidget(w.game_status)
+    w.app_details = label("", "muted")
+    w.app_details.hide()
+    info.addWidget(w.app_details)
     w.route_status = label("", "muted")
     w.route_status.hide()
     info.addWidget(w.route_status)
     line.addLayout(info, 1)
-    w.recover_button = push("Restore MyWhoosh link", lambda: w.launch(w.recover_link()))
+    w.recover_button = push("Restore the app link", lambda: w.launch(w.recover_link()))
     w.recover_button.setObjectName("quiet")
-    w.recover_button.setToolTip("Restore MyWhoosh link")
+    w.recover_button.setToolTip("Restore the app link")
     w.start_button = push("Connect", lambda: w.launch(w.start_link()), True)
     w.stop_button = push("Disconnect", lambda: w.launch(w.stop_link()))
     line.addWidget(w.start_button)
     line.addWidget(w.stop_button)
     items.addLayout(line)
+    # One service at a time: Direct Connect would also show Swift Click among MyWhoosh's trainers.
+    from swift_click.ui.app_link import SERVICE_CHOICES, choose_service, current_service
+    from swift_click.ui.controls import ChoiceGroup
+    w.service_choice = ChoiceGroup(translate=True)
+    w.service_choice.setAccessibleName("Riding app")
+    for text, value in SERVICE_CHOICES:
+        w.service_choice.addItem(text, value)
+    w.service_choice.setCurrentIndex(max(0, w.service_choice.findData(current_service(w.preferences))))
+    w.service_choice.currentIndexChanged.connect(lambda _: choose_service(w, w.service_choice.currentData()))
+    items.addWidget(label("App used", "muted"))
+    items.addWidget(w.service_choice)
     w.game_hint = label("", "muted")
     w.game_hint.hide()
     items.addWidget(w.game_hint)
@@ -1104,11 +1154,12 @@ def build_ui(w):
         "<b>Grey LAN:</b> check Direct Connect under Connectivity and allow Bonjour if MyWhoosh asks.<br>"
         "<b>No prompt:</b> start the Swift Click connection, then click the OpenBikeControl handlebar in MyWhoosh.<br>"
         "<b>Two devices:</b> use the same local network. If discovery fails, check the selected network and network permissions.<br>"
-        "<b>Connected but not shifting:</b> check the controller, assignments under Settings → Buttons and Virtual Shifting in MyWhoosh."
+        "<b>Connected but not shifting:</b> check the controller, assignments under Settings → Buttons and Virtual Shifting in MyWhoosh.<br>"
+        "<b>TrainingPeaks Virtual:</b> choose TrainingPeaks Virtual above, then pair Swift Click in the app's pairing screen."
     ))
     from swift_click.ui.controls import ChoiceGroup
     w.network = ChoiceGroup()
-    w.network.setAccessibleName("Local network used for MyWhoosh")
+    w.network.setAccessibleName("Local network used for the riding app")
     w.network_panel = Disclosure("Network and diagnostics")
     w.network_panel.body.addWidget(label("Local network", "muted"))
     w.network_panel.body.addWidget(w.network)
@@ -1211,6 +1262,7 @@ def refresh_ui(w):
         w.routines_page.result.setText(w.controller.windows.result)
     w.open_game_button.setEnabled(not w.opening_game and not w.closing)
     w.open_game_button.setText("Opening…" if w.opening_game else "Open MyWhoosh")
+    w.service_choice.setEnabled(not w.stopping and not w.recovering_link)
     running = bool(w.service_task and not w.service_task.done())
     w.start_button.setEnabled(not running and not w.stopping)
     w.start_button.setText(
@@ -1219,30 +1271,8 @@ def refresh_ui(w):
     w.stop_button.setEnabled(running and not w.stopping)
     w.network.setEnabled(not running)
     w.network_refresh.setEnabled(not running)
-    connected = bool(
-        w.is_ready
-        and bool(w.shifter.game_clients())
-    )
-    game = (
-        "Connected"
-        if connected
-        else "Waiting for MyWhoosh"
-        if w.is_ready
-        else "Connecting…"
-        if running
-        else "Not connected"
-    )
-    w.game_status.setText(game)
-    if connected:
-        from swift_click.ble.controller import ROUTE_BUTTONS
-        keyboard = w.controller.config.get("navigation", {}).get("route_via", "network") == "keyboard"
-        network = not keyboard and all(w.shifter.supports(b) for b in ROUTE_BUTTONS.values())
-        w.route_status.setText("Directions sent through the network link" if network else
-                               "Directions sent as A / D keys: keep MyWhoosh in front")
-    w.route_status.setVisible(connected)
-    w.game_hint.setText("In MyWhoosh, click the OpenBikeControl handlebar, then accept with YES.")
-    w.game_hint.setVisible(w.is_ready and not connected)
-    w.dashboard_states[0].setText(game)
+    from swift_click.ui.app_link import refresh_app_card
+    connected = refresh_app_card(w, running)
     status = w.controller.status()
     ble = (
         "Connected"

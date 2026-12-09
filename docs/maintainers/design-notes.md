@@ -23,6 +23,20 @@ Zwift controls, but using the hardware should not require a Zwift subscription.
 MyWhoosh provides a free riding option; this app bridges the right controller to
 its OpenBikeControl connection. The [README](../../README.md) explains the motivation.
 
+## Next version: every OpenBikeControl app on the network
+
+Commands no longer go to MyWhoosh only: every connected app that names itself (message 0x04)
+receives the buttons it announces (`swift_click/obc/`, moved from `swift_click/mywhoosh/`, which now
+holds only the junction and ERG screen reading). TrainingPeaks Virtual does not use the
+OpenBikeControl mDNS service but Wahoo Direct Connect (`_wahoo-fitness-tnp._tcp`), which tunnels
+the OpenBikeControl GATT service over TCP (`swift_click/obc/direct_connect.py`). MyWhoosh also lists
+Direct Connect trainers, so only one service is announced at a time: asked at first launch,
+changed under Connections, stored in `interface.ini` as `link/service`. Existing installations
+keep the OpenBikeControl service; `controller.json` is unchanged (no new schema), and 14 riding
+app actions (`OBC_ACTIONS`) were added to `ACTIONS`. The action picker shows them only when the
+connected app, or the last one seen (`apps/<service>/buttons`), accepts them. Known apps keep their
+slot when the service is full; an app restarting on the same device replaces its old link.
+
 ## Version 4.1
 
 A **Capture** action category: Screenshot, Start / stop recording and Save last 30 seconds, on

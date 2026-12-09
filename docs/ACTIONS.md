@@ -150,6 +150,21 @@ Hold must begin at least 100 ms after Long. The editor maintains this ordering.
 An in-progress press or double retains its timing snapshot; new presses use the
 saved settings. Timings do not change which actions support Continuous hold.
 
+## Riding app actions
+
+The **Riding app** category holds gears, steering and the app's own buttons: Brake, Pause, Resume,
+Next interval, Difficulty + and −, U-turn, Camera view, HUD, Map, Power-ups 1 to 3 and Cruise
+control. Swift Click offers only the buttons the connected app announces; with no app connected
+it uses the list the last app sent. Brake and steering can stay down on a continuous hold.
+Junctions and ERG intensity are in the **MyWhoosh** category, shown only when Swift Click
+announces the MyWhoosh, Incyclist and others service.
+
+Choose the service under **Connections → Riding app**:
+
+- **MyWhoosh, Incyclist and others**: the OpenBikeControl network service.
+- **TrainingPeaks Virtual**: start the connection, then pair **Swift Click** in TrainingPeaks
+  Virtual's pairing screen.
+
 ## MyWhoosh service setup
 
 On the pairing screen, select the OpenBikeControl handlebar icon. If **Dircon
@@ -159,4 +174,4 @@ then connect Swift Click and accept **OpenBikeControl Instance Found** with YES.
 
 ![MyWhoosh connection-service installation prompt](../swift_click/resources/assets/help/mywhoosh-service.png)
 
-The app contains the same illustrated guide under **Connections → MyWhoosh**.
+The app contains the same illustrated guide under **Connections → MyWhoosh guide**.
