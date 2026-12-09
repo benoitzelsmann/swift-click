@@ -1,4 +1,4 @@
-"""The riding app side of Connections: which service Swift Click announces and which apps are connected."""
+"""The Riding app page: which service Swift Click announces and which apps are connected."""
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QDialog, QLabel, QPushButton, QVBoxLayout
@@ -13,6 +13,11 @@ SERVICE_KEY = "link/service"
 SERVICE_CHOICES = (("MyWhoosh, Incyclist and others", OPENBIKECONTROL), ("TrainingPeaks Virtual", DIRECT_CONNECT))
 HINTS = {OPENBIKECONTROL: "In MyWhoosh, click the OpenBikeControl handlebar, then accept with YES.",
          DIRECT_CONNECT: "In TrainingPeaks Virtual, open the pairing screen and choose Swift Click."}
+TPV_GUIDE = (
+    "<b>1. Click Connect</b> above to start the Swift Click connection.",
+    "<b>2. In TrainingPeaks Virtual,</b> open the pairing screen and choose <b>Swift Click</b>.",
+    "<b>3. Check</b> that Swift Click shows <b>Connected</b>, then assign gears under <b>Buttons</b>.",
+)
 READY_MESSAGES = {OPENBIKECONTROL: "Accept the connection in the app to finish.",
                   DIRECT_CONNECT: "Pair Swift Click in TrainingPeaks Virtual to finish."}
 
@@ -90,23 +95,23 @@ def choose_service(w, value):
 
 
 def refresh_app_card(w, running):
-    """Update the riding app card and the dashboard row; returns whether an app is connected."""
+    """Update the riding app card and its rail row; returns whether an app is connected."""
+    from swift_click.ui.rail import set_live
     from swift_click.ui.icons import icon
     service = current_service(w.preferences)
     apps = connected_apps(w)
     connected = bool(apps)
     title = app_title(w)
     w.app_title.setText(title)
-    w.dashboard_app_name.setText(title)
     picture = app_icon(title) or icon("bike", role="accent")
-    for badge in (w.app_badge, w.dashboard_app_badge):
-        if badge.property("appTitle") != title:
-            badge.set_icon(picture)
-            badge.setProperty("appTitle", title)
+    if w.app_badge.property("appTitle") != title:
+        w.app_badge.set_icon(picture)
+        w.app_badge.setProperty("appTitle", title)
     state = ("Connected" if connected else "Waiting for an app" if w.is_ready
              else "Connecting…" if running else "Not connected")
     w.game_status.setText(state)
-    w.dashboard_states[0].setText(state)
+    set_live(w.app_card, connected)
+    w.rail.rows["app"].set_row(title, state, connected)
     if len(apps) == 1:
         versions = tr("Version {version}").format(version=apps[0]["version"]) if apps[0]["version"] else ""
     else:
@@ -130,6 +135,8 @@ def refresh_app_card(w, running):
     # MyWhoosh's own helpers only make sense when the OpenBikeControl service is announced.
     w.open_game_button.setVisible(service == OPENBIKECONTROL)
     w.game_guide.setVisible(service == OPENBIKECONTROL)
+    w.mywhoosh_options.setVisible(service == OPENBIKECONTROL)
+    w.tpv_guide.setVisible(service == DIRECT_CONNECT)
     remember_apps(w)
     return connected
 
@@ -151,7 +158,7 @@ def ask_first_service(parent=None):
         picker.addItem(tr(text), value)
     picker.setCurrentIndex(0)
     layout.addWidget(picker)
-    note = QLabel(tr("You can change this at any time in Connections."))
+    note = QLabel(tr("You can change this at any time on the Riding app page."))
     note.setObjectName("muted")
     note.setWordWrap(True)
     layout.addWidget(note)

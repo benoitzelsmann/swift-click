@@ -284,6 +284,37 @@ class MainWindow(QMainWindow):
             self.show_error(str(error))
         self.maintenance.setChecked(self.controller.maintenance_allowed)
 
+    def show_page(self, index):
+        from swift_click.ui.desktop import show_page
+        show_page(self, index)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        # Under 900 px the rail folds to icons, which leaves the Buttons editor its room.
+        if hasattr(self, "rail") and self.rail.fit(event.size().width()):
+            self.refresh()
+
+    def toggle_session(self):
+        """One button for the whole session: start every link in use, or stop them all."""
+        if self.session_active():
+            self.stop_session()
+        else:
+            self.start_session()
+
+    def session_active(self):
+        controller = self.controller
+        return bool(self.service_task and not self.service_task.done()
+                    or controller.task and not controller.task.done() or controller.connected
+                    or controller.di2.running or controller.di2.connected)
+
+    def stop_session(self):
+        self.launch(self.stop_link())
+        controller = self.controller
+        if controller.task and not controller.task.done() or controller.connected:
+            self.launch(controller.stop_click())
+        if controller.di2.running or controller.di2.connected:
+            self.launch(controller.di2.stop())
+
     def start_session(self):
         if not self.service_task or self.service_task.done():
             self.launch(self.start_link())
@@ -481,7 +512,7 @@ class MainWindow(QMainWindow):
                 controller.oad_status, controller.windows.result, controller.windows.pending_choice is not None,
                 self.capture.recording_since is not None, self.capture.replay_status,
                 len(self.shifter.clients), tuple((i["id"], tuple(i["buttons"])) for i in self.shifter.app_info.values()),
-                self.is_ready,
+                self.is_ready, self.link_failures,
                 bool(self.service_task and not self.service_task.done()),
                 bool(controller.task and not controller.task.done()), controller.shutdown_lock.locked(),
                 tuple(controller.di2_router.held), controller.di2.state, controller.di2.connected,
@@ -553,9 +584,7 @@ class MainWindow(QMainWindow):
         layout.addStretch()
         self.pages.addWidget(page)
         self.pages.setCurrentWidget(page)
-        for item in self.nav:
-            item.setEnabled(False)
-        self.subnav_frame.setEnabled(False)
+        self.rail.setEnabled(False)
 
         async def shutdown():
             # Whatever happens while disconnecting, the application must still quit.
@@ -651,8 +680,8 @@ def run():
     if restart_links and not window.controller.config.get("auto_connect"):
         QTimer.singleShot(0, lambda: window.launch(window.connect_ble()))
     if "--mouse" in sys.argv:
-        from swift_click.ui.desktop import show_page
-        show_page(window, 3)
+        from swift_click.ui.desktop import PAGE_MOUSE, show_page
+        show_page(window, PAGE_MOUSE)
     window.show()
     if sys.platform == "darwin":
         from swift_click.system import mac_native

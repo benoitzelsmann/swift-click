@@ -241,7 +241,7 @@ class CaptureDesktopTests(unittest.TestCase):
             self.assertEqual(picker.call_count, 2)
         self.assertEqual(len(shown), 2)
         self.assertIn(first, shown[0])
-        self.assertIn("Settings → General", shown[0])
+        self.assertIn("Settings → Screenshots and recordings", shown[0])
         capture = w.controller.config["capture"]
         self.assertEqual((capture["folder"], capture["folder_confirmed"]), (second, True))
         self.assertEqual(w.controller.config["buttons"]["a"]["short"], "capture_screenshot")

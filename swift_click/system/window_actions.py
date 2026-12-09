@@ -473,7 +473,7 @@ class WindowActions:
         if not identity:
             if role == "mywhoosh" or (role is not None and role == role_ref(config, "mywhoosh")):
                 return self.game_target(role, windows, stop)
-            raise RuntimeError("Select the {target} window in Windows settings".format(target="MyWhoosh" if role == "mywhoosh" else "Video"))
+            raise RuntimeError("Select the {target} window under Applications and media".format(target="MyWhoosh" if role == "mywhoosh" else "Video"))
         if identity.get('needs_review'):
             raise RuntimeError("Review this destination in Applications and media")
         from swift_click.core.destinations import protected_game
@@ -503,14 +503,14 @@ class WindowActions:
                 self.check(stop)
                 tabs = matching_tabs(list_tabs(candidate.handle,stop),identity["tab_match"])
                 if len(tabs) > 1:
-                    raise RuntimeError("Tab missing or ambiguous: select it again in Windows settings")
+                    raise RuntimeError("Tab missing or ambiguous: select it again under Applications and media")
                 if tabs:
                     resolved.append(candidate)
             matches = resolved
         if len(matches) != 1:
             if len(matches) > 1 and stop is not None:
                 self.require_choice(role, identity, [(win, None, win.title) for win in matches])
-            raise RuntimeError("Window missing or ambiguous: select it again in Windows settings")
+            raise RuntimeError("Window missing or ambiguous: select it again under Applications and media")
         window = matches[0]
         if stop is not None:
             # Browser captions follow the active tab. Remember the verified handle

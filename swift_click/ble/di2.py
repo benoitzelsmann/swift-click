@@ -266,7 +266,7 @@ class Di2Link:
             if reply is None or reply[0] != step:
                 continue
             if not reply[1]:
-                raise etube.LoginError("Wrong Di2 passkey · change it under Connections", wrong_passkey=True)
+                raise etube.LoginError("Wrong Di2 passkey · change it on the Controller page", wrong_passkey=True)
             return
 
     def notification(self, source):

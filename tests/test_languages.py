@@ -14,7 +14,7 @@ from PySide6.QtWidgets import QApplication
 
 from swift_click.ui.about_view import contact_email, donate_link
 from swift_click.app import MainWindow
-from swift_click.ui.desktop import PAGE_CONTACT, PAGE_CREDITS, PAGE_GENERAL, show_page
+from swift_click.ui.desktop import PAGE_CONTROLLER, PAGE_HELP, PAGE_SETTINGS, show_page
 from swift_click.core.i18n import tr
 from tests.test_positions import point
 
@@ -58,20 +58,20 @@ class LanguageTests(unittest.TestCase):
         engine = w.controller
         before = copy.deepcopy(engine.config)
         engine.connected = True
-        show_page(w, PAGE_GENERAL)
+        show_page(w, PAGE_SETTINGS)
         w.mouse_page.new()
         w.mouse_page.name.setText("My custom target")
         w.language_select.setCurrentIndex(w.language_select.findData("fr"))
-        self.assertEqual(w.nav[2].text(), "Paramètres")
-        self.assertEqual(w.connect_button.text(), "Connecter")
+        self.assertEqual(w.nav[PAGE_SETTINGS].text(), "Réglages")
+        self.assertEqual(w.connect_button.text(), "Déconnecter")
         self.assertEqual(w.mouse_page.name.text(), "My custom target")
         self.assertIs(w.controller, engine)
         self.assertTrue(engine.connected)
         self.assertEqual(engine.config, before)
         self.assertEqual(tr("Battery 90%"), "Batterie 90 %")
         w.language_select.setCurrentIndex(w.language_select.findData("en"))
-        self.assertEqual(w.nav[2].text(), "Settings")
-        self.assertEqual(w.connect_button.text(), "Connect")
+        self.assertEqual(w.nav[PAGE_SETTINGS].text(), "Settings")
+        self.assertEqual(w.connect_button.text(), "Disconnect")
         self.assertEqual(w.mouse_page.name.text(), "My custom target")
 
     def test_language_persists_and_named_targets_are_never_translated(self):
@@ -97,14 +97,14 @@ class LanguageTests(unittest.TestCase):
         w.change_language("fr")
         reopened = self.create_window()
         self.assertEqual(reopened.language_select.currentData(), "fr")
-        self.assertEqual(reopened.nav[0].text(), "Tableau de bord")
+        self.assertEqual(reopened.nav[PAGE_CONTROLLER].text(), "Manette")
         reopened.change_language("en")
 
     def test_credits_and_contact_work_without_a_made_up_email(self):
         w = self.window
-        show_page(w, PAGE_CREDITS)
-        self.assertEqual(w.pages.currentIndex(), PAGE_CREDITS)
-        show_page(w, PAGE_CONTACT)
+        show_page(w, PAGE_HELP)
+        self.assertEqual(w.pages.currentIndex(), PAGE_HELP)
+        show_page(w, PAGE_HELP)
         self.assertFalse(w.email_button.isEnabled())
         self.assertTrue(w.report_button.isEnabled())
         self.assertEqual(contact_email(), "")
@@ -127,7 +127,7 @@ class LanguageTests(unittest.TestCase):
 
     def test_contact_page_offers_the_ko_fi_link_in_both_languages(self):
         w = self.window
-        show_page(w, PAGE_CONTACT)
+        show_page(w, PAGE_HELP)
         self.assertTrue(donate_link().startswith("https://ko-fi.com/"))
         self.assertTrue(w.donate_button.isVisible())
         self.assertEqual(w.donate_button.text(), "Buy me a coffee")
@@ -138,7 +138,7 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual(w.donate_button.text(), "Offrir un café")
         w.change_language("en")
 
-    def test_header_support_button_opens_ko_fi_in_both_languages(self):
+    def test_rail_support_button_opens_ko_fi_in_both_languages(self):
         w = self.window
         self.assertIsNotNone(w.support_button)
         self.assertEqual(w.support_button.text(), "Support")
@@ -151,12 +151,14 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual(w.support_button.toolTip(), "Soutenir Swift Click sur Ko-fi")
         w.change_language("en")
 
-    def test_header_support_button_drops_its_label_when_narrow(self):
+    def test_rail_folds_to_icons_when_narrow(self):
         w = self.window
         w.resize(760, 620)
         self.qt.processEvents()
         self.assertEqual(w.support_button.toolButtonStyle(), Qt.ToolButtonStyle.ToolButtonIconOnly)
         self.assertFalse(w.version_label.isVisibleTo(w))
+        self.assertEqual(w.nav[PAGE_SETTINGS].text(), "")
+        self.assertEqual(w.nav[PAGE_SETTINGS].toolTip(), "Settings")
         # Fonts differ without the app stylesheet, so "wide" is chosen with room to spare.
         w.resize(1800, 700)
         self.qt.processEvents()
@@ -165,9 +167,9 @@ class LanguageTests(unittest.TestCase):
         w.resize(940, 740)
         self.qt.processEvents()
 
-    def test_header_settles_once_it_fits(self):
-        # Every fitting trial re-runs the header layout, which posts a LayoutRequest back to
-        # the header. Fitting again on each of them kept one CPU core busy (GitHub issue #3).
+    def test_rail_settles_once_it_fits(self):
+        # A layout that fits again on every LayoutRequest it posts to itself keeps one CPU core
+        # busy (GitHub issue #3): the rail must stay quiet once it fits.
         from PySide6.QtCore import QEvent, QObject
 
         class LayoutRequests(QObject):
@@ -182,7 +184,7 @@ class LanguageTests(unittest.TestCase):
 
         w = self.window
         w.timer.stop()
-        header = w.version_label.parentWidget()
+        header = w.rail
         requests = LayoutRequests()
         header.installEventFilter(requests)
         try:
@@ -191,7 +193,7 @@ class LanguageTests(unittest.TestCase):
                 QTest.qWait(50)
                 requests.count = 0
                 QTest.qWait(250)
-                self.assertEqual(requests.count, 0, f"header still re-laid out at {width} px")
+                self.assertEqual(requests.count, 0, f"rail still re-laid out at {width} px")
         finally:
             header.removeEventFilter(requests)
 
@@ -207,13 +209,13 @@ class LanguageTests(unittest.TestCase):
 
     def test_flag_buttons_work_with_pointer_and_keyboard(self):
         w = self.window
-        show_page(w, PAGE_GENERAL)
+        show_page(w, PAGE_SETTINGS)
         picker = w.language_select
         QTest.mouseClick(picker.buttons["fr"], Qt.MouseButton.LeftButton)
         self.assertEqual(picker.currentData(), "fr")
         self.assertTrue(picker.buttons["fr"].isChecked())
         self.assertFalse(picker.buttons["en"].isChecked())
-        self.assertEqual(w.nav[2].text(), "Paramètres")
+        self.assertEqual(w.nav[PAGE_SETTINGS].text(), "Réglages")
         picker.buttons["en"].setFocus()
         QTest.keyClick(picker.buttons["en"], Qt.Key.Key_Space)
         self.assertEqual(picker.currentData(), "en")

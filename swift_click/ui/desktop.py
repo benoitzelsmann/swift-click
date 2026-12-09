@@ -1,10 +1,8 @@
-"""Qt views for connections, controller bindings and dashboard status."""
+"""Qt views: the controller, riding app and button pages, and the shell around them."""
 
 import copy
 
 from PySide6.QtCore import (
-    QEvent,
-    QObject,
     QRectF,
     QSize,
     Qt,
@@ -20,8 +18,6 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSizePolicy,
     QStackedWidget,
-    QTextEdit,
-    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -177,7 +173,7 @@ BUTTON_ICONS = {
     "Test": "play", "Show": "eye", "Save": "check", "Save window": "check", "Save directions": "check",
     "Save action": "check", "Done": "check", "Confirm action": "check", "Refresh": "refresh",
     "Refresh networks": "refresh", "Reset": "reset", "Reset timings": "reset", "Restore MyWhoosh link": "reset",
-    "Start session": "play", "Stop": "stop", "Open MyWhoosh": "open", "Source code": "code", "Visit website": "globe", "Join the community": "community", "Buy me a coffee": "coffee",
+    "Start session": "play", "Stop session": "stop", "Stop": "stop", "Open MyWhoosh": "open", "Source code": "code", "Visit website": "globe", "Join the community": "community", "Buy me a coffee": "coffee",
     "View release": "open", "Download": "open", "What's new": "document", "Third-party licenses": "document", "Check for updates": "update",
     "Send an email": "mail", "Report a problem": "bug", "Suggest an improvement": "idea",
     "Copy technical details": "copy", "Export settings": "export", "Restore settings": "import",
@@ -211,68 +207,6 @@ def push(text, callback, primary=False):
     widget.setCursor(Qt.CursorShape.PointingHandCursor)
     widget.clicked.connect(callback)
     return widget
-
-
-class CompactSupport(QObject):
-    """Keep the header on one line in every language: when the bar is too narrow the Support
-    button shows only its mug, then the version badge steps aside (Credits still shows it).
-
-    Each trial re-runs the header layout, which posts a LayoutRequest back to the header.
-    fit() therefore starts over only when the bar's width or content changed; refitting on
-    those requests kept one CPU core busy for as long as the window was open."""
-
-    def __init__(self, button, version, parent):
-        super().__init__(parent)
-        self.button = button
-        self.version = version
-        self.fitting = False
-        self.settled = None
-
-    def inputs(self, header):
-        """The bar's width and what each of its widgets asks for, in the current state."""
-        layout = header.layout()
-        widgets = [layout.itemAt(i).widget() for i in range(layout.count())]
-        return (header.width(), self.button.toolButtonStyle(),
-                tuple((widget.isVisibleTo(header), widget.sizeHint().width())
-                      for widget in widgets if widget is not None))
-
-    def fits(self, header):
-        # The button sits in its own frame: refresh that frame's size first.
-        container = self.button.parentWidget()
-        if container is not header and container.layout() is not None:
-            container.layout().invalidate()
-            container.layout().activate()
-        layout = header.layout()
-        layout.invalidate()
-        layout.activate()
-        widgets = [layout.itemAt(i).widget() for i in range(layout.count())]
-        # A fixed-size widget (the app mark) may hint wider than it is allowed to be.
-        return all(widget.width() >= min(widget.sizeHint().width(), widget.maximumWidth())
-                   for widget in widgets if widget is not None and widget.isVisibleTo(header))
-
-    def fit(self, header):
-        if self.fitting or self.inputs(header) == self.settled:
-            return
-        self.fitting = True
-        try:
-            # Widest first: label and version, then mug only, then mug without the version badge.
-            for style, version in ((Qt.ToolButtonStyle.ToolButtonTextBesideIcon, True),
-                                   (Qt.ToolButtonStyle.ToolButtonIconOnly, True),
-                                   (Qt.ToolButtonStyle.ToolButtonIconOnly, False)):
-                if self.button.toolButtonStyle() != style:
-                    self.button.setToolButtonStyle(style)
-                if self.version.isVisibleTo(header) != version:
-                    self.version.setVisible(version)
-                if self.fits(header):
-                    break
-            self.settled = self.inputs(header)
-        finally:
-            self.fitting = False
-
-    def eventFilter(self, watched, event):
-        if event.type() in (QEvent.Type.Resize, QEvent.Type.LayoutRequest):
-            self.fit(watched)
-        return False
 
 
 def card():
@@ -330,6 +264,7 @@ class AssignmentButton(KeyboardButton):
 class ControllerImage(QWidget):
     def __init__(self, source="click-right.png", accessible_name="Right-hand Zwift Click V2 controller"):
         super().__init__()
+        self.dim = False
         self.set_source(source, accessible_name)
 
     def set_source(self, source, accessible_name):
@@ -348,6 +283,7 @@ class ControllerImage(QWidget):
         target.moveCenter(QRectF(self.rect()).center())
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        painter.setOpacity(.55 if self.dim else 1.)
         painter.drawPixmap(target, self.image, QRectF(self.image.rect()))
 
 
@@ -930,11 +866,16 @@ def make_page(title, subtitle="", action=None):
     return page, layout
 
 
-PAGE_DASHBOARD, PAGE_CONNECTIONS, _PAGE_RESERVED, PAGE_MOUSE, PAGE_BUTTONS, PAGE_GENERAL, PAGE_CREDITS, PAGE_CONTACT = range(8)
-# Controller and MyWhoosh share one Connections page.
-PAGE_MYWHOOSH = PAGE_CONTROLLER = PAGE_CONNECTIONS
-PAGE_WINDOWS, PAGE_ROUTINES = 8,9
-PAGE_SECTIONS = (0, 1, 1, 3, 2, 2, 2, 2, 3, 3)
+(PAGE_CONTROLLER, PAGE_RIDING_APP, PAGE_BUTTONS, PAGE_MOUSE, PAGE_WINDOWS, PAGE_ROUTINES,
+ PAGE_SETTINGS, PAGE_HELP) = range(8)
+# Pages in the order a rider configures them; the rail groups them as shown.
+RAIL_GROUPS = (
+    (None, ((PAGE_CONTROLLER, "controller", "Controller"), (PAGE_RIDING_APP, "bike", "Riding app"),
+            (PAGE_BUTTONS, "click", "Buttons"))),
+    ("My actions", ((PAGE_MOUSE, "position", "Mouse positions"), (PAGE_WINDOWS, "window", "Applications and media"),
+                    (PAGE_ROUTINES, "routine", "Routines"))),
+    (None, ((PAGE_SETTINGS, "settings", "Settings"), (PAGE_HELP, "info", "Help"))),
+)
 
 
 def scroll_page(page):
@@ -945,199 +886,92 @@ def scroll_page(page):
     return scroll
 
 
-def build_ui(w):
-    from swift_click.ui.connection_help import CONTROLLER_STEPS, MYWHOOSH_STEPS, Disclosure, GuidePanel
+class PhotoTile(QLabel):
+    """The controller's photo on a soft tile, dimmed until it is connected."""
 
-    shell = QWidget()
-    shell.setObjectName("shell")
-    w.setCentralWidget(shell)
-    outer = QVBoxLayout(shell)
-    outer.setContentsMargins(0, 0, 0, 0)
-    outer.setSpacing(0)
-    header = QFrame()
-    header.setObjectName("header")
-    header.setFixedHeight(64)
-    nav = QHBoxLayout(header)
-    nav.setContentsMargins(28, 0, 28, 0)
-    nav.setSpacing(10)
-    mark = ControllerImage("app-mark.png", "Swift Click")
-    mark.setFixedSize(30, 30)
-    nav.addWidget(mark)
-    brand = label("Swift Click", "brand")
-    brand.setWordWrap(False)
-    nav.addWidget(brand)
-    w.version_label = label(f"v{w.app_version}","version")
-    w.version_label.setWordWrap(False)
-    nav.addWidget(w.version_label, 0, Qt.AlignmentFlag.AlignVCenter)
-    nav.addStretch()
-    # Visible only while recording: the red dot and a one-click stop.
-    w.recording_button = push("Stop recording", lambda: w.launch(w.toggle_recording()))
-    w.recording_button.setObjectName("recording")
-    w.recording_button.setProperty("i18nUserText", True)
-    w.recording_button.setStyleSheet("QPushButton#recording{color:#ffffff;background:#d92b2b;border:none;"
-                                     "border-radius:8px;padding:6px 12px;font-weight:600}"
-                                     "QPushButton#recording:hover{background:#b82222}")
-    w.recording_button.hide()
-    nav.addWidget(w.recording_button, 0, Qt.AlignmentFlag.AlignVCenter)
-    nav.addSpacing(6)
-    w.pages = QStackedWidget()
-    w.nav = [None]*4
-    w.last_section_pages = {0: PAGE_DASHBOARD, 1: PAGE_CONTROLLER, 2: PAGE_BUTTONS, 3:PAGE_MOUSE}
-    group = QFrame()
-    group.setObjectName("navGroup")
-    group_row = QHBoxLayout(group)
-    group_row.setContentsMargins(4, 4, 4, 4)
-    group_row.setSpacing(2)
-    nav_icons = {0: "system", 1: "link", 3: "sparkle", 2: "settings"}
-    for index, name in ((0,"Dashboard"),(1,"Connections"),(3,"Actions"),(2,"Settings")):
-        item = push(name, lambda _=False, i=index: show_section(w, i))
-        item.setObjectName("settingsNav" if index == 2 else "nav")
-        item.setCheckable(True)
-        item.setIcon(icon(nav_icons[index]))
-        item.setIconSize(QSize(16,16))
-        group_row.addWidget(item)
-        w.nav[index] = item
-    nav.addWidget(group, 0, Qt.AlignmentFlag.AlignVCenter)
-    from swift_click.ui import about_view
-    from swift_click.ui.icons import coffee_icon
-    donate = about_view.donate_link()
-    w.support_button = None
-    if donate:
-        # Ko-fi stays one click away but quiet: same frame and height as the navigation group.
-        # Below 940 px only the mug shows, with the label as tooltip.
-        support_group = QFrame()
-        support_group.setObjectName("supportGroup")
-        support_row = QHBoxLayout(support_group)
-        support_row.setContentsMargins(4, 4, 4, 4)
-        w.support_button = QToolButton()
-        w.support_button.setObjectName("support")
-        w.support_button.setText("Support")
-        w.support_button.setToolTip("Support Swift Click on Ko-fi")
-        w.support_button.setAccessibleName("Support Swift Click on Ko-fi")
-        w.support_button.setIcon(coffee_icon())
-        w.support_button.setIconSize(QSize(16, 16))
-        w.support_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        w.support_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        w.support_button.clicked.connect(lambda: about_view.open_link(donate))
-        nav.addSpacing(6)
-        support_row.addWidget(w.support_button)
-        nav.addWidget(support_group, 0, Qt.AlignmentFlag.AlignVCenter)
-        w.support_compact = CompactSupport(w.support_button, w.version_label, header)
-        header.installEventFilter(w.support_compact)
-    outer.addWidget(header)
-    w.subnav_frame = QFrame()
-    w.subnav_frame.setObjectName("subnav")
-    subnav = QHBoxLayout(w.subnav_frame)
-    subnav.setContentsMargins(32, 6, 32, 6)
-    w.subnav = {}
-    for target, name in ((PAGE_BUTTONS, "Buttons"),
-                         (PAGE_GENERAL, "General"), (PAGE_CREDITS, "Credits"), (PAGE_CONTACT, "Contact"),
-                         (PAGE_MOUSE, "Mouse positions"),
-                         (PAGE_WINDOWS,"Applications and media"),(PAGE_ROUTINES,"Routines")):
-        item = push(name, lambda _=False, i=target: show_page(w, i))
-        item.setObjectName("subnavButton")
-        item.setCheckable(True)
-        subnav.addWidget(item)
-        w.subnav[target] = item
-    subnav.addStretch()
-    outer.addWidget(w.subnav_frame)
-    w.recovery_notice = QFrame()
-    w.recovery_notice.setObjectName("recoveryNotice")
-    recovery_row = QHBoxLayout(w.recovery_notice)
-    recovery_row.setContentsMargins(24, 12, 24, 12)
-    recovery_row.addWidget(label("Some settings could not be loaded."), 1)
-    recovery_row.addWidget(push("Open settings", lambda: show_page(w, PAGE_GENERAL)))
-    w.recovery_notice.setVisible(bool(w.controller.config_error))
-    outer.addWidget(w.recovery_notice)
-    w.destination_choice = push("Choose destination", w.choose_destination)
-    w.destination_choice.hide()
-    outer.addWidget(w.destination_choice)
-    outer.addWidget(w.pages, 1)
+    def __init__(self, size=104):
+        super().__init__()
+        self.setObjectName("photoTile")
+        self.setFixedSize(size, size)
+        self.image = ControllerImage()
+        self.image.setFixedSize(size - 12, size - 12)
+        holder = QVBoxLayout(self)
+        holder.setContentsMargins(0, 0, 0, 0)
+        holder.addWidget(self.image, 0, Qt.AlignmentFlag.AlignCenter)
 
-    w.session_button = push("Start session", w.start_session, True)
-    page, box = make_page("Dashboard", action=w.session_button)
+    def show_model(self, model, live):
+        self.image.set_source(*CONTROLLER_PHOTOS.get(model, CONTROLLER_PHOTOS["click_v2_right"]))
+        self.image.dim = not live
+        self.image.update()
+        from swift_click.ui.rail import set_live
+        set_live(self, live)
+
+
+def question(text):
+    widget = label(text, "question")
+    widget.setWordWrap(True)
+    return widget
+
+
+def action_button(button, text, primary, enabled=True):
+    """One button that says what it does now: Connect, then Disconnect."""
+    name = "primary" if primary else ""
+    if button.objectName() != name:
+        button.setObjectName(name)
+        button.style().unpolish(button)
+        button.style().polish(button)
+    button.setText(text)
+    decorate(button, text, primary)
+    button.setEnabled(enabled)
+
+
+def build_controller_page(w):
+    from swift_click.ui.connection_help import CONTROLLER_STEPS, Disclosure, GuidePanel
+    from swift_click.ui.controls import ChoiceGroup
+    from swift_click.ui.devices_view import build_devices, build_di2_card, build_di2_guide
+    page, box = make_page("Controller")
+    box.setSpacing(14)
+    # The landing page carries the new-version notices: the question asked once, then the offer.
     from swift_click.ui.updates import build_update_notices
     build_update_notices(w, box)
-    summary, summary_box = card()
-    summary_box.setContentsMargins(28, 12, 28, 12)
-    summary_box.setSpacing(0)
-    w.dashboard_states = []
-    w.dashboard_rows = []
-    w.dashboard_dividers = []
-    for index, name in enumerate(("Riding app", "Zwift Click", "Shimano Di2")):
-        holder = QWidget()
-        row = QHBoxLayout(holder)
-        row.setContentsMargins(0, 20, 0, 20)
-        from swift_click.ui.icons import badge
-        picture = badge(("bike", "controller", "bike")[index])
-        row.addWidget(picture)
-        row.addSpacing(10)
-        title = label(name, size=16)
-        row.addWidget(title, 1)
-        if index == 0:
-            w.dashboard_app_badge, w.dashboard_app_name = picture, title
-        state = label("Not connected")
-        state.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        row.addWidget(state)
-        if index == 0:
-            w.open_game_button = push("Open MyWhoosh",lambda:w.launch(w.open_mywhoosh()))
-            w.open_game_button.setIcon(icon("open"))
-            w.open_game_button.setIconSize(QSize(18,18))
-            row.addSpacing(12)
-            row.addWidget(w.open_game_button)
-        w.dashboard_states.append(state)
-        w.dashboard_rows.append(holder)
-        summary_box.addWidget(holder)
-        if index < 2:
-            divider = QFrame()
-            divider.setObjectName("separator")
-            divider.setFixedHeight(1)
-            summary_box.addWidget(divider)
-            w.dashboard_dividers.append(divider)
-    box.addWidget(summary)
-    w.command_status = label("No command sent yet", "muted")
-    box.addWidget(w.command_status)
-    box.addStretch()
-    w.pages.addWidget(page)
-
-    page, box = make_page("Connections")
-    from swift_click.ui.devices_view import build_devices, build_di2_card, build_di2_guide
-    # Which controllers come first: the choice stays available at any time.
+    box.addWidget(question("Which controller do you use?"))
     box.addWidget(build_devices(w))
-    # Controllers next: they are what the rider holds.
     surface, content = card()
     w.click_card = surface
-    content.setContentsMargins(24, 22, 24, 22)
+    content.setContentsMargins(20, 18, 20, 18)
     content.setSpacing(14)
     line = QHBoxLayout()
-    line.setSpacing(12)
-    from swift_click.ui.icons import badge
-    line.addWidget(badge("controller", 40))
-    line.addSpacing(2)
+    line.setSpacing(16)
+    w.click_photo = PhotoTile()
+    line.addWidget(w.click_photo, 0, Qt.AlignmentFlag.AlignTop)
     info = QVBoxLayout()
-    info.setSpacing(2)
+    info.setSpacing(3)
     w.model_title = label(MODEL_TITLES["click_v2_right"], size=16)
     info.addWidget(w.model_title)
     w.ble_status = label("Not connected", "muted")
     w.ble_status.setWordWrap(False)
-    w.ble_details = label("", "muted")
     info.addWidget(w.ble_status)
+    w.ble_details = label("", "muted")
     info.addWidget(w.ble_details)
+    w.received_buttons = label("Button input · waiting for a connection", "muted")
+    w.received_buttons.setStyleSheet("font-size:13px")
+    info.addSpacing(6)
+    info.addWidget(w.received_buttons)
+    info.addStretch()
     line.addLayout(info, 1)
-    w.connect_button = push("Connect", lambda: w.launch(w.connect_ble()), True)
+    w.connect_button = push("Connect", lambda: toggle_click(w), True)
     w.connect_button.setToolTip("Press a button to wake the controller.")
-    w.disconnect_button = push("Disconnect", lambda: w.launch(w.controller.stop_click()))
+    line.addWidget(w.connect_button, 0, Qt.AlignmentFlag.AlignTop)
+    content.addLayout(line)
     w.maintenance = ToggleSwitch("Keep awake")
     w.maintenance.setChecked(w.controller.maintenance_allowed)
     w.maintenance.clicked.connect(w.choose_maintenance)
-    line.addWidget(w.connect_button)
-    line.addWidget(w.disconnect_button)
-    content.addLayout(line)
+    content.addWidget(w.maintenance)
+    box.addWidget(surface)
+
     # Click V2 left pods need Zwift's daily server-signed unlock, so only the
     # right pod and the Click V1 are offered.
-    from swift_click.ui.controls import ChoiceGroup
-    choice = QHBoxLayout()
-    choice.setSpacing(12)
+    w.click_advanced = Disclosure("Advanced · model, forget this controller")
     w.model_choice = ChoiceGroup(translate=True)
     w.model_choice.setAccessibleName("Controller")
     for text, value in (("Auto-detect", "auto"), ("Zwift Click V1", "click_v1"),
@@ -1145,27 +979,47 @@ def build_ui(w):
         w.model_choice.addItem(text, value)
     w.model_choice.setCurrentIndex(max(0, w.model_choice.findData(w.controller.config.get("preferred_model", "auto"))))
     w.model_choice.currentIndexChanged.connect(lambda _: w.choose_preferred_model(w.model_choice.currentData()))
-    choice.addWidget(w.model_choice, 1)
+    w.click_advanced.body.addWidget(label("Model", "muted"))
+    w.click_advanced.body.addWidget(w.model_choice)
     w.forget_button = push("Forget this controller", w.forget_controller)
     w.forget_button.setToolTip("Clear the saved controller so the next Connect searches again.")
-    choice.addWidget(w.forget_button)
-    content.addLayout(choice)
-    footer = QHBoxLayout()
-    w.received_buttons = label("Button input · waiting for a connection", "muted")
-    footer.addWidget(w.received_buttons, 1)
-    footer.addWidget(w.maintenance)
-    content.addLayout(footer)
-    box.addWidget(surface)
+    w.click_advanced.body.addWidget(w.forget_button, alignment=Qt.AlignmentFlag.AlignLeft)
+    box.addWidget(w.click_advanced)
+    w.controller_guide = GuidePanel("controller", CONTROLLER_STEPS, title="Controller guide")
     box.addWidget(build_di2_card(w))
+    # Both guides after both cards, so the Di2 card sits right below the Click card.
+    box.addWidget(w.controller_guide)
+    box.addWidget(build_di2_guide(w))
+    box.addStretch(1)
+    return scroll_page(page)
+
+
+def build_riding_app_page(w):
+    from swift_click.ui.app_link import SERVICE_CHOICES, TPV_GUIDE, choose_service, current_service
+    from swift_click.ui.connection_help import MYWHOOSH_STEPS, Disclosure, GuidePanel
+    from swift_click.ui.controls import ChoiceGroup, NumericSpin, number_stepper
+    from swift_click.ui.icons import badge
+    from swift_click.ui.navigation_settings import save_navigation
+    page, box = make_page("Riding app")
+    box.setSpacing(14)
+    box.addWidget(question("Which app do you ride with?"))
+    # One service at a time: Direct Connect would also show Swift Click among MyWhoosh's trainers.
+    w.service_choice = ChoiceGroup(translate=True)
+    w.service_choice.setAccessibleName("Riding app")
+    for text, value in SERVICE_CHOICES:
+        w.service_choice.addItem(text, value)
+    w.service_choice.setCurrentIndex(max(0, w.service_choice.findData(current_service(w.preferences))))
+    w.service_choice.currentIndexChanged.connect(lambda _: choose_service(w, w.service_choice.currentData()))
+    box.addWidget(w.service_choice)
 
     frame, items = card()
-    items.setContentsMargins(24, 22, 24, 22)
-    items.setSpacing(14)
+    w.app_card = frame
+    items.setContentsMargins(20, 18, 20, 18)
+    items.setSpacing(12)
     line = QHBoxLayout()
-    line.setSpacing(12)
-    w.app_badge = badge("bike", 40)
-    line.addWidget(w.app_badge)
-    line.addSpacing(2)
+    line.setSpacing(14)
+    w.app_badge = badge("bike", 48)
+    line.addWidget(w.app_badge, 0, Qt.AlignmentFlag.AlignTop)
     info = QVBoxLayout()
     info.setSpacing(2)
     w.app_title = label("Riding app", size=16)
@@ -1178,72 +1032,83 @@ def build_ui(w):
     w.route_status = label("", "muted")
     w.route_status.hide()
     info.addWidget(w.route_status)
+    w.game_hint = label("", "muted")
+    w.game_hint.hide()
+    info.addWidget(w.game_hint)
     line.addLayout(info, 1)
+    buttons = QHBoxLayout()
+    buttons.setSpacing(8)
+    w.open_game_button = push("Open MyWhoosh", lambda: w.launch(w.open_mywhoosh()))
+    w.open_game_button.setIcon(icon("open"))
+    w.open_game_button.setIconSize(QSize(18, 18))
+    w.start_button = push("Connect", lambda: toggle_link(w), True)
+    buttons.addWidget(w.open_game_button)
+    buttons.addWidget(w.start_button)
+    line.addLayout(buttons)
+    line.setAlignment(buttons, Qt.AlignmentFlag.AlignTop)
+    items.addLayout(line)
+    # Only when the link is in error: it normally mends itself.
     w.recover_button = push("Restore the app link", lambda: w.launch(w.recover_link()))
     w.recover_button.setObjectName("quiet")
     w.recover_button.setToolTip("Restore the app link")
-    w.start_button = push("Connect", lambda: w.launch(w.start_link()), True)
-    w.stop_button = push("Disconnect", lambda: w.launch(w.stop_link()))
-    line.addWidget(w.start_button)
-    line.addWidget(w.stop_button)
-    items.addLayout(line)
-    # One service at a time: Direct Connect would also show Swift Click among MyWhoosh's trainers.
-    from swift_click.ui.app_link import SERVICE_CHOICES, choose_service, current_service
-    from swift_click.ui.controls import ChoiceGroup
-    w.service_choice = ChoiceGroup(translate=True)
-    w.service_choice.setAccessibleName("Riding app")
-    for text, value in SERVICE_CHOICES:
-        w.service_choice.addItem(text, value)
-    w.service_choice.setCurrentIndex(max(0, w.service_choice.findData(current_service(w.preferences))))
-    w.service_choice.currentIndexChanged.connect(lambda _: choose_service(w, w.service_choice.currentData()))
-    items.addWidget(label("App used", "muted"))
-    items.addWidget(w.service_choice)
-    w.game_hint = label("", "muted")
-    w.game_hint.hide()
-    items.addWidget(w.game_hint)
     items.addWidget(w.recover_button, alignment=Qt.AlignmentFlag.AlignLeft)
     box.addWidget(frame)
 
-    box.addWidget(label("Guides", "eyebrow"))
-    w.controller_guide = GuidePanel("controller", CONTROLLER_STEPS, title="Controller guide")
-    box.addWidget(w.controller_guide)
-    box.addWidget(build_di2_guide(w))
+    # The three settings that only exist for MyWhoosh.
+    w.mywhoosh_options, options = card()
+    options.setContentsMargins(20, 18, 20, 18)
+    options.addWidget(label("MyWhoosh options", size=16))
+    grid = QGridLayout()
+    grid.setHorizontalSpacing(18)
+    grid.setVerticalSpacing(12)
+    grid.setColumnStretch(0, 1)
+    w.route_via = ChoiceGroup()
+    w.route_via.setAccessibleName("Directions sent by")
+    w.route_via.addItem(tr("Network (OpenBikeControl)"), "network")
+    w.route_via.addItem(tr("Keyboard (A / D)"), "keyboard")
+    navigation = w.controller.config.get("navigation", {})
+    w.route_via.setCurrentIndex(max(0, w.route_via.findData(navigation.get("route_via", "network"))))
+    grid.addWidget(label("Directions sent by"), 0, 0)
+    grid.addWidget(w.route_via, 0, 1, alignment=Qt.AlignmentFlag.AlignRight)
+    w.route_duration = NumericSpin()
+    w.route_duration.setRange(100, 2000)
+    w.route_duration.setSingleStep(50)
+    w.route_duration.setSuffix(" ms")
+    w.route_duration.setValue(navigation.get("press_ms", 500))
+    controls, _, _ = number_stepper(w.route_duration, "Direction key duration")
+    grid.addWidget(label("Direction key duration"), 1, 0)
+    grid.addWidget(controls, 1, 1, alignment=Qt.AlignmentFlag.AlignRight)
+    from swift_click.core.settings import INTENSITY_CLICKS_MAX
+    w.intensity_clicks = NumericSpin()
+    w.intensity_clicks.setRange(1, INTENSITY_CLICKS_MAX)
+    w.intensity_clicks.setSuffix(" %")
+    w.intensity_clicks.setValue(navigation.get("intensity_clicks", 1))
+    intensity_controls, _, _ = number_stepper(w.intensity_clicks, "ERG intensity step")
+    grid.addWidget(label("ERG intensity step"), 2, 0)
+    grid.addWidget(intensity_controls, 2, 1, alignment=Qt.AlignmentFlag.AlignRight)
+    options.addLayout(grid)
+    options.addWidget(label("Network works in the background. Keyboard needs MyWhoosh in front. "
+                            "One click of the ERG step is 1 % in MyWhoosh.", "muted"))
+    options.addWidget(push("Save", lambda: save_navigation(w)), alignment=Qt.AlignmentFlag.AlignLeft)
+    box.addWidget(w.mywhoosh_options)
+
     w.game_guide = GuidePanel("mywhoosh", MYWHOOSH_STEPS, title="MyWhoosh guide")
     box.addWidget(w.game_guide)
-    trouble = Disclosure("Connection trouble?")
-    trouble.body.addWidget(label(
-        "<b>Grey LAN:</b> check Direct Connect under Connectivity and allow Bonjour if MyWhoosh asks.<br>"
-        "<b>No prompt:</b> start the Swift Click connection, then click the OpenBikeControl handlebar in MyWhoosh.<br>"
-        "<b>Two devices:</b> use the same local network. If discovery fails, check the selected network and network permissions.<br>"
-        "<b>Connected but not shifting:</b> check the controller, assignments under Settings → Buttons and Virtual Shifting in MyWhoosh.<br>"
-        "<b>TrainingPeaks Virtual:</b> choose TrainingPeaks Virtual above, then pair Swift Click in the app's pairing screen."
-    ))
-    from swift_click.ui.controls import ChoiceGroup
-    w.network = ChoiceGroup()
-    w.network.setAccessibleName("Local network used for the riding app")
-    w.network_panel = Disclosure("Network and diagnostics")
-    w.network_panel.body.addWidget(label("Local network", "muted"))
-    w.network_panel.body.addWidget(w.network)
-    w.network_refresh = push("Refresh networks", w.load_networks)
-    w.network_panel.body.addWidget(w.network_refresh, alignment=Qt.AlignmentFlag.AlignLeft)
-    w.activity = QTextEdit()
-    w.activity.setReadOnly(True)
-    w.activity.setMaximumHeight(130)
-    w.activity.setAccessibleName("Connection diagnostics")
-    w.activity.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-    w.network_panel.body.addWidget(w.activity)
-    w.network_panel.body.addWidget(trouble)
-    box.addWidget(w.network_panel)
-    box.addStretch()
-    w.pages.addWidget(scroll_page(page))
-    # The former controller page slot stays reserved so other page indices keep their meaning.
-    w.pages.addWidget(QWidget())
+    w.tpv_guide = Disclosure("TrainingPeaks Virtual guide")
+    for step in TPV_GUIDE:
+        text = label(step)
+        text.setTextFormat(Qt.TextFormat.RichText)
+        w.tpv_guide.body.addWidget(text)
+    box.addWidget(w.tpv_guide)
+    box.addStretch(1)
+    return scroll_page(page)
 
-    from swift_click.ui.mouse_view import MousePage
-    w.mouse_page = MousePage(w)
-    w.pages.addWidget(w.mouse_page)
 
+def build_buttons_page(w):
+    from swift_click.ui.connection_help import Disclosure
     from swift_click.ui.controls import ChoiceGroup
+    from swift_click.ui.timing_view import TimingSettings
+    # With both controllers, these chips switch the editor between them.
     w.buttons_device = ChoiceGroup(translate=True)
     w.buttons_device.setAccessibleName("Controller shown")
     for text, value in (("Zwift Click", "click"), ("Shimano Di2", "di2")):
@@ -1258,21 +1123,73 @@ def build_ui(w):
     w.editor = ControllerEditor(w.bindings, w)
     w.editor.restore.clicked.connect(w.restore_assignments)
     content.addWidget(w.editor, 1)
-    w.pages.addWidget(page)
+    # The timings that tell a double press or a long press from a simple one.
+    w.timing_disclosure = Disclosure("Gesture timings")
+    w.timing_settings = TimingSettings(w)
+    w.timing_disclosure.body.addWidget(w.timing_settings)
+    box.addWidget(w.timing_disclosure)
+    return scroll_page(page)
 
-    from swift_click.ui.about_view import build_about_pages
-    build_about_pages(w)
+
+def toggle_click(w):
+    status = w.controller.status()
+    w.launch(w.controller.stop_click() if status["running"] or status["connected"] else w.connect_ble())
+
+
+def toggle_link(w):
+    running = bool(w.service_task and not w.service_task.done())
+    w.launch(w.stop_link() if running else w.start_link())
+
+
+def build_ui(w):
+    from swift_click.ui import about_view
+    from swift_click.ui.rail import SideRail
+    shell = QWidget()
+    shell.setObjectName("shell")
+    w.setCentralWidget(shell)
+    outer = QHBoxLayout(shell)
+    outer.setContentsMargins(0, 0, 0, 0)
+    outer.setSpacing(0)
+    w.rail = SideRail(w, tuple((None if caption is None else caption, items) for caption, items in RAIL_GROUPS),
+                      about_view.donate_link())
+    w.nav = w.rail.buttons
+    outer.addWidget(w.rail)
+
+    main = QWidget()
+    column = QVBoxLayout(main)
+    column.setContentsMargins(0, 0, 0, 0)
+    column.setSpacing(0)
+    outer.addWidget(main, 1)
+    w.recovery_notice = QFrame()
+    w.recovery_notice.setObjectName("recoveryNotice")
+    recovery_row = QHBoxLayout(w.recovery_notice)
+    recovery_row.setContentsMargins(24, 12, 24, 12)
+    recovery_row.addWidget(label("Some settings could not be loaded."), 1)
+    recovery_row.addWidget(push("Open settings", lambda: show_page(w, PAGE_SETTINGS)))
+    w.recovery_notice.setVisible(bool(w.controller.config_error))
+    column.addWidget(w.recovery_notice)
+    w.destination_choice = push("Choose destination", w.choose_destination)
+    w.destination_choice.hide()
+    column.addWidget(w.destination_choice)
+    w.pages = QStackedWidget()
+    column.addWidget(w.pages, 1)
+
+    w.pages.addWidget(build_controller_page(w))
+    w.pages.addWidget(build_riding_app_page(w))
+    w.pages.addWidget(build_buttons_page(w))
+    from swift_click.ui.mouse_view import MousePage
     from swift_click.ui.routine_view import RoutinesPage
     from swift_click.ui.window_catalog import WindowsPage
+    w.mouse_page = MousePage(w)
     w.windows_page = WindowsPage(w)
     w.routines_page = RoutinesPage(w)
+    w.pages.addWidget(w.mouse_page)
     w.pages.addWidget(w.windows_page)
     w.pages.addWidget(w.routines_page)
-    show_page(w, PAGE_DASHBOARD)
-
-
-def show_section(w, section):
-    show_page(w, w.last_section_pages[section])
+    about_view.build_settings_page(w)
+    about_view.build_help_page(w)
+    w.rail.fit(w.width())
+    show_page(w, PAGE_CONTROLLER)
 
 
 def show_page(w, index):
@@ -1280,15 +1197,8 @@ def show_page(w, index):
         w.windows_page.reload()
     elif index == PAGE_ROUTINES:
         w.routines_page.reload()
-    section = PAGE_SECTIONS[index]
-    w.last_section_pages[section] = index
     w.pages.setCurrentIndex(index)
-    for i, item in enumerate(w.nav):
-        item.setChecked(i == section)
-    w.subnav_frame.setVisible(any(PAGE_SECTIONS[t] == section for t in w.subnav))
-    for target, item in w.subnav.items():
-        item.setVisible(PAGE_SECTIONS[target] == section)
-        item.setChecked(target == index)
+    w.rail.mark(index)
 
 
 def refresh_capture(w):
@@ -1299,25 +1209,30 @@ def refresh_capture(w):
     if recording:
         from swift_click.ui.capture_badge import elapsed_text
         text = "● " + tr("Stop recording") + " · " + elapsed_text(capture.recording_seconds())
-        if w.recording_button.text() != text:
-            w.recording_button.setText(text)
+        # Folded rail: only the red dot, the rest in the tooltip.
+        shown = "●" if w.rail.compact else text
+        if w.recording_button.text() != shown:
+            w.recording_button.setText(shown)
             w.recording_button.setAccessibleName(text)
+        w.recording_button.setToolTip(text if w.rail.compact else "")
     w.recording_button.setVisible(recording)
     if hasattr(w, "capture_settings"):
         w.capture_settings.refresh()
 
 
 def refresh_ui(w):
+    from swift_click.ui.rail import set_live
     refresh_capture(w)
-    model = w.controller.config.get("model", "click_v2_right")
+    config = w.controller.config
+    model = config.get("model", "click_v2_right")
     w.editor.apply_model(model)
     w.model_title.setText(MODEL_TITLES.get(model, MODEL_TITLES["click_v2_right"]))
     # Keep-awake was qualified on the right Click V2 only.
     w.maintenance.setVisible(model == "click_v2_right")
     w.destination_choice.setVisible(w.controller.windows.pending_choice is not None)
-    w.recover_button.setEnabled(not w.recovering_link and not w.stopping and not w.closing)
     w.command_status.setText(w.controller.last_command or "No command sent yet")
-    w.command_status.setStyleSheet("color:" + color("danger" if w.controller.last_command_error else "muted"))
+    w.command_status.setToolTip(w.controller.last_command or "")
+    w.command_status.setStyleSheet("font-size:12px;color:" + color("danger" if w.controller.last_command_error else "muted"))
     w.recovery_notice.setVisible(bool(w.controller.config_error))
     if w.routines_page.rendered_language != language():
         w.routines_page.reload()
@@ -1327,15 +1242,16 @@ def refresh_ui(w):
         w.windows_page.set_result(w.controller.windows.result)
     if w.routines_page.testing:
         w.routines_page.result.setText(w.controller.windows.result)
+    t = config["timings"]
+    w.timing_disclosure.toggle.setText(
+        f"Gesture timings · double press {t['double_ms']} ms, long press {t['long_ms']} ms")
     w.open_game_button.setEnabled(not w.opening_game and not w.closing)
     w.open_game_button.setText("Opening…" if w.opening_game else "Open MyWhoosh")
     w.service_choice.setEnabled(not w.stopping and not w.recovering_link)
     running = bool(w.service_task and not w.service_task.done())
-    w.start_button.setEnabled(not running and not w.stopping)
-    w.start_button.setText(
-        "Connection started" if w.is_ready else "Connecting…" if running else "Connect"
-    )
-    w.stop_button.setEnabled(running and not w.stopping)
+    action_button(w.start_button, "Disconnect" if running else "Connect", not running, not w.stopping)
+    w.recover_button.setVisible(bool(w.link_failures) or (w.link_requested and not running and not w.recovering_link))
+    w.recover_button.setEnabled(not w.recovering_link and not w.stopping and not w.closing)
     w.network.setEnabled(not running)
     w.network_refresh.setEnabled(not running)
     from swift_click.ui.app_link import refresh_app_card
@@ -1349,7 +1265,6 @@ def refresh_ui(w):
         else "Not connected"
     )
     w.ble_status.setText(ble)
-    w.dashboard_states[1].setText(ble)
     w.ble_status.setToolTip(status["state"])
     battery = f"Battery {status['battery']}%" if status["battery"] is not None else ""
     w.ble_details.setText(
@@ -1362,43 +1277,38 @@ def refresh_ui(w):
     stopping = w.controller.shutdown_lock.locked()
     from swift_click.ui.devices_view import controllers_busy, refresh_devices
     any_busy, all_connected = controllers_busy(w, status)
-    w.session_button.setEnabled(
-        not (w.stopping or stopping or w.connecting_ble or getattr(w, "connecting_di2", False)
-             or (running and any_busy))
-    )
-    w.session_button.setText(
-        "Session connected"
-        if connected and all_connected
-        else "Connecting…"
-        if running and any_busy
-        else "Start session"
-    )
     # Changes apply on the live link too; only the exit at Disconnect must not race.
     w.maintenance.setEnabled(not stopping)
-    w.connect_button.setEnabled(not (busy or w.connecting_ble or stopping))
-    w.connect_button.setText("Searching…" if w.connecting_ble else "Connect")
-    w.disconnect_button.setEnabled(busy and not stopping)
+    action_button(w.connect_button, "Searching…" if w.connecting_ble else "Disconnect" if busy else "Connect",
+                  not busy and not w.connecting_ble, not (w.connecting_ble or stopping))
     idle = not (busy or w.connecting_ble or stopping or w.controller.oad_pending)
     w.model_choice.setEnabled(idle)
     w.forget_button.setEnabled(idle and bool(w.controller.config["address"]))
-    for field, active in (
-        (w.game_status, connected),
-        (w.dashboard_states[0], connected),
-        (w.ble_status, status["connected"]),
-        (w.dashboard_states[1], status["connected"]),
-    ):
+    set_live(w.click_card, status["connected"])
+    w.click_photo.show_model(model, status["connected"])
+    w.rail.rows["click"].set_row("Zwift Click", ble, status["connected"])
+    for field, active in ((w.game_status, connected), (w.ble_status, status["connected"])):
         status_color = color("success" if active else "muted")
         if field.property("statusColor") != status_color:
             field.setStyleSheet(f"color:{status_color};font-weight:500")
             field.setProperty("statusColor", status_color)
     refresh_devices(w, status)
+    # The session: one button for every link in use, and a dot beside the pages that set them up.
+    active = running or any_busy
+    session_up = active and connected and all_connected
+    w.rail.refresh_session(
+        session_up, "Session running" if session_up else "Connecting…" if active else "Ready to ride",
+        "Stop session" if active else "Start session", active,
+        not (w.stopping or stopping) if active else
+        not (w.stopping or stopping or w.connecting_ble or getattr(w, "connecting_di2", False)))
+    w.nav[PAGE_CONTROLLER].set_dot(all_connected)
+    w.nav[PAGE_RIDING_APP].set_dot(connected)
     w.editor.set_pressed(set(status["pressed"]) | set(status["di2"]["pressed"]))
     if w.editor.settings.currentIndex() == 1 and w.editor.rendered_language != language():
         w.editor.refresh_usage()
         w.editor.update_pending()
         if w.editor.pick_pages.currentIndex() == 2:
             w.editor.show_positions()
-    w.received_buttons.setVisible(status["connected"] and bool(status["pressed"] or status["last_pressed"]))
     if status["connected"]:
         if status["pressed"]:
             names = " · ".join(key_name(key) for key in sorted(status["pressed"]))

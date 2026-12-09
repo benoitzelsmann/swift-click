@@ -138,7 +138,7 @@ def find_tab(tabs, match):
     needle = match.strip().casefold()
     found = [index for index, tab in enumerate(tabs) if needle in tab["title"].casefold()]
     if not needle or len(found) != 1:
-        raise RuntimeError("Tab missing or ambiguous: select it again in Windows settings")
+        raise RuntimeError("Tab missing or ambiguous: select it again under Applications and media")
     return found[0]
 
 

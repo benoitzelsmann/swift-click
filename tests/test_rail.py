@@ -1,0 +1,399 @@
+"""The side rail, the folded rail, the green connection cards and the Controller page choice."""
+import copy
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import AsyncMock, patch
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+from PySide6.QtGui import QFontDatabase
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication
+
+from swift_click.app import STYLE, MainWindow
+from swift_click.core.i18n import set_language, tr
+from swift_click.core.settings import CURRENT_SCHEMA, DEFAULT
+from swift_click.ui.desktop import (
+    PAGE_BUTTONS,
+    PAGE_CONTROLLER,
+    PAGE_HELP,
+    PAGE_MOUSE,
+    PAGE_RIDING_APP,
+    PAGE_ROUTINES,
+    PAGE_SETTINGS,
+    PAGE_WINDOWS,
+    show_page,
+)
+from swift_click.ui.rail import COMPACT_BELOW, COMPACT_WIDTH, RAIL_WIDTH
+
+TOP_LEVEL_KEYS = {"schema", "address", "model", "preferred_model", "idle_recovery_s", "devices", "di2", "buttons",
+                  "enabled", "positions", "windows", "window_roles", "routines", "timings", "navigation", "capture"}
+
+
+class RailTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.qt = QApplication.instance() or QApplication([])
+        cls.qt.setStyleSheet(STYLE)
+        for filename in ("segoeui.ttf", "segoeuib.ttf"):
+            path = Path("C:/Windows/Fonts") / filename
+            if path.exists():
+                QFontDatabase.addApplicationFont(str(path))
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.env = patch.dict(os.environ, {"SWIFT_CLICK_DATA_DIR": self.temp.name})
+        self.env.start()
+        self.config = patch("swift_click.ble.controller.CONFIG", Path(self.temp.name) / "controller.json")
+        self.config.start()
+        self.window = MainWindow(auto_start=False)
+        self.window.timer.stop()
+        self.window.show()
+        self.qt.processEvents()
+
+    def tearDown(self):
+        set_language("en")
+        self.window.closing = True
+        if self.window.tray:
+            self.window.tray.hide()
+        self.window.hide()
+        self.window.deleteLater()
+        self.qt.processEvents()
+        self.config.stop()
+        self.env.stop()
+        self.temp.cleanup()
+
+    def resize(self, width, height=740):
+        self.window.resize(width, height)
+        self.qt.processEvents()
+
+    # Navigation
+
+    def test_rail_replaces_the_top_tabs_and_the_dashboard(self):
+        w = self.window
+        self.assertFalse(hasattr(w, "subnav"))
+        self.assertFalse(hasattr(w, "dashboard_states"))
+        self.assertEqual(w.pages.count(), 8)
+        groups = [[w.nav[p].name for p in group]
+                  for group in ((PAGE_CONTROLLER, PAGE_RIDING_APP, PAGE_BUTTONS),
+                                (PAGE_MOUSE, PAGE_WINDOWS, PAGE_ROUTINES), (PAGE_SETTINGS, PAGE_HELP))]
+        self.assertEqual(groups, [["Controller", "Riding app", "Buttons"],
+                                  ["Mouse positions", "Applications and media", "Routines"],
+                                  ["Settings", "Help"]])
+        self.assertEqual([c.text() for c in w.rail.captions], ["My actions"])
+
+    def test_current_page_is_the_checked_rail_entry(self):
+        w = self.window
+        for page in w.nav:
+            show_page(w, page)
+            self.assertEqual([p for p, button in w.nav.items() if button.isChecked()], [page])
+
+    def test_each_page_in_both_languages_names_itself_like_its_rail_entry(self):
+        w = self.window
+        french = {PAGE_CONTROLLER: "Manette", PAGE_RIDING_APP: "Appli vélo", PAGE_BUTTONS: "Boutons",
+                  PAGE_SETTINGS: "Réglages", PAGE_HELP: "Aide"}
+        w.change_language("fr")
+        for page, name in french.items():
+            self.assertEqual(w.nav[page].text(), name)
+        self.assertEqual(w.rail.captions[0].text(), "Mes actions")
+
+    # Folding
+
+    def test_rail_folds_to_icons_under_900_px_and_unfolds_above(self):
+        w = self.window
+        self.resize(COMPACT_BELOW)
+        self.assertFalse(w.rail.compact)
+        self.assertEqual(w.rail.width(), RAIL_WIDTH)
+        self.assertEqual(w.nav[PAGE_BUTTONS].text(), "Buttons")
+        self.resize(COMPACT_BELOW - 1)
+        self.assertTrue(w.rail.compact)
+        self.assertEqual(w.rail.width(), COMPACT_WIDTH)
+        for page, button in w.nav.items():
+            self.assertEqual(button.text(), "")
+            self.assertEqual(button.toolTip(), button.name)
+            self.assertFalse(button.icon().isNull())
+        self.assertFalse(w.rail.captions[0].isVisibleTo(w))
+        self.assertFalse(w.version_label.isVisibleTo(w))
+        self.assertFalse(w.command_status.isVisibleTo(w))
+        self.assertEqual(w.session_button.text(), "")
+        self.assertEqual(w.session_button.toolTip(), "Start session")
+        self.resize(COMPACT_BELOW + 100)
+        self.assertFalse(w.rail.compact)
+        self.assertEqual(w.nav[PAGE_BUTTONS].text(), "Buttons")
+        self.assertEqual(w.session_button.text(), "Start session")
+
+    def test_folded_rail_tooltips_follow_the_language(self):
+        w = self.window
+        self.resize(800)
+        w.change_language("fr")
+        self.assertEqual(w.nav[PAGE_CONTROLLER].toolTip(), "Manette")
+        self.assertEqual(w.session_button.toolTip(), "Démarrer la séance")
+        w.change_language("en")
+        self.assertEqual(w.nav[PAGE_CONTROLLER].toolTip(), "Controller")
+
+    def test_every_page_fits_the_minimum_width(self):
+        w = self.window
+        self.assertEqual(w.minimumWidth(), 760)
+        self.resize(760, 620)
+        for page in w.nav:
+            show_page(w, page)
+            self.qt.processEvents()
+            current = w.pages.currentWidget()
+            scroll = getattr(current, "horizontalScrollBar", None)
+            if scroll is not None:
+                self.assertEqual(scroll().maximum(), 0, f"page {page} scrolls sideways at 760 px")
+
+    def test_french_names_fit_the_rail(self):
+        w = self.window
+        w.change_language("fr")
+        self.qt.processEvents()
+        for button in w.nav.values():
+            self.assertLessEqual(button.sizeHint().width(), button.width(), button.text())
+            self.assertFalse(button.text().endswith("…"))
+
+    def test_rail_settles_while_the_window_is_idle(self):
+        w = self.window
+        for width in (760, 900, 1300):
+            self.resize(width)
+            QTest.qWait(30)
+        self.assertEqual(w.pages.currentIndex(), PAGE_CONTROLLER)
+
+    # Session and connection cards
+
+    def test_session_button_is_start_then_stop(self):
+        w = self.window
+        self.assertEqual(w.session_button.text(), "Start session")
+        self.assertEqual(w.session_button.objectName(), "primary")
+        w.controller.connected = True
+        w.refresh()
+        self.assertEqual(w.session_button.text(), "Stop session")
+        self.assertNotEqual(w.session_button.objectName(), "primary")
+        with patch.object(w.controller, "stop_click", new_callable=AsyncMock) as stop, \
+             patch.object(w, "stop_link", new_callable=AsyncMock) as link:
+            import asyncio
+
+            async def press():
+                w.session_button.click()
+                await asyncio.gather(*w.jobs)
+            asyncio.run(press())
+            stop.assert_awaited_once()
+            link.assert_awaited_once()
+        w.controller.connected = False
+        w.refresh()
+        self.assertEqual(w.session_button.text(), "Start session")
+
+    def test_controller_card_turns_green_while_connected(self):
+        w = self.window
+        w.refresh()
+        self.assertFalse(w.click_card.property("live"))
+        self.assertFalse(w.rail.rows["click"].property("live"))
+        self.assertEqual(w.connect_button.text(), "Connect")
+        w.controller.connected = True
+        w.refresh()
+        self.assertTrue(w.click_card.property("live"))
+        self.assertTrue(w.rail.rows["click"].property("live"))
+        self.assertTrue(w.click_photo.property("live"))
+        self.assertFalse(w.click_photo.image.dim)
+        self.assertEqual(w.connect_button.text(), "Disconnect")
+        self.assertEqual(w.rail.rows["click"].state, "Connected")
+        self.assertTrue(w.nav[PAGE_CONTROLLER].dot)
+        w.controller.connected = False
+        w.refresh()
+        self.assertFalse(w.click_card.property("live"))
+        self.assertTrue(w.click_photo.image.dim)
+        self.assertFalse(w.nav[PAGE_CONTROLLER].dot)
+
+    def test_controller_photo_follows_the_model(self):
+        w = self.window
+        self.assertEqual(w.click_photo.image.accessibleName(), "Right-hand Zwift Click V2 controller")
+        controller = w.controller
+        controller.save(dict(copy.deepcopy(controller.config), model="click_v1"))
+        w.refresh()
+        self.assertEqual(w.click_photo.image.accessibleName(), "Zwift Click V1 controller")
+        self.assertEqual(w.model_title.text(), "Zwift Click V1")
+
+    def test_di2_card_turns_green_with_the_same_rule(self):
+        w = self.window
+        w.devices_choice.choose(w.devices_choice.findData("both"))
+        w.refresh()
+        self.assertFalse(w.di2_card.property("live"))
+        w.controller.di2.connected = True
+        try:
+            w.refresh()
+            self.assertTrue(w.di2_card.property("live"))
+            self.assertTrue(w.rail.rows["di2"].property("live"))
+            self.assertEqual(w.di2_connect.text(), "Disconnect")
+            # A controller still searching keeps the dot grey.
+            self.assertFalse(w.nav[PAGE_CONTROLLER].dot)
+        finally:
+            w.controller.di2.connected = False
+            w.refresh()
+        self.assertFalse(w.di2_card.property("live"))
+
+    def test_riding_app_card_turns_green_when_an_app_is_connected(self):
+        w = self.window
+        w.refresh()
+        self.assertFalse(w.app_card.property("live"))
+        with patch("swift_click.ui.app_link.connected_apps",
+                   return_value=[{"id": "mywhoosh", "name": "MyWhoosh", "version": "5.7.0", "buttons": []}]):
+            w.refresh()
+            self.assertTrue(w.app_card.property("live"))
+            self.assertTrue(w.rail.rows["app"].property("live"))
+            self.assertTrue(w.nav[PAGE_RIDING_APP].dot)
+        w.refresh()
+        self.assertFalse(w.app_card.property("live"))
+
+    def test_rail_rows_follow_the_controllers_in_use(self):
+        w = self.window
+        shown = lambda key: w.rail.rows[key].isVisibleTo(w)
+        self.assertEqual((shown("click"), shown("di2"), shown("app")), (True, False, True))
+        w.devices_choice.choose(w.devices_choice.findData("di2"))
+        self.assertEqual((shown("click"), shown("di2")), (False, True))
+        w.devices_choice.choose(w.devices_choice.findData("both"))
+        self.assertEqual((shown("click"), shown("di2")), (True, True))
+
+    # Controller page choice
+
+    def test_controller_choice_chips_show_the_matching_cards(self):
+        w = self.window
+        show_page(w, PAGE_CONTROLLER)
+        self.assertEqual([w.devices_choice.itemData(i) for i in range(w.devices_choice.count())],
+                         ["click", "di2", "both"])
+        self.assertEqual([w.devices_choice.itemText(i) for i in range(w.devices_choice.count())],
+                         ["Zwift Click", "Shimano Di2", "Both"])
+        visible = lambda widget: widget.isVisibleTo(w)
+        self.assertEqual((visible(w.click_card), visible(w.click_advanced), visible(w.di2_card)), (True, True, False))
+        w.devices_choice.choose(w.devices_choice.findData("di2"))
+        self.assertEqual((visible(w.click_card), visible(w.click_advanced), visible(w.di2_card)), (False, False, True))
+        w.devices_choice.choose(w.devices_choice.findData("both"))
+        self.assertEqual((visible(w.click_card), visible(w.di2_card)), (True, True))
+        # The Click card comes first, the Di2 card below it.
+        self.assertLess(w.click_card.mapTo(w, w.click_card.rect().topLeft()).y(),
+                        w.di2_card.mapTo(w, w.di2_card.rect().topLeft()).y())
+        self.assertEqual(w.controller.config["devices"], "both")
+
+    def test_advanced_holds_the_model_and_forget_controls(self):
+        w = self.window
+        show_page(w, PAGE_CONTROLLER)
+        self.assertFalse(w.model_choice.isVisibleTo(w))
+        self.assertFalse(w.forget_button.isVisibleTo(w))
+        w.click_advanced.toggle.click()
+        self.assertTrue(w.model_choice.isVisibleTo(w))
+        self.assertTrue(w.forget_button.isVisibleTo(w))
+
+    def test_buttons_page_chips_switch_the_editor_only_with_both_controllers(self):
+        w = self.window
+        show_page(w, PAGE_BUTTONS)
+        self.assertFalse(w.buttons_device.isVisibleTo(w))
+        w.devices_choice.choose(w.devices_choice.findData("both"))
+        self.assertTrue(w.buttons_device.isVisibleTo(w))
+        w.buttons_device.choose(w.buttons_device.findData("di2"))
+        self.assertTrue(w.editor.cards["di2_left_outer"].isVisibleTo(w.editor))
+        w.buttons_device.choose(w.buttons_device.findData("click"))
+        self.assertTrue(w.editor.cards["y"].isVisibleTo(w.editor))
+
+    # Riding app page
+
+    def test_riding_app_page_asks_which_app_and_shows_mywhoosh_options_only_for_it(self):
+        from swift_click.obc.server import DIRECT_CONNECT, OPENBIKECONTROL
+        w = self.window
+        show_page(w, PAGE_RIDING_APP)
+        self.assertEqual([w.service_choice.itemData(i) for i in range(w.service_choice.count())],
+                         [OPENBIKECONTROL, DIRECT_CONNECT])
+        w.refresh()
+        self.assertTrue(w.mywhoosh_options.isVisibleTo(w))
+        self.assertTrue(w.game_guide.isVisibleTo(w))
+        self.assertFalse(w.tpv_guide.isVisibleTo(w))
+        w.service_choice.choose(w.service_choice.findData(DIRECT_CONNECT))
+        self.assertFalse(w.mywhoosh_options.isVisibleTo(w))
+        self.assertFalse(w.open_game_button.isVisibleTo(w))
+        self.assertTrue(w.tpv_guide.isVisibleTo(w))
+
+    def test_restore_link_button_shows_only_when_the_link_is_in_error(self):
+        w = self.window
+        show_page(w, PAGE_RIDING_APP)
+        w.refresh()
+        self.assertFalse(w.recover_button.isVisibleTo(w))
+        w.link_failures = 2
+        w.refresh()
+        self.assertTrue(w.recover_button.isVisibleTo(w))
+        w.link_failures = 0
+        w.refresh()
+
+    # Settings and Help
+
+    def test_settings_hold_appearance_language_capture_and_backup_only(self):
+        w = self.window
+        page = w.pages.widget(PAGE_SETTINGS)
+        for owned in (w.appearance_group.buttons()[0], w.language_select, w.capture_settings):
+            self.assertTrue(page.isAncestorOf(owned))
+        for moved in (w.timing_settings, w.route_via, w.route_duration, w.intensity_clicks):
+            self.assertFalse(page.isAncestorOf(moved))
+        self.assertTrue(w.pages.widget(PAGE_BUTTONS).isAncestorOf(w.timing_settings))
+        self.assertTrue(w.pages.widget(PAGE_RIDING_APP).isAncestorOf(w.route_via))
+        self.assertTrue(w.pages.widget(PAGE_RIDING_APP).isAncestorOf(w.intensity_clicks))
+
+    def test_help_holds_guides_trouble_network_and_about(self):
+        w = self.window
+        page = w.pages.widget(PAGE_HELP)
+        for owned in (w.network_panel, w.activity, w.update_button, w.report_button, w.donate_button,
+                      *w.guide_links.values()):
+            self.assertTrue(page.isAncestorOf(owned))
+
+    def test_help_links_open_the_guide_on_its_page(self):
+        w = self.window
+        show_page(w, PAGE_HELP)
+        w.guide_links["mywhoosh"].click()
+        self.assertEqual(w.pages.currentIndex(), PAGE_RIDING_APP)
+        self.assertTrue(w.game_guide.toggle.isChecked())
+        show_page(w, PAGE_HELP)
+        w.guide_links["controller"].click()
+        self.assertEqual(w.pages.currentIndex(), PAGE_CONTROLLER)
+        self.assertTrue(w.controller_guide.toggle.isChecked())
+
+    # Settings keep their keys: only where they are edited moves
+
+    def test_no_settings_key_changed(self):
+        self.assertEqual(CURRENT_SCHEMA, 7)
+        self.assertEqual(set(DEFAULT), TOP_LEVEL_KEYS)
+        self.assertEqual(set(DEFAULT["navigation"]), {"press_ms", "route_via", "intensity_clicks"})
+        self.assertEqual(set(DEFAULT["timings"]), {"double_ms", "long_ms", "hold_ms", "volume_repeat_ms",
+                                                   "video_repeat_ms"})
+
+    def test_moved_settings_still_save_under_the_same_keys(self):
+        w = self.window
+        before = copy.deepcopy(w.controller.config)
+        w.route_via.choose(w.route_via.findData("keyboard"))
+        w.route_duration.setValue(700)
+        w.intensity_clicks.setValue(5)
+        from swift_click.ui.navigation_settings import save_navigation
+        save_navigation(w)
+        saved = json.loads((Path(self.temp.name) / "controller.json").read_text(encoding="utf8"))
+        self.assertEqual(saved["navigation"]["route_via"], "keyboard")
+        self.assertEqual(saved["navigation"]["press_ms"], 700)
+        self.assertEqual(saved["navigation"]["intensity_clicks"], 5)
+        self.assertEqual(set(saved), set(before))
+        self.assertEqual(saved["schema"], 7)
+        w.timing_settings.fields["double_ms"].setValue(420)
+        w.timing_settings.persist()
+        saved = json.loads((Path(self.temp.name) / "controller.json").read_text(encoding="utf8"))
+        self.assertEqual(saved["timings"]["double_ms"], 420)
+        self.assertEqual(set(saved), set(before))
+
+    def test_new_strings_have_a_french_translation(self):
+        from swift_click.core import i18n
+        for text in ("Which controller do you use?", "Which app do you ride with?", "My actions", "Ready to ride",
+                     "Session running", "Start session", "Stop session", "MyWhoosh options",
+                     "Directions sent by", "Direction key duration", "Gesture timings",
+                     "Advanced · model, forget this controller", "TrainingPeaks Virtual guide",
+                     "Network and log", "About Swift Click", "Controller", "Riding app", "Buttons", "Settings", "Help"):
+            self.assertIn(text, i18n._french, text)
+        set_language("fr")
+        self.assertEqual(tr("Gesture timings · double press 300 ms, long press 650 ms"),
+                         "Durées des gestes · double appui 300 ms, appui long 650 ms")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -180,7 +180,7 @@ def main():
                     needle = match.strip().casefold()
                     matches = [index for index, entry in enumerate(tabs) if needle in entry[2].casefold()]
                     if not needle or len(matches) != 1:
-                        raise RuntimeError('Tab missing or ambiguous: select it again in Windows settings')
+                        raise RuntimeError('Tab missing or ambiguous: select it again under Applications and media')
                     return matches[0]
 
                 index = find(request['match'])

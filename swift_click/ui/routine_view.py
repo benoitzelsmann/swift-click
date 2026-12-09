@@ -378,7 +378,7 @@ class RoutinesPage(QWidget):
             item.setIcon(icon("position") if positions else application_icon(target["path"]))
         self.panels.setCurrentIndex(2)
         if not self.target_choices.count():
-            self.pick_title.setText("Create a mouse position first in Actions → Mouse positions." if positions else "Add a window first in Actions → Windows.")
+            self.pick_title.setText("Create a mouse position first under Mouse positions." if positions else "Add an application first under Applications and media.")
         self.target_choices.setFocus()
 
     def picked(self, item):

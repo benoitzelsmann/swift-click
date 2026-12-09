@@ -20,9 +20,12 @@ from swift_click.ui.desktop import (
     ACTION_GROUPS,
     PAGE_BUTTONS,
     PAGE_CONTROLLER,
-    PAGE_GENERAL,
+    PAGE_HELP,
     PAGE_MOUSE,
-    PAGE_MYWHOOSH,
+    PAGE_RIDING_APP,
+    PAGE_ROUTINES,
+    PAGE_SETTINGS,
+    PAGE_WINDOWS,
     show_page,
 )
 from swift_click.obc.server import Shifter
@@ -252,9 +255,12 @@ class DesktopTests(unittest.TestCase):
         self.assertFalse(editor.option_cells['volume_mute'].isVisible())
 
     def test_timing_editor_saves_and_resets_without_resetting_buttons(self):
-        from swift_click.ui.desktop import PAGE_GENERAL
         from swift_click.core.settings import TIMING_DEFAULTS
-        show_page(self.window,PAGE_GENERAL)
+        # The timings live under the button editor, folded until asked for.
+        show_page(self.window,PAGE_BUTTONS)
+        self.assertFalse(self.window.timing_disclosure.content.isVisible())
+        self.assertIn("double press 300 ms", self.window.timing_disclosure.toggle.text())
+        self.window.timing_disclosure.toggle.click()
         self.qt.processEvents()
         panel=self.window.timing_settings
         for field in panel.fields.values():
@@ -431,14 +437,16 @@ class DesktopTests(unittest.TestCase):
 
     def test_actions_group_positions_windows_and_routines_in_preparation_order(self):
         from swift_click.ui.desktop import PAGE_ROUTINES, PAGE_WINDOWS
-        self.window.nav[3].click()
+        # "My actions" lists the three in preparation order, one rail entry each.
+        pages = list(self.window.nav)
+        self.assertEqual(pages[pages.index(PAGE_MOUSE):pages.index(PAGE_MOUSE) + 3],
+                         [PAGE_MOUSE, PAGE_WINDOWS, PAGE_ROUTINES])
+        self.window.nav[PAGE_MOUSE].click()
         self.assertEqual(self.window.pages.currentIndex(),PAGE_MOUSE)
-        visible = [key for key,button in self.window.subnav.items() if button.isVisible()]
-        self.assertEqual(visible,[PAGE_MOUSE,PAGE_WINDOWS,PAGE_ROUTINES])
-        self.window.nav[0].click()
+        self.assertTrue(all(self.window.nav[page].isVisible() for page in (PAGE_MOUSE, PAGE_WINDOWS, PAGE_ROUTINES)))
+        self.window.nav[PAGE_RIDING_APP].click()
         self.assertFalse(hasattr(self.window,"action_result"))
         self.assertTrue(self.window.open_game_button.isVisible())
-        self.assertFalse(self.window.subnav_frame.isVisible())
 
     def test_open_game_discovers_installation_and_restores_button_after_failure(self):
         with patch.object(self.window.controller.windows.native,"list",return_value=[]),patch("swift_click.system.app_launcher.launch",side_effect=RuntimeError("not installed")) as launch:
@@ -747,19 +755,22 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(Controller(Shifter()).config["buttons"]["a"]["long"], "none")
 
     def test_unavailable_connections_and_unverified_actions(self):
-        self.assertFalse(self.window.stop_button.isEnabled())
-        self.assertFalse(self.window.disconnect_button.isEnabled())
+        # One button per link, and it says what it does: Connect, then Disconnect.
+        self.assertEqual(self.window.start_button.text(), "Connect")
+        self.assertEqual(self.window.connect_button.text(), "Connect")
         self.window.controller.connected = True
         self.window.refresh()
-        self.assertFalse(self.window.connect_button.isEnabled())
+        self.assertEqual(self.window.connect_button.text(), "Disconnect")
+        self.assertTrue(self.window.connect_button.isEnabled())
+        self.assertNotEqual(self.window.connect_button.objectName(), "primary")
         for select in self.window.bindings.values():
             self.assertIn(select.action, ASSIGNABLE)
 
-    def test_dashboard_and_physical_editor_fit(self):
+    def test_rail_rows_and_physical_editor_fit(self):
         # MyWhoosh, Zwift Click and Shimano Di2; four gestures for 6 Click keys and 12 Di2 keys.
-        self.assertEqual(len(self.window.dashboard_states), 3)
+        self.assertEqual(set(self.window.rail.rows), {"app", "click", "di2"})
         self.assertEqual(len(self.window.bindings), 72)
-        self.assertFalse(self.window.dashboard_rows[2].isVisibleTo(self.window))
+        self.assertFalse(self.window.rail.rows["di2"].isVisibleTo(self.window))
         self.assertFalse(self.window.editor.cards["minus"].isVisibleTo(self.window.editor))
         show_page(self.window, PAGE_BUTTONS)
         self.qt.processEvents()
@@ -791,8 +802,8 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(Controller(Shifter()).config["devices"], "di2")
         self.assertFalse(visible(w.click_card))
         self.assertTrue(visible(w.di2_card))
-        self.assertFalse(w.dashboard_rows[2].isHidden())
-        self.assertTrue(w.dashboard_rows[1].isHidden())
+        self.assertFalse(w.rail.rows["di2"].isHidden())
+        self.assertTrue(w.rail.rows["click"].isHidden())
         show_page(w, PAGE_BUTTONS)
         self.qt.processEvents()
         editor = w.editor
@@ -969,33 +980,28 @@ class DesktopTests(unittest.TestCase):
                     self.assertTrue(self.window.rect().contains(option.mapTo(self.window, option.rect().bottomRight())))
             editor.back_to_actions.click()
 
-    def test_navigation_separates_connections_and_settings_and_remembers_submenus(self):
-        self.assertEqual(self.window.pages.count(), 10)
-        self.assertEqual([item.text() for item in self.window.nav],
-                         ["Dashboard", "Connections", "Settings", "Actions"])
-        self.window.nav[1].click()
-        # Controller and MyWhoosh share one page, so Connections has no submenu.
-        self.assertEqual(self.window.pages.currentIndex(), PAGE_CONTROLLER)
-        self.assertEqual(PAGE_CONTROLLER, PAGE_MYWHOOSH)
-        self.assertFalse(self.window.subnav_frame.isVisibleTo(self.window))
-        self.window.nav[2].click()
-        self.assertEqual(self.window.pages.currentIndex(), PAGE_BUTTONS)
-        self.assertTrue(self.window.subnav_frame.isVisibleTo(self.window))
-        self.window.subnav[PAGE_GENERAL].click()
-        self.window.nav[1].click()
-        self.assertEqual(self.window.pages.currentIndex(), PAGE_MYWHOOSH)
-        self.window.nav[2].click()
-        self.assertEqual(self.window.pages.currentIndex(), PAGE_GENERAL)
-        self.assertTrue(self.window.nav[2].isChecked())
-        self.assertNotIn(PAGE_CONTROLLER, self.window.subnav)
+    def test_rail_lists_the_pages_in_configuration_order(self):
+        w = self.window
+        self.assertEqual(w.pages.count(), 8)
+        self.assertEqual([item.text() for item in w.nav.values()],
+                         ["Controller", "Riding app", "Buttons", "Mouse positions", "Applications and media",
+                          "Routines", "Settings", "Help"])
+        self.assertEqual(list(w.nav), [PAGE_CONTROLLER, PAGE_RIDING_APP, PAGE_BUTTONS, PAGE_MOUSE,
+                                       PAGE_WINDOWS, PAGE_ROUTINES, PAGE_SETTINGS, PAGE_HELP])
+        # The pages open on the Controller page, and one rail entry is current at a time.
+        self.assertEqual(w.pages.currentIndex(), PAGE_CONTROLLER)
+        for page, item in w.nav.items():
+            item.click()
+            self.assertEqual(w.pages.currentIndex(), page)
+            self.assertEqual([p for p, other in w.nav.items() if other.isChecked()], [page])
+        self.assertFalse(hasattr(w, "subnav"))
 
-    def test_create_position_from_button_opens_correct_settings_submenu(self):
+    def test_create_position_from_button_opens_the_mouse_positions_page(self):
         show_page(self.window, PAGE_BUTTONS)
         self.window.bindings["a", "short"].click()
         self.window.editor.create_position()
         self.assertEqual(self.window.pages.currentIndex(), PAGE_MOUSE)
-        self.assertTrue(self.window.nav[3].isChecked())
-        self.assertTrue(self.window.subnav[PAGE_MOUSE].isChecked())
+        self.assertTrue(self.window.nav[PAGE_MOUSE].isChecked())
         self.assertTrue(self.window.mouse_page.edit.isVisible())
 
     def test_guides_preserve_real_connection_state_and_remember_visibility(self):
@@ -1049,8 +1055,8 @@ class DesktopTests(unittest.TestCase):
             QTest.qWait(30)
         self.assertFalse(self.window.controller_guide.content.isVisible())
         self.assertEqual(toggle.grab().toImage(), before)
-        self.window.recover_button.setFocus(Qt.FocusReason.OtherFocusReason)
-        QTest.keyClick(self.window.recover_button, Qt.Key.Key_Tab)
+        self.window.click_advanced.toggle.setFocus(Qt.FocusReason.OtherFocusReason)
+        QTest.keyClick(self.window.click_advanced.toggle, Qt.Key.Key_Tab)
         self.assertEqual(self.qt.focusWidget(), toggle)
         self.assertNotEqual(toggle.grab().toImage(),before)
         self.window.maintenance.setFocus(Qt.FocusReason.TabFocusReason)
@@ -1068,7 +1074,7 @@ class DesktopTests(unittest.TestCase):
         try:
             self.window.refresh()
             self.assertTrue(self.window.maintenance.isEnabled())
-            self.assertFalse(self.window.connect_button.isEnabled())
+            self.assertEqual(self.window.connect_button.text(), "Disconnect")
         finally:
             controller.connected = False
             self.window.refresh()

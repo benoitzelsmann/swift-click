@@ -66,7 +66,7 @@ MYWHOOSH_STEPS = (
          "help/mywhoosh-confirm.png", "Compact view · choose YES in MyWhoosh to accept.", trim_gap=True),
     Step("Check the connection and test shifting",
          "The <b>handlebar turns blue</b> in MyWhoosh and Swift Click shows <b>Connected</b>. "
-         "In <b>Settings → Buttons</b>, assign Gear up and Gear down to two gestures. "
+         "On the <b>Buttons</b> page, assign Gear up and Gear down to two gestures. "
          "Start a ride and check that the displayed gear changes.",
          "help/mywhoosh-connected.png", "Blue LAN and a blue handlebar mean MyWhoosh accepted the network connection."),
 )
@@ -82,9 +82,9 @@ CONTROLLER_STEPS = (
          "the Button input indicator confirms reception even if no action is assigned yet.",
          "click-right.png", "The battery level appears when the controller reports it."),
     Step("Assign actions",
-         "Open <b>Settings → Buttons</b> to enable Simple, Double, Long or Continuous hold and assign actions. "
-         "To control your riding app, connect it under <b>Connections → Riding app</b> as well. "
-         "Save click targets under <b>Actions → Mouse positions</b>. Create sequences under <b>Actions → Routines</b>.",
+         "Open <b>Buttons</b> to enable Simple, Double, Long or Continuous hold and assign actions. "
+         "To control your riding app, connect it on the <b>Riding app</b> page as well. "
+         "Save click targets under <b>Mouse positions</b>. Create sequences under <b>Routines</b>.",
          "click-right.png", "Connection settings and button assignments have separate pages."),
 )
 

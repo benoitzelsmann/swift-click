@@ -420,16 +420,18 @@ def _render_icon(name, color):
 
 class ThemeIconEngine(QIconEngine):
     """Resolve symbol ink at paint time, including icons in existing list items."""
-    def __init__(self, name, role="muted"):
+    def __init__(self, name, role="muted", on_role=None):
         super().__init__()
         self.name = name
         self.role = role
+        self.on_role = on_role
 
     def clone(self):
-        return ThemeIconEngine(self.name, self.role)
+        return ThemeIconEngine(self.name, self.role, self.on_role)
 
     def paint(self, painter, rect, mode, state):
-        ink = theme_color("disabled" if mode == QIcon.Mode.Disabled else self.role)
+        role = self.on_role if self.on_role and state == QIcon.State.On else self.role
+        ink = theme_color("disabled" if mode == QIcon.Mode.Disabled else role)
         _render_icon(self.name, ink).paint(painter, rect, Qt.AlignmentFlag.AlignCenter, QIcon.Mode.Normal, state)
 
     def pixmap(self, size, mode, state):
@@ -441,8 +443,9 @@ class ThemeIconEngine(QIconEngine):
         return result
 
 
-def icon(name, color=None, role="muted"):
-    return _render_icon(name, color) if color else QIcon(ThemeIconEngine(name, role))
+def icon(name, color=None, role="muted", on_role=None):
+    """on_role: the ink while a checkable button is checked."""
+    return _render_icon(name, color) if color else QIcon(ThemeIconEngine(name, role, on_role))
 
 
 def _paint_coffee(painter):

@@ -64,7 +64,7 @@ class RidingAppWindowTests(unittest.TestCase):
         self.connect_app("mywhoosh", "5.7.0", (1, 2, 0x18, 0x19))
         w = self.window
         self.assertEqual(w.app_title.text(), "MyWhoosh")
-        self.assertEqual(w.dashboard_app_name.text(), "MyWhoosh")
+        self.assertEqual(w.rail.rows["app"].name, "MyWhoosh")
         self.assertEqual(w.game_status.text(), "Connected")
         self.assertEqual(w.app_details.text(), "Version 5.7.0")
         self.assertFalse(w.route_status.isHidden())

@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QApplication
 from swift_click.app import MainWindow
 from swift_click.ui import updates
 from swift_click.ui.app_support import REPOSITORY, Release
-from swift_click.ui.desktop import PAGE_CREDITS, show_page
+from swift_click.ui.desktop import PAGE_HELP, show_page
 
 NEXT = Release("99.0.0", REPOSITORY + "/releases/tag/v99.0.0",
                "# Swift Click 99.0.0\n\n![Ride](https://example.com/ride.jpg)\n\n**New**: <b>bold</b> [notes](https://swiftclick.org/)")
@@ -77,7 +77,7 @@ class UpdateNoticeTests(unittest.IsolatedAsyncioTestCase):
             with patch.object(w, "launch") as launch:
                 self.assertFalse(updates.check_if_due(w, now=True))
             launch.assert_not_called()
-            show_page(w, PAGE_CREDITS)
+            show_page(w, PAGE_HELP)
             self.assertFalse(w.automatic_updates.isVisible())
 
     def test_accepting_checks_now_then_once_a_day(self):
@@ -166,7 +166,7 @@ class UpdateNoticeTests(unittest.IsolatedAsyncioTestCase):
 
     def test_credits_shows_whats_new_after_a_manual_check(self):
         w = self.window
-        show_page(w, PAGE_CREDITS)
+        show_page(w, PAGE_HELP)
         self.assertTrue(w.automatic_updates.isVisible())
         self.assertFalse(w.automatic_updates.isChecked())
         self.assertFalse(w.update_notes_button.isVisible())

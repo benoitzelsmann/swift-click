@@ -17,11 +17,11 @@ DI2_CHANNEL_KEYS = tuple(f"di2_ch{channel}" for channel in range(1, 5))
 DI2_KEYS = DI2_BUTTON_KEYS + DI2_CHANNEL_KEYS
 CONTROLLER_KEYS = CLICK_KEYS + DI2_KEYS
 MODELS = {"click_v2_right": RIGHT_KEYS, "click_v1": CLICK_V1_KEYS}
-# Which controllers Swift Click listens to, chosen at any time under Connections.
+# Which controllers Swift Click listens to, chosen at any time on the Controller page.
 DEVICES = ("click", "di2", "both")
 DI2_INPUTS = ("buttons", "dfly")
 DI2_DEFAULTS = {"address": "", "name": "", "input": "buttons", "passkey": "000000"}
-# Controller filter chosen in the Connections page; "auto" accepts either model.
+# Controller filter chosen on the Controller page; "auto" accepts either model.
 PREFERRED_MODELS = ("auto",) + tuple(MODELS)
 GESTURES = ("short", "double", "long", "hold")
 JUNCTION_SIDES = ("left", "straight", "right")

@@ -1,4 +1,4 @@
-"""Controllers in use (Zwift Click, Shimano Di2 or both) and the Di2 card on Connections.
+"""Controllers in use (Zwift Click, Shimano Di2 or both) and the Di2 card on the Controller page.
 
 Kept apart from desktop.py: desktop.py only calls build_devices(), build_di2_card(),
 build_di2_guide() and refresh_devices().
@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QHBoxLayout, QInputDialog, QLabel, QLineEdit, QVBo
 
 from swift_click.core.i18n import tr
 from swift_click.core.settings import uses_click, uses_di2
+from swift_click.ui.rail import set_live
 from swift_click.ui.theme import color
 
 DEVICE_CHOICES = (("Zwift Click", "click"), ("Shimano Di2", "di2"), ("Both", "both"))
@@ -31,26 +32,21 @@ def _widgets():
     return card, label, push
 
 
+def toggle_di2(w):
+    link = w.controller.di2
+    w.launch(link.stop() if link.running or link.connected else connect_di2(w))
+
+
 def build_devices(w):
-    """The always-available choice of controllers, at the top of Connections."""
+    """The always-available choice of controllers, at the top of the Controller page."""
     from swift_click.ui.controls import ChoiceGroup
-    card, label, _ = _widgets()
-    surface, content = card()
-    content.setContentsMargins(24, 18, 24, 18)
-    row = QHBoxLayout()
-    row.setSpacing(16)
-    title = label("Controllers", size=16)
-    title.setWordWrap(False)
-    row.addWidget(title)
     w.devices_choice = ChoiceGroup(translate=True)
     w.devices_choice.setAccessibleName("Controllers used by Swift Click")
     for text, value in DEVICE_CHOICES:
         w.devices_choice.addItem(text, value)
     w.devices_choice.setCurrentIndex(w.devices_choice.findData(w.controller.config.get("devices", "click")))
     w.devices_choice.currentIndexChanged.connect(lambda _: choose_devices(w, w.devices_choice.currentData()))
-    row.addWidget(w.devices_choice, 1)
-    content.addLayout(row)
-    return surface
+    return w.devices_choice
 
 
 def build_di2_card(w):
@@ -62,8 +58,7 @@ def build_di2_card(w):
     content.setSpacing(14)
     line = QHBoxLayout()
     line.setSpacing(12)
-    line.addWidget(badge("bike", 40))
-    line.addSpacing(2)
+    line.addWidget(badge("controller", 48), 0, Qt.AlignmentFlag.AlignTop)
     info = QVBoxLayout()
     info.setSpacing(2)
     w.di2_title = label("Shimano Di2", size=16)
@@ -75,13 +70,10 @@ def build_di2_card(w):
     w.di2_details = label("", "muted")
     info.addWidget(w.di2_details)
     line.addLayout(info, 1)
-    w.di2_connect = push("Connect", lambda: w.launch(connect_di2(w)), True)
+    w.di2_connect = push("Connect", lambda: toggle_di2(w), True)
     w.di2_connect.setToolTip("Press a shifter to wake the Di2.")
     w.di2_connect.setAccessibleName("Connect the Di2")
-    w.di2_disconnect = push("Disconnect", lambda: w.launch(w.controller.di2.stop()))
-    w.di2_disconnect.setAccessibleName("Disconnect the Di2")
-    line.addWidget(w.di2_connect)
-    line.addWidget(w.di2_disconnect)
+    line.addWidget(w.di2_connect, 0, Qt.AlignmentFlag.AlignTop)
     content.addLayout(line)
     w.di2_note = label("", "muted")
     content.addWidget(w.di2_note)
@@ -137,16 +129,13 @@ def received_text(names, pressed, connected):
 
 def refresh_devices(w, status):
     """Show the cards of the controllers in use and the Di2 state."""
-    from swift_click.ui.desktop import key_name
+    from swift_click.ui.desktop import action_button, key_name
     config = w.controller.config
     click, di2 = uses_click(config), uses_di2(config)
-    for widget in (w.click_card, w.controller_guide):
+    for widget in (w.click_card, w.click_advanced, w.controller_guide, w.rail.rows["click"]):
         widget.setVisible(click)
-    for widget in (w.di2_card, w.di2_guide):
+    for widget in (w.di2_card, w.di2_guide, w.rail.rows["di2"]):
         widget.setVisible(di2)
-    w.dashboard_rows[1].setVisible(click)
-    w.dashboard_rows[2].setVisible(di2)
-    w.dashboard_dividers[1].setVisible(click and di2)
     link = status["di2"]
     connecting = getattr(w, "connecting_di2", False)
     stopping = w.controller.di2.shutdown_lock.locked()
@@ -155,7 +144,8 @@ def refresh_devices(w, status):
              else "Pairing needed" if link["problem"] == "pairing" else "Not connected")
     w.di2_status.setText(state)
     w.di2_status.setToolTip(link["state"])
-    w.dashboard_states[2].setText(state)
+    set_live(w.di2_card, link["connected"])
+    w.rail.rows["di2"].set_row("Shimano Di2", state, link["connected"])
     w.di2_title.setText(_di2_name(config))
     details = []
     if link["connected"]:
@@ -172,9 +162,8 @@ def refresh_devices(w, status):
     w.di2_note.setText("While connected, the paddles act as buttons and the derailleur does not shift."
                        if buttons_mode else "Real shifting stays on; only switches set to D-Fly channels reach Swift Click.")
     busy = link["running"] or link["connected"]
-    w.di2_connect.setEnabled(not (busy or connecting or stopping))
-    w.di2_connect.setText("Searching…" if connecting else "Connect")
-    w.di2_disconnect.setEnabled(busy and not stopping)
+    action_button(w.di2_connect, "Searching…" if connecting else "Disconnect" if busy else "Connect",
+                  not busy and not connecting, not (connecting or stopping))
     idle = not (busy or connecting or stopping)
     w.di2_input.setEnabled(idle)
     w.di2_forget.setEnabled(idle and bool(config["di2"]["address"]))
@@ -184,11 +173,10 @@ def refresh_devices(w, status):
     w.devices_choice.setEnabled(not (connecting or stopping))
     names = " · ".join(key_name(key) for key in sorted(link["pressed"] or link["last_pressed"]))
     w.di2_received.setText(received_text(names, bool(link["pressed"]), link["connected"]))
-    for field in (w.di2_status, w.dashboard_states[2]):
-        status_color = color("success" if link["connected"] else "danger" if link["problem"] else "muted")
-        if field.property("statusColor") != status_color:
-            field.setStyleSheet(f"color:{status_color};font-weight:500")
-            field.setProperty("statusColor", status_color)
+    status_color = color("success" if link["connected"] else "danger" if link["problem"] else "muted")
+    if w.di2_status.property("statusColor") != status_color:
+        w.di2_status.setStyleSheet(f"color:{status_color};font-weight:500")
+        w.di2_status.setProperty("statusColor", status_color)
     w.buttons_device.setVisible(click and di2)
     shown = w.buttons_device.currentData() if click and di2 else ("di2" if di2 else "click")
     w.editor.apply_view(shown, config.get("model", "click_v2_right"), config["di2"]["input"],

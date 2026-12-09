@@ -1,4 +1,4 @@
-"""Settings → General: where screenshots and recordings go, and what they show."""
+"""Settings: where screenshots and recordings go, and what they show."""
 import copy
 
 from PySide6.QtCore import Qt, QUrl
@@ -43,7 +43,7 @@ def confirm_capture_folder(owner):
         folder = str(capture_folder(owner.controller.config))
         box = message_box(owner, "Screenshots and recordings",
                           tr("They will be saved in:") + "\n" + folder + "\n\n"
-                          + tr("You can change this folder at any time in Settings → General → "
+                          + tr("You can change this folder at any time in Settings → "
                                "Screenshots and recordings."))
         again = box.addButton(tr("Choose another folder"), QMessageBox.ButtonRole.ActionRole)
         box.exec()

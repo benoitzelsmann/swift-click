@@ -45,7 +45,7 @@ def ready_folder(config):
     try:
         folder.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
-        raise RuntimeError("Capture folder unavailable: choose another one in Settings → General") from exc
+        raise RuntimeError("Capture folder unavailable: choose another one in Settings") from exc
     return folder
 
 
@@ -343,7 +343,7 @@ class CaptureService:
         setting = config.get("capture", {}).get("source", "mywhoosh")
         game = await asyncio.to_thread(self.find_game, config)
         if setting == "mywhoosh" and game is None:
-            raise RuntimeError("MyWhoosh is not open. Start it, or capture the entire screen (Settings → General).")
+            raise RuntimeError("MyWhoosh is not open. Start it, or capture the entire screen (Settings).")
         displays = await asyncio.to_thread(self.displays)
         display = self.display_rect(displays, game[1] if game else None)
         return setting, game, display, displays

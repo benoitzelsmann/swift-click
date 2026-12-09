@@ -1,4 +1,4 @@
-"""General preferences, credits and feedback links, independent of the engine."""
+"""Settings and Help pages: preferences, guides, credits and feedback links, independent of the engine."""
 import json
 import re
 import sys
@@ -7,10 +7,12 @@ from urllib.parse import quote
 
 from PySide6.QtCore import QSize, Qt, QUrl
 from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import QWidget
 
 from swift_click.core.i18n import language
 from swift_click.core.paths import install_root, resource
 from swift_click.core.paths import version as app_version
+from swift_click.ui.controls import FlowLayout
 from swift_click.ui.language_picker import LanguagePicker
 
 
@@ -44,20 +46,19 @@ def open_link(url):
     return QDesktopServices.openUrl(QUrl(url))
 
 
-def build_about_pages(w):
+def build_settings_page(w):
+    from PySide6.QtWidgets import QButtonGroup, QHBoxLayout
     from swift_click.ui.desktop import card, label, make_page, push, scroll_page
-    info = metadata()
-    page, box = make_page("General")
+    page, box = make_page("Settings")
     surface, content = card()
     box.addWidget(surface)
-    from PySide6.QtWidgets import QButtonGroup, QHBoxLayout
     appearance_row = QHBoxLayout()
     appearance_row.addWidget(label("Appearance", size=16), 1)
     w.appearance_group = QButtonGroup(w)
     w.appearance_buttons = {}
-    for mode, title in (("light", "Light"), ("dark", "Dark"), ("system", "System")):
+    for mode, title in (("system", "System"), ("light", "Light"), ("dark", "Dark")):
         button = push(title, lambda checked=False, value=mode: w.change_appearance(value))
-        button.setMinimumWidth(110)
+        button.setMinimumWidth(96)
         button.setCheckable(True)
         button.setChecked(w.appearance == mode)
         button.setAccessibleName(title)
@@ -73,46 +74,9 @@ def build_about_pages(w):
     w.language_select.currentIndexChanged.connect(lambda _: w.change_language(w.language_select.currentData()))
     language_row.addWidget(w.language_select, 2)
     content.addLayout(language_row)
-    from swift_click.ui.timing_view import TimingSettings
-    w.timing_settings=TimingSettings(w)
-    box.addWidget(w.timing_settings)
     from swift_click.ui.capture_settings import CaptureSettings
     w.capture_settings = CaptureSettings(w)
     box.addWidget(w.capture_settings)
-    from swift_click.ui.connection_help import Disclosure
-    from swift_click.ui.navigation_settings import save_navigation
-    from swift_click.ui.controls import NumericSpin, number_stepper
-    advanced = Disclosure("Advanced controls")
-    advanced.body.addWidget(label("MyWhoosh directions", size=16))
-    advanced.body.addWidget(label("Network works in the background. Keyboard needs MyWhoosh in front.", "muted"))
-    from swift_click.ui.controls import ChoiceGroup
-    w.route_via = ChoiceGroup()
-    w.route_via.setAccessibleName("MyWhoosh directions")
-    from swift_click.core.i18n import tr
-    w.route_via.addItem(tr("Network (OpenBikeControl)"), "network")
-    w.route_via.addItem(tr("Keyboard (A / D)"), "keyboard")
-    w.route_via.setCurrentIndex(max(0, w.route_via.findData(w.controller.config.get("navigation", {}).get("route_via", "network"))))
-    advanced.body.addWidget(w.route_via)
-    advanced.body.addWidget(label("Route key duration", size=16))
-    advanced.body.addWidget(label("How long a direction stays pressed.", "muted"))
-    w.route_duration = NumericSpin()
-    w.route_duration.setRange(100, 2000)
-    w.route_duration.setSingleStep(50)
-    w.route_duration.setSuffix(" ms")
-    w.route_duration.setValue(w.controller.config.get("navigation", {}).get("press_ms", 500))
-    controls, _, _ = number_stepper(w.route_duration, "Route key duration")
-    advanced.body.addWidget(controls)
-    advanced.body.addWidget(label("ERG intensity step", size=16))
-    advanced.body.addWidget(label("Change per press of ERG intensity − or +. Each click in MyWhoosh is 1 %.", "muted"))
-    from swift_click.core.settings import INTENSITY_CLICKS_MAX
-    w.intensity_clicks = NumericSpin()
-    w.intensity_clicks.setRange(1, INTENSITY_CLICKS_MAX)
-    w.intensity_clicks.setSuffix(" %")
-    w.intensity_clicks.setValue(w.controller.config.get("navigation", {}).get("intensity_clicks", 1))
-    intensity_controls, _, _ = number_stepper(w.intensity_clicks, "ERG intensity step")
-    advanced.body.addWidget(intensity_controls)
-    advanced.body.addWidget(push("Save", lambda: save_navigation(w)))
-    box.addWidget(advanced)
     backup_surface, backup_content = card()
     backup_content.addWidget(label("Settings backup", size=18))
     backup_content.addWidget(label("Everything, in one local file.", "muted"))
@@ -123,25 +87,107 @@ def build_about_pages(w):
     backup_row.addStretch()
     backup_content.addLayout(backup_row)
     box.addWidget(backup_surface)
-    box.addStretch()
+    box.addStretch(1)
     w.pages.addWidget(scroll_page(page))
 
-    page, box = make_page("Credits")
+
+class ButtonRow(QWidget):
+    """Buttons side by side, wrapping onto a second line in a narrow window."""
+
+    def __init__(self):
+        super().__init__()
+        self.flow = FlowLayout(self, spacing=10)
+        self.flow.setContentsMargins(0, 0, 0, 0)
+
+    def addWidget(self, widget):
+        self.flow.addWidget(widget)
+
+    def setSpacing(self, spacing):
+        self.flow.setSpacing(spacing)
+
+    def addStretch(self):
+        """Nothing to push: a wrapping row starts at the left."""
+
+
+def open_guide(w, page, guide):
+    """Go to the page that holds a guide and unfold it."""
+    from PySide6.QtCore import QTimer
+    from swift_click.ui.desktop import show_page
+    show_page(w, page)
+    guide.toggle.setChecked(True)
+    scroll = w.pages.widget(page)
+    QTimer.singleShot(0, lambda: scroll.ensureWidgetVisible(guide))
+
+
+def build_help_page(w):
+    from PySide6.QtWidgets import QHBoxLayout, QTextEdit
+    from swift_click.ui.connection_help import Disclosure
+    from swift_click.ui.controls import ChoiceGroup
+    from swift_click.ui.desktop import PAGE_CONTROLLER, PAGE_RIDING_APP, card, label, make_page, push, scroll_page
+    info = metadata()
+    page, box = make_page("Help")
+    guides, guides_box = card()
+    guides_box.addWidget(label("Guides", size=18))
+    row = ButtonRow()
+    row.setSpacing(18)
+    w.guide_links = {}
+    for key, title, target, guide in (("controller", "Controller", PAGE_CONTROLLER, lambda: w.controller_guide),
+                                      ("di2", "Shimano Di2", PAGE_CONTROLLER, lambda: w.di2_guide),
+                                      ("mywhoosh", "MyWhoosh", PAGE_RIDING_APP, lambda: w.game_guide),
+                                      ("tpv", "TrainingPeaks Virtual", PAGE_RIDING_APP, lambda: w.tpv_guide)):
+        link = push(title, lambda _=False, page=target, find=guide: open_guide(w, page, find()))
+        link.setObjectName("link")
+        w.guide_links[key] = link
+        row.addWidget(link)
+    row.addStretch()
+    guides_box.addWidget(row)
+    box.addWidget(guides)
+
+    trouble_card, trouble_box = card()
+    trouble_box.setContentsMargins(20, 8, 20, 8)
+    trouble_box.setSpacing(0)
+    trouble = Disclosure("Connection trouble?")
+    trouble.body.addWidget(label(
+        "<b>Grey LAN:</b> check Direct Connect under Connectivity and allow Bonjour if MyWhoosh asks.<br>"
+        "<b>No prompt:</b> start the Swift Click connection, then click the OpenBikeControl handlebar in MyWhoosh.<br>"
+        "<b>Two devices:</b> use the same local network. If discovery fails, check the selected network and network permissions.<br>"
+        "<b>Connected but not shifting:</b> check the controller, assignments on the Buttons page and Virtual Shifting in MyWhoosh.<br>"
+        "<b>TrainingPeaks Virtual:</b> choose TrainingPeaks Virtual on the Riding app page, then pair Swift Click in the app's pairing screen."
+    ))
+    trouble.setStyleSheet("QFrame#disclosure{border-top:0}")
+    trouble_box.addWidget(trouble)
+    w.network = ChoiceGroup()
+    w.network.setAccessibleName("Local network used for the riding app")
+    w.network_panel = Disclosure("Network and log · local network, activity")
+    w.network_panel.body.addWidget(label("Local network", "muted"))
+    w.network_panel.body.addWidget(w.network)
+    w.network_refresh = push("Refresh networks", w.load_networks)
+    w.network_panel.body.addWidget(w.network_refresh, alignment=Qt.AlignmentFlag.AlignLeft)
+    w.activity = QTextEdit()
+    w.activity.setReadOnly(True)
+    w.activity.setMaximumHeight(130)
+    w.activity.setAccessibleName("Connection diagnostics")
+    w.activity.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    w.network_panel.body.addWidget(w.activity)
+    trouble_box.addWidget(w.network_panel)
+    box.addWidget(trouble_card)
+
+    from swift_click.ui.desktop import card, label, push
     surface, content = card()
     box.addWidget(surface)
     version = app_version()
-    content.addWidget(label("Swift Click", size=20))
+    content.addWidget(label("About Swift Click", size=18))
     content.addWidget(label(f"Version {version}", "muted"))
     content.addWidget(label(f"Created by {info['author']}"))
     content.addWidget(label("Free and open-source software under the GNU General Public License v3.0."))
     content.addWidget(label("Talks to riding apps through the OpenBikeControl protocol (MIT licence)."))
     content.addWidget(label("Independent of Zwift and MyWhoosh. Names and logos belong to their owners.", "muted"))
-    links = QHBoxLayout()
+    links = ButtonRow()
     links.setSpacing(10)
     links.addWidget(push("Visit website", lambda: open_link(info["website"])))
     links.addWidget(push("Source code", lambda: open_link(info["repository"])))
     links.addStretch()
-    content.addLayout(links)
+    content.addWidget(links)
     from swift_click.ui.app_support import check_for_updates, copy_support_report
     from swift_click.ui.controls import ToggleSwitch
     from swift_click.ui.updates import HINTS, automatic_choice, set_automatic, show_release_notes
@@ -157,7 +203,7 @@ def build_about_pages(w):
     w.automatic_updates.setChecked(automatic)
     w.automatic_updates.toggled.connect(lambda checked: set_automatic(w, checked))
     update_content.addWidget(w.automatic_updates)
-    update_actions = QHBoxLayout()
+    update_actions = ButtonRow()
     w.update_button = push("Check for updates", lambda: w.launch(check_for_updates(w)))
     w.update_notes_button = push("What's new", lambda: show_release_notes(w, w.update_release))
     w.update_notes_button.hide()
@@ -167,7 +213,7 @@ def build_about_pages(w):
     update_actions.addWidget(w.update_notes_button)
     update_actions.addWidget(w.update_link)
     update_actions.addStretch()
-    update_content.addLayout(update_actions)
+    update_content.addWidget(update_actions)
     w.update_status = label("", "muted")
     update_content.addWidget(w.update_status)
     box.addWidget(update_surface)
@@ -177,33 +223,30 @@ def build_about_pages(w):
     notices = notices_dir()
     licenses = push("Third-party licenses", lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(notices))))
     licenses.setEnabled(notices.is_dir())
-    links.insertWidget(2, licenses)
-    box.addStretch()
-    w.pages.addWidget(scroll_page(page))
+    links.addWidget(licenses)
 
-    page, box = make_page("Contact")
     surface, content = card()
     box.addWidget(surface)
     content.addWidget(label("Feedback and support", size=18))
     content.addWidget(label("Describe the problem and your app version.", "muted"))
     w.report_button = push("Report a problem", lambda: open_link(info["repository"] + "/issues/new/choose"))
     suggestion = push("Suggest an improvement", lambda: open_link(info["repository"] + "/issues/new?title=Feature%20request"))
-    support_row = QHBoxLayout()
+    support_row = ButtonRow()
     support_row.setSpacing(10)
     for widget in (w.report_button, suggestion, push("Copy technical details", lambda: copy_support_report(w))):
         support_row.addWidget(widget)
     support_row.addStretch()
-    content.addLayout(support_row)
+    content.addWidget(support_row)
     content.addWidget(label("Versions, connection states, item counts.", "muted"))
     community_surface, community_content = card()
     community_content.addWidget(label("Community", size=18))
     community_content.addWidget(label("Help, ideas and early versions, shared with other riders.", "muted"))
-    community_row = QHBoxLayout()
+    community_row = ButtonRow()
     community_row.setSpacing(10)
     community_row.addWidget(push("Join the community", lambda: open_link(info["community"])))
     community_row.addWidget(push("Visit website", lambda: open_link(info["website"])))
     community_row.addStretch()
-    community_content.addLayout(community_row)
+    community_content.addWidget(community_row)
     box.addWidget(community_surface)
     donate = donate_link()
     if donate:
@@ -245,5 +288,6 @@ def build_about_pages(w):
     w.email_button.setVisible(bool(email))
     w.email_button.setMaximumWidth(300)
     content.addWidget(w.email_button)
-    box.addStretch()
+
+    box.addStretch(1)
     w.pages.addWidget(scroll_page(page))

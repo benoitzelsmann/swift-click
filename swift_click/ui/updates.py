@@ -1,6 +1,6 @@
 """New-version notices. Swift Click only tells: the person reads, downloads and installs.
 
-Automatic checks are asked once on the Dashboard, can be changed under Settings → Credits,
+Automatic checks are asked once above the open page, can be changed under Help,
 and send at most once a day the same request to GitHub as the Check for updates button.
 Nothing is downloaded. The same on Windows and macOS; Microsoft Store copies never check,
 the Store updates them.
@@ -39,7 +39,7 @@ def skipped_version(w):
 
 
 def build_update_notices(w, box):
-    """On the Dashboard: the question asked once, then the new-version notice."""
+    """Above the pages: the question asked once, then the new-version notice."""
     from swift_click.ui.desktop import label, push
     w.update_offer = None
     w.update_later = ""
