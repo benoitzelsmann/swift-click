@@ -25,8 +25,8 @@ DI2_BADGES = {"di2_left_outer": "L1", "di2_left_inner": "L2", "di2_left_hood": "
 DI2_INK = "#253246"
 BADGE_DARK = "#60708f"  # lighter badge so it reads on the dark canvas
 SVG_NAME = "di2-levers.svg"
-VIEW_X = 10  # left edge of the SVG viewBox; the levers are mirrored around x = 260
-WIDTH, HEIGHT = 500, 420  # size of the SVG viewBox
+VIEW_X = 60  # left edge of the SVG viewBox; the levers are mirrored around x = 260
+WIDTH, HEIGHT = 400, 420  # size of the SVG viewBox
 # Colours used by the master file, by role (this is the light palette).
 MASTER = {"line": "#15181c", "rubber": "#2e3238", "body": "#3a3f47", "cap": "#33383f", "button": "#6b727d",
           "blade": "#4a5059", "sheen": "#7b828d", "paddle": "#262a2f", "paddle_back": "#1f2226",
@@ -35,10 +35,10 @@ DARK = {"line": "#8f98a6", "rubber": "#454b55", "body": "#4f5661", "cap": "#4a50
         "blade": "#6a717d", "sheen": "#b3bac5", "paddle": "#3a3f48", "paddle_back": "#30353c",
         "grip": "#7a8290", "satellite": "#8d95a2", "pin": "#b3bac5", "texture": "#6e7683"}
 PALETTES = {"light": MASTER, "dark": DARK}
-# Badge position of each switch, in a right lever's local space (the lever group starts at 310, 12).
+# Badge position of each switch, in a right lever's local space (the lever group starts at 312, 12).
 MIDDLE = 260
-LEVER_ORIGIN = QPointF(310, 12)
-BADGES = {"hood": QPointF(-20, 22), "outer": QPointF(176, 300), "inner": QPointF(-8, 346), "sat": QPointF(-18, 112)}
+LEVER_ORIGIN = QPointF(312, 12)
+BADGES = {"hood": QPointF(-26, 26), "outer": QPointF(116, 300), "inner": QPointF(-16, 330), "sat": QPointF(-22, 100)}
 _COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 
 
