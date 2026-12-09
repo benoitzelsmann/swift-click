@@ -1,0 +1,383 @@
+"""Shimano Di2 link, pairing errors, devices setting and migration. A fake GATT client stands in for the bike."""
+import asyncio
+import copy
+import json
+import tempfile
+import types
+import unittest
+from pathlib import Path
+from unittest.mock import AsyncMock, Mock, patch
+
+from swift_click.ble import di2 as di2_module
+from swift_click.ble import etube
+from swift_click.ble.controller import DEFAULT, Controller, PressRouter, key_label
+from swift_click.ble.di2 import Di2Link, is_di2, wired_unit
+from swift_click.ble.pairing import PairingError, is_auth_error, pair
+from swift_click.core.settings import (
+    CURRENT_SCHEMA,
+    DI2_BUTTON_KEYS,
+    DI2_CHANNEL_KEYS,
+    DI2_KEYS,
+    active_keys,
+    uses_click,
+    uses_di2,
+    validate,
+)
+
+NONCE = bytes(range(16))
+
+
+class FakeDi2:
+    """GATT client answering the E-TUBE login like a derailleur would."""
+
+    def __init__(self, passkey="000000", firmware=b"4.1.0.0"):
+        self.passkey, self.firmware = passkey, firmware
+        self.writes, self.subscribed, self.callbacks = [], [], {}
+
+    async def read_gatt_char(self, characteristic):
+        return {etube.AUTH_NONCE: NONCE, etube.FIRMWARE_CHAR: self.firmware,
+                etube.BATTERY_CHAR: bytes([82])}[characteristic]
+
+    async def start_notify(self, characteristic, callback):
+        self.subscribed.append(characteristic)
+        self.callbacks[characteristic] = callback
+
+    async def write_gatt_char(self, characteristic, data, response=True):
+        self.writes.append((characteristic, bytes(data)))
+        if characteristic == etube.AUTH_CONTROL:
+            first, second = etube.login_frames(NONCE, self.passkey)
+            reply = {first[0]: bytes([0x10, 1, 1 if data == first else 2]),
+                     second[0]: bytes([0x10, 2, 1 if data == second else 2])}[data[0]]
+            asyncio.get_running_loop().call_soon(self.callbacks[etube.AUTH_CONTROL], None, bytearray(reply))
+
+
+def owner(config=None):
+    config = validate(config or copy.deepcopy(DEFAULT))
+    events = []
+    emitted = []
+
+    async def emit(key, kind, binding, stop):
+        emitted.append((key, kind))
+        return True
+    return types.SimpleNamespace(config=config, event=events.append, save=Mock(), emit=emit), events, emitted
+
+
+class DiscoveryTests(unittest.TestCase):
+    def entry(self, name, services=(), local=None):
+        return (types.SimpleNamespace(address="AA", name=name),
+                types.SimpleNamespace(local_name=local, service_uuids=list(services)))
+
+    def test_rear_derailleurs_and_wireless_units_only(self):
+        self.assertTrue(is_di2(*self.entry("RDR8150 4821")))
+        self.assertTrue(is_di2(*self.entry(None, local="EWWU111 77")))
+        self.assertTrue(is_di2(*self.entry("", services=[etube.DFLY_SERVICE])))
+        # Shimano power meters carry the E-TUBE service too.
+        self.assertFalse(is_di2(*self.entry("FCR8100P 12", services=[etube.DFLY_SERVICE, etube.ETUBE_SERVICE])))
+        self.assertFalse(is_di2(*self.entry("Zwift Click")))
+        self.assertFalse(is_di2(*self.entry(None, services=[etube.ETUBE_SERVICE])))
+
+    def test_wired_units(self):
+        self.assertTrue(wired_unit("4.7.2.0"))
+        self.assertTrue(wired_unit(None, "EWWU111 12"))
+        self.assertFalse(wired_unit("4.1.0.0", "RDR8150 1"))
+
+    def test_scan(self):
+        found = {"A": self.entry("RDR8150 1"), "B": self.entry("Zwift Click"), "C": self.entry("FCR9200P")}
+        link = Di2Link(owner()[0], Mock())
+
+        async def discover(**_):
+            return found
+        with patch.object(di2_module.BleakScanner, "discover", discover):
+            self.assertEqual(asyncio.run(link.scan()), [{"address": "AA", "name": "RDR8150 1"}])
+
+    def test_labels(self):
+        self.assertEqual(di2_module.key_label("di2_left_hood"), "Left hood button")
+        self.assertEqual(di2_module.key_label("di2_ch3"), "Channel 3")
+        self.assertEqual(key_label("y"), "Y")
+        self.assertEqual(key_label("di2_right_outer"), "Di2 · Right outer paddle")
+
+
+class ButtonModeTests(unittest.IsolatedAsyncioTestCase):
+    async def test_login_then_exactly_the_session_opener(self):
+        link = Di2Link(owner()[0], Mock())
+        client = FakeDi2()
+        await link.open_button_mode(client, asyncio.Event())
+        first, second = etube.login_frames(NONCE, "000000")
+        self.assertEqual(client.writes, [(etube.AUTH_CONTROL, first), (etube.AUTH_CONTROL, second),
+                                         etube.COMMAND_MODE, *etube.SESSION_OPENER])
+        self.assertEqual(client.subscribed, [etube.AUTH_CONTROL, *etube.RESPONSES])
+
+    async def test_wrong_passkey_stops_with_a_clear_problem(self):
+        config = copy.deepcopy(DEFAULT)
+        config["di2"]["passkey"] = "123456"
+        link = Di2Link(owner(config)[0], Mock())
+        with self.assertRaises(etube.LoginError) as raised:
+            await link.open_button_mode(FakeDi2(passkey="000000"), asyncio.Event())
+        self.assertTrue(raised.exception.wrong_passkey)
+
+    async def test_dropped_link_during_login_means_passkey(self):
+        link = Di2Link(owner()[0], Mock())
+        client = FakeDi2()
+        client.write_gatt_char = AsyncMock()
+        disconnected = asyncio.Event()
+        disconnected.set()
+        with self.assertRaises(etube.LoginError) as raised:
+            await link.open_button_mode(client, disconnected)
+        self.assertTrue(raised.exception.wrong_passkey)
+
+    async def test_run_stops_retrying_on_wrong_passkey(self):
+        link = Di2Link(owner()[0], Mock())
+        link.connect_once = AsyncMock(side_effect=etube.LoginError("Wrong Di2 passkey", wrong_passkey=True))
+        await asyncio.wait_for(link.run(), 1)
+        self.assertEqual(link.problem, "passkey")
+        link.connect_once.assert_awaited_once()
+
+    async def test_unpaired_link_pairs_once_then_reconnects(self):
+        config = copy.deepcopy(DEFAULT)
+        config["di2"].update(address="AA:BB:CC:DD:EE:FF", name="RDR8150 1")
+        link = Di2Link(owner(config)[0], PressRouter(AsyncMock(), validate(config)))
+        client = FakeDi2()
+
+        async def refused(*_args):
+            raise RuntimeError("Protocol Error 0x05: Insufficient Authentication")
+        client.start_notify = refused
+
+        class Session:
+            async def __aenter__(self):
+                return client
+
+            async def __aexit__(self, *exc):
+                return False
+        device = types.SimpleNamespace(address="AA:BB:CC:DD:EE:FF")
+        with patch.object(di2_module.BleakScanner, "find_device_by_filter", AsyncMock(return_value=device)), \
+             patch.object(di2_module, "BleakClient", lambda *a, **k: Session()), \
+             patch.object(di2_module, "pair", AsyncMock(return_value="paired")) as paired:
+            with self.assertRaises(di2_module.Reconnect):
+                await link.connect_once()
+            paired.assert_awaited_once_with("AA:BB:CC:DD:EE:FF", "000000")
+            # A second refusal in the same run is reported instead of pairing again.
+            with self.assertRaises(RuntimeError):
+                await link.connect_once()
+            paired.assert_awaited_once()
+
+    async def test_wired_unit_falls_back_to_dfly(self):
+        config = copy.deepcopy(DEFAULT)
+        config["di2"].update(address="AA:BB:CC:DD:EE:FF", name="EWWU111 1")
+        link = Di2Link(owner(config)[0], PressRouter(AsyncMock(), validate(config)))
+        client = FakeDi2(firmware=b"4.7.1.0")
+        link.session = AsyncMock()
+
+        class Session:
+            async def __aenter__(self):
+                return client
+
+            async def __aexit__(self, *exc):
+                return False
+        with patch.object(di2_module.BleakScanner, "find_device_by_filter",
+                          AsyncMock(return_value=types.SimpleNamespace(address="AA"))), \
+             patch.object(di2_module, "BleakClient", lambda *a, **k: Session()):
+            await link.connect_once()
+        self.assertEqual(link.mode, "dfly")
+        self.assertEqual(client.subscribed, [etube.DFLY_SWITCH])
+        self.assertEqual(client.writes, [])
+        self.assertEqual(link.battery, 82)
+
+
+class PressTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        config = copy.deepcopy(DEFAULT)
+        config["devices"] = "di2"
+        for key in ("di2_right_outer", "di2_ch1"):
+            config["buttons"][key].update(short="shift_up", double="media_next", long="mouse_click")
+            config["enabled"][key].update(long=True)
+        self.owner, _, self.emitted = owner(config)
+        self.now = 0.
+        self.router = PressRouter(self.owner.emit, self.owner.config, clock=lambda: self.now)
+        self.link = Di2Link(self.owner, self.router)
+
+    async def asyncTearDown(self):
+        self.router.reset()
+        await asyncio.sleep(0)
+
+    async def feed(self, source, data):
+        self.link.queue.put_nowait((source, data))
+        task = asyncio.create_task(self.link.receive())
+        await asyncio.sleep(0.01)
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+
+    async def test_button_mode_press_and_release(self):
+        self.link.mode = "buttons"
+        await self.feed(etube.PCE_RESPONSE, bytes.fromhex("33411801" "05e4e0e0" "01ff"))
+        self.assertEqual(set(self.router.held), {"di2_right_outer"})
+        self.assertEqual(self.link.status()["pressed"], ["di2_right_outer"])
+        self.now += .1
+        await self.feed(etube.PCE_RESPONSE, bytes.fromhex("33411801" "25e4e0e0" "01ff"))
+        await asyncio.sleep(0.01)
+        self.assertEqual(self.emitted, [("di2_right_outer", "short")])
+        self.assertEqual(self.link.last_pressed, ("di2_right_outer",))
+
+    async def test_button_mode_long_press(self):
+        self.link.mode = "buttons"
+        await self.feed(etube.PCE_RESPONSE, bytes.fromhex("33411801" "05e4e0e0" "01ff"))
+        self.now += .8
+        await self.feed(etube.PCE_RESPONSE, bytes.fromhex("33411801" "25e4e0e0" "01ff"))
+        await asyncio.sleep(0.01)
+        self.assertEqual(self.emitted, [("di2_right_outer", "long")])
+
+    async def test_frames_on_other_characteristics_ignored(self):
+        self.link.mode = "buttons"
+        await self.feed(etube.FREE_RESPONSE, bytes.fromhex("33411801" "05e4e0e0" "01ff"))
+        self.assertEqual(self.router.held, {})
+
+    async def test_dfly_short_and_long(self):
+        self.link.mode = "dfly"
+        await self.link.dfly_event("di2_ch1", "short")
+        await asyncio.sleep(0.01)
+        self.assertEqual(self.emitted, [("di2_ch1", "short")])
+        await self.link.dfly_event("di2_ch1", "long")
+        # The Di2 reports a long press late; it is dated back so release gives Long.
+        await self.link.dfly_event("di2_ch1", "release")
+        await asyncio.sleep(0.01)
+        self.assertEqual(self.emitted[-1], ("di2_ch1", "long"))
+
+    async def test_dfly_double(self):
+        self.owner.config["enabled"]["di2_ch1"]["double"] = True
+        self.link.mode = "dfly"
+        await self.link.dfly_event("di2_ch1", "double")
+        await asyncio.sleep(0.01)
+        self.assertEqual(self.emitted, [("di2_ch1", "double")])
+        # Short then double, as some systems send it: one Double, no Simple.
+        self.emitted.clear()
+        self.now += 5
+        await self.link.dfly_event("di2_ch1", "short")
+        await self.link.dfly_event("di2_ch1", "double")
+        await asyncio.sleep(0.01)
+        self.assertEqual(self.emitted, [("di2_ch1", "double")])
+
+    async def test_dfly_double_without_double_enabled_is_a_simple(self):
+        self.link.mode = "dfly"
+        await self.link.dfly_event("di2_ch1", "double")
+        await asyncio.sleep(0.01)
+        self.assertEqual(self.emitted, [("di2_ch1", "short")])
+
+    async def test_dfly_frames_reach_the_router(self):
+        self.link.mode = "dfly"
+        await self.feed(etube.DFLY_SWITCH, bytes.fromhex("20" "11f0f0f0"))
+        await asyncio.sleep(0.01)
+        self.assertEqual(self.emitted, [("di2_ch1", "short")])
+
+
+class PairingTests(unittest.IsolatedAsyncioTestCase):
+    def test_auth_errors_recognised(self):
+        for text in ("Protocol Error 0x05: Insufficient Authentication",
+                     "Could not write: 0x80650005", "insufficient encryption", "Protocol Error 0x0F"):
+            self.assertTrue(is_auth_error(RuntimeError(text)), text)
+        for text in ("Device not found", "Protocol Error 0x0E: Unlikely error", "timeout"):
+            self.assertFalse(is_auth_error(RuntimeError(text)), text)
+
+    async def test_macos_pairs_through_the_system_prompt(self):
+        self.assertEqual(await pair("4C9A-UUID", "000000", platform="darwin"), "system")
+
+    async def test_windows_address_checked(self):
+        with self.assertRaises(PairingError):
+            from swift_click.ble.pairing import _address_value
+            _address_value("not-an-address")
+        from swift_click.ble.pairing import _address_value
+        self.assertEqual(_address_value("AA:BB:CC:DD:EE:FF"), 0xAABBCCDDEEFF)
+
+
+class DevicesSettingTests(unittest.TestCase):
+    def test_default_listens_to_the_click_only(self):
+        config = validate(copy.deepcopy(DEFAULT))
+        self.assertEqual(config["devices"], "click")
+        self.assertTrue(uses_click(config))
+        self.assertFalse(uses_di2(config))
+        self.assertEqual(active_keys(config), ("a", "b", "y", "z", "plus"))
+
+    def test_three_modes(self):
+        config = validate(copy.deepcopy(DEFAULT))
+        config["devices"] = "di2"
+        self.assertEqual(active_keys(config), DI2_BUTTON_KEYS)
+        config["di2"]["input"] = "dfly"
+        self.assertEqual(active_keys(config), DI2_CHANNEL_KEYS)
+        config.update(devices="both", model="click_v1")
+        self.assertEqual(active_keys(config), ("plus", "minus") + DI2_CHANNEL_KEYS)
+
+    def test_invalid_values_rejected(self):
+        for change in (lambda c: c.update(devices="left_click"),
+                       lambda c: c["di2"].update(input="wired"),
+                       lambda c: c["di2"].update(passkey="12345"),
+                       lambda c: c["di2"].update(passkey="12345a"),
+                       lambda c: c["di2"].update(extra=True),
+                       lambda c: c.update(di2="RDR8150")):
+            config = copy.deepcopy(DEFAULT)
+            change(config)
+            with self.assertRaises(ValueError):
+                validate(config)
+
+    def test_hold_on_di2_keeps_the_repeatable_rule(self):
+        config = copy.deepcopy(DEFAULT)
+        config["buttons"]["di2_left_outer"]["hold"] = "shift_up"
+        with self.assertRaises(ValueError):
+            validate(config)
+        config["buttons"]["di2_left_outer"]["hold"] = "whoosh_left"
+        self.assertEqual(validate(config)["buttons"]["di2_left_outer"]["hold"], "whoosh_left")
+
+    def test_schema_six_migrates_with_a_backup(self):
+        old = copy.deepcopy(DEFAULT)
+        old["schema"] = 6
+        for name in ("devices", "di2"):
+            del old[name]
+        for section in ("buttons", "enabled"):
+            for key in DI2_KEYS:
+                del old[section][key]
+        old.update(address="kept-click")
+        old["buttons"]["y"]["short"] = "shift_up"
+        with tempfile.TemporaryDirectory() as folder, patch("swift_click.ble.controller.CONFIG",
+                                                            Path(folder) / "controller.json"):
+            path = Path(folder) / "controller.json"
+            raw = json.dumps(old).encode()
+            path.write_bytes(raw)
+            controller = Controller(Mock())
+            self.assertEqual(controller.config["schema"], CURRENT_SCHEMA)
+            self.assertEqual(controller.config["address"], "kept-click")
+            self.assertEqual(controller.config["devices"], "click")
+            self.assertEqual(controller.config["buttons"]["y"]["short"], "shift_up")
+            self.assertEqual(set(controller.config["buttons"]) & set(DI2_KEYS), set(DI2_KEYS))
+            self.assertEqual(controller.config["di2"]["passkey"], "000000")
+            self.assertEqual(path.with_name("controller.pre-v7.json").read_bytes(), raw)
+            self.assertEqual(json.loads(path.read_text(encoding="utf8"))["schema"], 7)
+
+
+class ControllerTests(unittest.IsolatedAsyncioTestCase):
+    async def test_di2_settings_locked_while_connected(self):
+        with tempfile.TemporaryDirectory() as folder, patch("swift_click.ble.controller.CONFIG",
+                                                            Path(folder) / "controller.json"):
+            controller = Controller(Mock())
+            controller.di2.task = asyncio.create_task(asyncio.sleep(10))
+            config = copy.deepcopy(controller.config)
+            config["di2"]["passkey"] = "111111"
+            with self.assertRaises(ValueError):
+                controller.save(config)
+            # Assignments still save while the Di2 is connected.
+            config = copy.deepcopy(controller.config)
+            config["buttons"]["di2_right_outer"]["short"] = "shift_up"
+            controller.save(config)
+            self.assertIs(controller.di2_router.config, controller.config)
+            await controller.stop()
+            self.assertFalse(controller.di2.running)
+            self.assertEqual(controller.status()["di2"]["state"], "Disconnected")
+
+    async def test_stop_click_leaves_the_di2_running(self):
+        with tempfile.TemporaryDirectory() as folder, patch("swift_click.ble.controller.CONFIG",
+                                                            Path(folder) / "controller.json"):
+            controller = Controller(Mock())
+            controller.di2.task = asyncio.create_task(asyncio.sleep(10))
+            await controller.stop_click()
+            self.assertTrue(controller.di2.running)
+            await controller.stop()
+
+
+if __name__ == "__main__":
+    unittest.main()

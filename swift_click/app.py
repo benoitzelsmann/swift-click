@@ -287,8 +287,12 @@ class MainWindow(QMainWindow):
     def start_session(self):
         if not self.service_task or self.service_task.done():
             self.launch(self.start_link())
-        if not self.connecting_ble and not self.controller.status()["running"]:
+        from swift_click.core.settings import uses_click, uses_di2
+        if uses_click(self.controller.config) and not self.connecting_ble and not self.controller.status()["running"]:
             self.launch(self.connect_ble())
+        if uses_di2(self.controller.config) and not getattr(self, "connecting_di2", False) and not self.controller.di2.running:
+            from swift_click.ui.devices_view import connect_di2
+            self.launch(connect_di2(self))
 
     async def open_mywhoosh(self):
         if self.opening_game:
@@ -320,7 +324,8 @@ class MainWindow(QMainWindow):
 
     def restore_assignments(self):
         config = copy.deepcopy(self.controller.config)
-        for key in CONTROLLER_KEYS:
+        # Reset only the controller shown on the Buttons page.
+        for key in self.editor.device_keys():
             config["buttons"][key] = DEFAULT["buttons"][key].copy()
             config["enabled"][key] = DEFAULT["enabled"][key].copy()
         try:
@@ -478,7 +483,9 @@ class MainWindow(QMainWindow):
                 len(self.shifter.clients), tuple((i["id"], tuple(i["buttons"])) for i in self.shifter.app_info.values()),
                 self.is_ready,
                 bool(self.service_task and not self.service_task.done()),
-                bool(controller.task and not controller.task.done()), controller.shutdown_lock.locked())
+                bool(controller.task and not controller.task.done()), controller.shutdown_lock.locked(),
+                tuple(controller.di2_router.held), controller.di2.state, controller.di2.connected,
+                controller.di2.battery, controller.di2.running, getattr(self, "connecting_di2", False))
 
     def tick(self):
         """Timer refresh: at once when live state changed, otherwise once a second."""

@@ -8,8 +8,19 @@ import uuid
 RIGHT_KEYS = ("a", "b", "y", "z", "plus")
 # Zwift Click V1 (manufacturer byte 0x09): a single pod with + and − only.
 CLICK_V1_KEYS = ("plus", "minus")
-CONTROLLER_KEYS = RIGHT_KEYS + ("minus",)
+CLICK_KEYS = RIGHT_KEYS + ("minus",)
+# Shimano Di2: lever switches in button mode, or the four D-Fly channels.
+DI2_SIDES = ("left", "right")
+DI2_SWITCHES = ("outer", "inner", "hood", "sat")
+DI2_BUTTON_KEYS = tuple(f"di2_{side}_{switch}" for side in DI2_SIDES for switch in DI2_SWITCHES)
+DI2_CHANNEL_KEYS = tuple(f"di2_ch{channel}" for channel in range(1, 5))
+DI2_KEYS = DI2_BUTTON_KEYS + DI2_CHANNEL_KEYS
+CONTROLLER_KEYS = CLICK_KEYS + DI2_KEYS
 MODELS = {"click_v2_right": RIGHT_KEYS, "click_v1": CLICK_V1_KEYS}
+# Which controllers Swift Click listens to, chosen at any time under Connections.
+DEVICES = ("click", "di2", "both")
+DI2_INPUTS = ("buttons", "dfly")
+DI2_DEFAULTS = {"address": "", "name": "", "input": "buttons", "passkey": "000000"}
 # Controller filter chosen in the Connections page; "auto" accepts either model.
 PREFERRED_MODELS = ("auto",) + tuple(MODELS)
 GESTURES = ("short", "double", "long", "hold")
@@ -43,7 +54,7 @@ OBC_ACTIONS = {"obc_brake": (0x1A,"Brake"), "obc_pause": (0x33,"Pause"), "obc_re
 ACTIONS.update(OBC_ACTIONS)
 ASSIGNABLE = tuple(ACTIONS)
 REPEATABLE = ("volume_down","volume_up","seek_back","seek_forward","whoosh_left","whoosh_right","obc_brake","none")
-CURRENT_SCHEMA = 6
+CURRENT_SCHEMA = 7
 # Screenshots and recordings: an empty folder means the default Videos/Swift Click folder.
 CAPTURE_SOURCES = ("mywhoosh", "screen")
 # folder_confirmed: the person has been asked where captures go (first Capture action).
@@ -54,6 +65,7 @@ STEP_ACTIONS = {"open":"Open", "activate":"Activate", "minimize":"Minimize", "cl
                 "switch":"Switch between windows", "click":"Click position", "seek_back":"Seek backward",
                 "seek_forward":"Seek forward", "wait":"Wait"}
 DEFAULT = {"schema":CURRENT_SCHEMA,"address":"","model":"click_v2_right","preferred_model":"auto","idle_recovery_s":45,
+           "devices":"click","di2":copy.deepcopy(DI2_DEFAULTS),
            "buttons":{key:{kind:"none" for kind in GESTURES} for key in CONTROLLER_KEYS},
            "enabled":{key:{kind:kind == "short" for kind in GESTURES} for key in CONTROLLER_KEYS},
            "positions":{}, "windows":{}, "window_roles":{}, "routines":{},"timings":copy.deepcopy(TIMING_DEFAULTS),
@@ -64,6 +76,24 @@ DEFAULT = {"schema":CURRENT_SCHEMA,"address":"","model":"click_v2_right","prefer
 def model_keys(config):
     """Buttons physically present on the saved controller model."""
     return MODELS.get(config.get("model"), RIGHT_KEYS)
+
+
+def uses_click(config):
+    return config.get("devices", "click") in ("click", "both")
+
+
+def uses_di2(config):
+    return config.get("devices", "click") in ("di2", "both")
+
+
+def di2_keys(config):
+    """Di2 keys for the chosen input: lever switches or D-Fly channels."""
+    return DI2_CHANNEL_KEYS if config.get("di2", {}).get("input") == "dfly" else DI2_BUTTON_KEYS
+
+
+def active_keys(config):
+    """Every key whose presses Swift Click currently listens to."""
+    return (model_keys(config) if uses_click(config) else ()) + (di2_keys(config) if uses_di2(config) else ())
 
 
 def role_ref(config, role):
@@ -169,7 +199,7 @@ def _validate(config):
     if timings['hold_ms'] < timings['long_ms']+100:
         raise ValueError("Continuous hold must start at least 100 ms after Long")
     schema = result.get("schema",1)
-    if type(schema) is not int or schema not in (1,2,3,4,5,6):
+    if type(schema) is not int or schema not in (1,2,3,4,5,6,7):
         raise ValueError("Unsupported configuration version")
     navigation = result.setdefault("navigation", {"press_ms":500})
     if not isinstance(navigation,dict):
@@ -208,7 +238,7 @@ def _validate(config):
     if schema < 3:
         result["schema"] = 3
         result["enabled"] = {}
-        if not isinstance(result.get("buttons"),dict) or set(result["buttons"]) - {"minus"} != set(RIGHT_KEYS):
+        if not isinstance(result.get("buttons"),dict) or set(result["buttons"]) - {"minus"} - set(DI2_KEYS) != set(RIGHT_KEYS):
             raise ValueError("All five buttons must be configured")
         for key, mapping in result["buttons"].items():
             if not isinstance(mapping,dict):
@@ -225,6 +255,25 @@ def _validate(config):
         if isinstance(result.get("enabled"),dict):
             result["enabled"].setdefault("minus",copy.deepcopy(DEFAULT["enabled"]["minus"]))
         result.setdefault("model","click_v2_right")
+    if schema < 7:
+        # Shimano Di2 joins the Click: existing users keep listening to the Click only.
+        for section in ("buttons","enabled"):
+            if isinstance(result.get(section),dict):
+                for key in DI2_KEYS:
+                    result[section].setdefault(key,copy.deepcopy(DEFAULT[section][key]))
+        result.setdefault("devices","click")
+        result.setdefault("di2",copy.deepcopy(DI2_DEFAULTS))
+    if result.get("devices") not in DEVICES:
+        raise ValueError("Choose which controllers to use")
+    di2 = result.get("di2")
+    if not isinstance(di2,dict) or set(di2) != set(DI2_DEFAULTS):
+        raise ValueError("Invalid Di2 settings")
+    if not isinstance(di2["address"],str) or not isinstance(di2["name"],str) or len(di2["name"]) > 60:
+        raise ValueError("Invalid Di2 settings")
+    if di2["input"] not in DI2_INPUTS:
+        raise ValueError("Choose how the Di2 sends its buttons")
+    if not isinstance(di2["passkey"],str) or len(di2["passkey"]) != 6 or not di2["passkey"].isascii() or not di2["passkey"].isdigit():
+        raise ValueError("The Di2 passkey has six digits")
     if result.get("model") not in MODELS:
         raise ValueError("Unknown controller model")
     if result.setdefault("preferred_model","auto") not in PREFERRED_MODELS:

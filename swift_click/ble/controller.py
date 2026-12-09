@@ -1,5 +1,8 @@
 """Zwift Click V2 / Click V1 BLE input and exclusive configurable gesture routing.
 
+The Shimano Di2 has its own link (swift_click/ble/di2.py) and its own PressRouter;
+both routers deliver through Controller.emit, so actions behave the same.
+
 Wire format references: OpenBikeControl/bikecontrol prop_public/lib/protocol/
 zwift.pb.dart and zwift.pbenum.dart (active-low buttonMap, field 1).
 The left Click V2 minus mask is 0x100, verified against the actual 1.2.0
@@ -147,7 +150,11 @@ class PressRouter:
                 timing[key]=round(value*1000)
         return timing
 
-    async def update(self, pressed):
+    async def update(self, pressed, started=None):
+        """Feed the complete set of pressed keys.
+
+        started may give a press time for a key just pressed, when the device
+        reports a press late (a Di2 D-Fly long press, for instance)."""
         self.blocked.intersection_update(pressed)
         for key in list(self.held):
             if key not in pressed:
@@ -179,7 +186,7 @@ class PressRouter:
                     first["timer"].cancel()
                     if not second:
                         self.send(key,"short",first)
-                state = {"start":self.clock(), "mapping":copy.deepcopy(self.config["buttons"][key]),
+                state = {"start":(started or {}).get(key,self.clock()), "mapping":copy.deepcopy(self.config["buttons"][key]),
                          "timing":copy.deepcopy(first['timing'] if second else self.press_timings()),
                          "enabled":flags, "second":second, "first":first if second else None,
                          "repeating":False, "stop":threading.Event()}
@@ -240,6 +247,14 @@ class PressRouter:
         self.pending.clear()
 
 
+def key_label(key):
+    """Label of a pressed key in the activity log: a Click letter or a Di2 switch."""
+    if key in BUTTONS:
+        return BUTTONS[key][1]
+    from swift_click.ble.di2 import key_label as di2_label
+    return "Di2 · " + di2_label(key)
+
+
 def address_usable(address, platform=None):
     """Windows names a controller by its MAC address, macOS by a per-Mac UUID."""
     platform = platform or sys.platform
@@ -264,7 +279,7 @@ class Controller:
                 original = json.loads(source.read_text(encoding="utf-8"))
                 self.config = validate(original)
                 if original.get("schema",1) < CURRENT_SCHEMA:
-                    suffix = ".pre-v2.json" if original.get("schema",1) == 1 else ".pre-v3.json" if original.get("schema",1) == 2 else ".pre-v4.json" if original.get("schema",1) == 3 else ".pre-v5.json" if original.get("schema",1) == 4 else ".pre-v6.json"
+                    suffix = f".pre-v{max(2, original.get('schema',1) + 1)}.json"
                     backup = source.with_name(source.stem + suffix)
                     if not backup.exists():
                         with backup.open("xb") as file:
@@ -307,6 +322,9 @@ class Controller:
         self.task = None
         self.queue = asyncio.Queue(maxsize=256)
         self.router = PressRouter(self.emit, self.config)
+        from swift_click.ble.di2 import Di2Link
+        self.di2_router = PressRouter(self.emit, self.config)
+        self.di2 = Di2Link(self, self.di2_router)
         from swift_click.system.window_actions import WindowActions
         self.windows = WindowActions()
         # Set by the desktop window: screenshots and recordings use Qt Multimedia.
@@ -370,7 +388,7 @@ class Controller:
                                  if ident is not None else
                                  "Sent as a keyboard arrow" if action in ROUTE_BUTTONS else "Action completed")
             self.last_command_error = False
-            self.event(f"{BUTTONS[key][1]} · {label}")
+            self.event(f"{key_label(key)} · {label}")
             return True
         except Exception as exc:
             self.last_command = str(exc)
@@ -382,6 +400,9 @@ class Controller:
         config = validate(data)
         if config["address"] != self.config["address"] and (self.oad_pending or (self.task and not self.task.done())):
             raise ValueError("Disconnect before changing controllers")
+        di2 = getattr(self, "di2", None)
+        if di2 is not None and di2.running and config["di2"] != self.config["di2"]:
+            raise ValueError("Disconnect the Di2 before changing its settings")
         if self.unreadable_source is not None:
             # Preserve the original before the first successful replacement.
             import uuid
@@ -394,6 +415,8 @@ class Controller:
         self.config_error = None
         self.config = config
         self.router.config = config
+        if getattr(self, "di2_router", None) is not None:
+            self.di2_router.config = config
 
     async def scan(self):
         """Supported controllers matching the preferred model.
@@ -432,6 +455,13 @@ class Controller:
             self.task = asyncio.create_task(self.run())
 
     async def stop(self):
+        """Disconnect every controller (quit, server shutdown)."""
+        di2 = getattr(self, "di2", None)
+        if di2 is not None:
+            await di2.stop()
+        await self.stop_click()
+
+    async def stop_click(self):
         self.router.reset()
         await self.windows.close()
         async with self.shutdown_lock:
@@ -735,4 +765,6 @@ class Controller:
                 "preferred_model": self.config.get("preferred_model", "auto"),
                 "buttons": {k: BUTTONS[k][1] for k in model_keys(self.config)},
                 "running": bool(self.task and not self.task.done()),
+                "devices": self.config.get("devices", "click"),
+                "di2": self.di2.status() if getattr(self, "di2", None) is not None else None,
                 "actions": {k: ACTIONS[k][1] for k in ASSIGNABLE}}
