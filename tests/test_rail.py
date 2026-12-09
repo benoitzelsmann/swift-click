@@ -310,6 +310,46 @@ class RailTests(unittest.TestCase):
         self.assertFalse(row.picture.pixmap().isNull())
         self.assertNotEqual(w.rail.rows["click"].levers, row.levers)
 
+    def test_rail_shows_no_english_in_french(self):
+        import re
+
+        from PySide6.QtWidgets import QAbstractButton, QLabel
+        from swift_click.core.i18n import _french, _patterns
+        w = self.window
+        w.change_language("fr")
+        w.controller.connected = True
+        w.controller.di2.connected = True
+        w.controller.config["devices"] = "both"
+        w.service_task = type("Running", (), {"done": lambda self: False})()
+
+        def english(text):
+            if text in _french.values():
+                return False
+            if text in _french and _french[text] != text:
+                return True
+            return any(pattern.fullmatch(text) and target != text for pattern, _, target in _patterns)
+        # The commands the controller reports, then an error raised while sending.
+        for command in ("Sent to MyWhoosh", "Sent to the app", "Sent as a keyboard arrow", "Action completed",
+                        "Not available in MyWhoosh", "No riding app connected", ""):
+            w.controller.last_command = command
+            w.refresh()
+            self.qt.processEvents()
+            found = []
+            for widget in w.rail.findChildren(QLabel) + w.rail.findChildren(QAbstractButton):
+                if widget.isVisibleTo(w.rail):
+                    found += [widget.text(), widget.toolTip(), widget.accessibleName()]
+            for row in w.rail.rows.values():
+                found += [tr(row.name), tr(row.state)]
+            found = [re.sub(r"\s+", " ", text) for text in found if text]
+            self.assertEqual([text for text in found if english(text)], [], command)
+            for page in (PAGE_CONTROLLER, PAGE_RIDING_APP):
+                root = w.pages.widget(page)
+                shown = [re.sub(r"\s+", " ", widget.text()) for widget in root.findChildren(QLabel) + root.findChildren(QAbstractButton)
+                         if widget.isVisibleTo(root) and widget.text()]
+                self.assertEqual([text for text in shown if english(text)], [], (page, command))
+            if command:
+                self.assertNotEqual(w.command_status.text(), command)
+
     def test_every_disclosure_is_the_same_bare_line(self):
         from swift_click.ui.connection_help import Disclosure, GuidePanel
         w = self.window

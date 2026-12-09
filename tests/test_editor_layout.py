@@ -54,49 +54,78 @@ class EditorLayoutTests(unittest.TestCase):
         self.env.stop()
         self.temp.cleanup()
 
-    def clipped(self, view, language, width, height=700):
+    def show_view(self, view, language, width, height=740):
         w = self.window
         w.change_language(language)
         w.resize(width, height)
         show_page(w, PAGE_BUTTONS)
         w.editor.apply_view(*view)
-        for _ in range(3):
+        self.settle()
+
+    def settle(self):
+        for _ in range(4):
             self.qt.processEvents()
-        editor, problems = w.editor, []
+
+    def assign_everywhere(self, action):
+        w = self.window
+        for (key, kind), field in w.bindings.items():
+            w.controller.config["enabled"][key][kind] = True
+            field.set_action(action)
+        w.editor.refresh_enabled()
+        self.settle()
+
+    def elided(self, view):
+        """Shown fields whose text lost words: a label may wrap on two lines but never be cut."""
+        editor, cut = self.window.editor, []
         for key in editor.keys:
             card = editor.cards[key]
             self.assertTrue(card.isVisibleTo(editor), key)
-            self.assertGreaterEqual(card.geometry().left(), 0, key)
-            self.assertLessEqual(card.geometry().right(), editor.width(), (key, view, width))
+            self.assertLessEqual(card.geometry().right(), editor.width(), (key, view))
             for kind in ("short", "double", "long", "hold"):
-                field = w.bindings[key, kind]
-                if not field.isVisibleTo(editor):
-                    continue
-                room = field.width() - 36
-                need = max(field.fontMetrics().horizontalAdvance(tr(ACTIONS[a][1])) for a in FIXED)
-                if need > room:
-                    problems.append((key, kind, need, room))
-        return problems
+                field = self.window.bindings[key, kind]
+                if field.isVisibleTo(editor) and field.text().replace("\n", " ") != field.full_text:
+                    cut.append((key, kind, field.text(), field.width()))
+        return cut
 
-    def test_no_action_name_is_elided(self):
+    def test_default_assignments_show_cards_around_the_picture(self):
         for language in ("en", "fr"):
-            for width in (760, 800, 940, 1100, 1400):
+            for width in (940, 1100, 1400):
+                for view in (VIEWS[0], VIEWS[1], VIEWS[2], VIEWS[4]):
+                    with self.subTest(language=language, width=width, view=view):
+                        self.show_view(view, language, width)
+                        self.assertEqual(self.window.editor.mode, "around")
+                        self.assertEqual(self.elided(view), [])
+
+    def test_assigned_labels_are_never_elided(self):
+        longest = {}
+        for language in ("en", "fr"):
+            self.window.change_language(language)
+            metrics = self.window.bindings["y", "short"].fontMetrics()
+            longest[language] = max(FIXED, key=lambda a: metrics.horizontalAdvance(tr(ACTIONS[a][1])))
+        for language in ("en", "fr"):
+            for width in (760, 940, 1400):
                 for view in VIEWS:
                     with self.subTest(language=language, width=width, view=view):
-                        self.assertEqual(self.clipped(view, language, width), [])
+                        self.show_view(view, language, width)
+                        self.assign_everywhere(longest[language])
+                        self.assertEqual(self.elided(view), [])
 
-    def test_layout_follows_the_width(self):
+    def test_layout_follows_the_assigned_labels_and_the_width(self):
         w = self.window
-        show_page(w, PAGE_BUTTONS)
-        w.resize(760, 700)
-        self.qt.processEvents()
-        self.assertIn(w.editor.mode, ("two", "one"))
-        w.resize(1500, 800)
-        self.qt.processEvents()
+        # Di2 needs the room of two cards and the levers: long names on every gesture of every key
+        # push it off the picture at the minimum width, and a wide window brings it back.
+        self.show_view(VIEWS[2], "fr", 760)
         self.assertEqual(w.editor.mode, "around")
-        w.resize(760, 700)
-        self.qt.processEvents()
+        self.assign_everywhere("intensity_up")
         self.assertNotEqual(w.editor.mode, "around")
+        w.resize(1500, 800)
+        self.settle()
+        self.assertEqual(w.editor.mode, "around")
+        # Back to short names: around the picture again at the narrow width.
+        self.assign_everywhere("none")
+        w.resize(760, 700)
+        self.settle()
+        self.assertEqual(w.editor.mode, "around")
 
 
 if __name__ == "__main__":

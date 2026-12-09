@@ -4,6 +4,7 @@ import copy
 
 from PySide6.QtCore import (
     QRectF,
+    QTimer,
     QSize,
     Qt,
     Signal,
@@ -52,16 +53,18 @@ from swift_click.core.settings import DI2_BUTTON_KEYS, DI2_CHANNEL_KEYS, DI2_KEY
 from swift_click.ui.di2_diagram import DI2_BADGES, DI2_INK, Di2Image  # noqa: E402
 
 COLORS.update({key: DI2_INK for key in DI2_KEYS})
-# Di2 cards beside the levers: left lever on the left, right lever on the right.
-DI2_PLACES = {"buttons": {"di2_left_hood": (1, 0), "di2_left_outer": (2, 0), "di2_left_inner": (3, 0),
-                          "di2_left_sat": (4, 0), "di2_right_hood": (1, 4), "di2_right_outer": (2, 4),
-                          "di2_right_inner": (3, 4), "di2_right_sat": (4, 4)},
-              "dfly": {"di2_ch1": (1, 0), "di2_ch2": (2, 0), "di2_ch3": (1, 4), "di2_ch4": (2, 4)}}
 CONTROLLER_PHOTOS = {"click_v2_right": ("click-right.png", "Right-hand Zwift Click V2 controller"),
                      "click_v1": ("click-v1.png", "Zwift Click V1 controller")}
-# (row, column) of each two-column card in the 3 x 6 diagram grid.
-CARD_PLACES = {"click_v2_right": {"y": (0, 2), "z": (1, 0), "a": (1, 4), "b": (2, 1), "plus": (2, 3)},
-               "click_v1": {"plus": (0, 2), "minus": (2, 2)}}
+# Around the picture: (row, first column, last column) of each card in the 6-column grid under the
+# header row, and the column weights that leave the picture a narrow middle.
+AROUND_PLACES = {
+    "click_v2_right": {"y": (1, 1, 4), "z": (2, 0, 1), "a": (2, 4, 5), "b": (3, 0, 2), "plus": (3, 3, 5)},
+    "click_v1": {"plus": (1, 1, 4), "minus": (3, 1, 4)},
+    "di2": {"di2_left_hood": (1, 0, 1), "di2_left_outer": (2, 0, 1), "di2_left_inner": (3, 0, 1),
+            "di2_left_sat": (4, 0, 1), "di2_right_hood": (1, 4, 5), "di2_right_outer": (2, 4, 5),
+            "di2_right_inner": (3, 4, 5), "di2_right_sat": (4, 4, 5),
+            "di2_ch1": (1, 0, 1), "di2_ch2": (2, 0, 1), "di2_ch3": (1, 4, 5), "di2_ch4": (2, 4, 5)}}
+AROUND_STRETCH = {"click_v2_right": (4, 3, 3, 3, 3, 4), "click_v1": (4, 3, 3, 3, 3, 4), "di2": (1, 1, 1, 1, 1, 1)}
 MODEL_TITLES = {"click_v2_right": "Zwift Click V2 · Right", "click_v1": "Zwift Click V1"}
 
 
@@ -218,6 +221,21 @@ def card():
     return widget, layout
 
 
+def best_split(metrics, text):
+    """The two lines of text, split at a space, whose longer line is the shortest."""
+    words = text.split(" ")
+    options = [(" ".join(words[:i]), " ".join(words[i:])) for i in range(1, len(words))]
+    return min(options, key=lambda pair: max(metrics.horizontalAdvance(pair[0]), metrics.horizontalAdvance(pair[1])),
+               default=None)
+
+
+def label_width(metrics, text):
+    """The width a label needs: on one line, or on two when it can wrap at a space."""
+    split = best_split(metrics, text)
+    wrapped = max(metrics.horizontalAdvance(split[0]), metrics.horizontalAdvance(split[1])) if split else None
+    return text, metrics.horizontalAdvance(text), wrapped
+
+
 class AssignmentButton(KeyboardButton):
     changed = Signal()
 
@@ -252,9 +270,29 @@ class AssignmentButton(KeyboardButton):
         self.setToolTip("")
         self.setAccessibleName(tr(self.caption) + " · " + self.full_text)
         self.render_text()
+        editor = getattr(self, "editor", None)
+        if editor is not None:
+            editor.queue_arrange()
+
+    def room(self):
+        return max(0, self.width() - (36 if not self.icon().isNull() else 14))
 
     def render_text(self):
-        self.setText(self.fontMetrics().elidedText(self.full_text, Qt.TextElideMode.ElideRight, max(0,self.width()-(36 if not self.icon().isNull() else 14))))
+        """One line when it fits, else two lines split at a space, and only then an ellipsis."""
+        metrics, room, text = self.fontMetrics(), self.room(), self.full_text
+        lines = [text]
+        if metrics.horizontalAdvance(text) > room:
+            split = best_split(metrics, text)
+            if split:
+                lines = [split[0], metrics.elidedText(split[1], Qt.TextElideMode.ElideRight, room)]
+                if metrics.horizontalAdvance(split[0]) > room:
+                    lines[0] = metrics.elidedText(split[0], Qt.TextElideMode.ElideRight, room)
+            else:
+                lines = [metrics.elidedText(text, Qt.TextElideMode.ElideRight, room)]
+        self.setText("\n".join(lines))
+        height = 26 if len(lines) == 1 else 48
+        if self.height() != height or self.minimumHeight() != height:
+            self.setFixedHeight(height)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -326,12 +364,12 @@ class ControllerEditor(QWidget):
         grid.setRowStretch(1, 1)
 
         self.photo = ControllerImage()
-        self.photo.setMinimumSize(110, 110)
+        self.photo.setMinimumSize(100, 100)
         self.photo.setMaximumSize(190, 190)
         self.photo.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
         grid.addWidget(self.photo, 1, 2, 1, 2, Qt.AlignmentFlag.AlignCenter)
         self.di2_image = Di2Image()
-        self.di2_image.setMinimumSize(300, 242)
+        self.di2_image.setMinimumSize(180, 151)
         self.di2_image.setMaximumSize(400, 323)
         self.di2_image.hide()
         grid.addWidget(self.di2_image, 1, 2, 3, 2, Qt.AlignmentFlag.AlignCenter)
@@ -342,10 +380,10 @@ class ControllerEditor(QWidget):
         # Gesture checks appear only while managing presses, to keep the diagram compact.
         self.manage = push("Manage presses", self.toggle_presses)
         self.manage.setCheckable(True)
-        grid.addWidget(self.manage, 0, 0, 1, 2, Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        grid.addWidget(self.manage, 0, 0, 1, 3, Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         self.restore = KeyboardButton("Reset")
         self.restore.setAccessibleName("Reset button assignments")
-        grid.addWidget(self.restore, 0, 4, 1, 2,
+        grid.addWidget(self.restore, 0, 3, 1, 3,
                        Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight)
         self.mode = None
         self.bindings = bindings
@@ -811,6 +849,7 @@ class ControllerEditor(QWidget):
             grid.addWidget(caption, row, 2)
             field = AssignmentButton(f"{name} · {title}")
             field.gesture = kind
+            field.editor = self
             field.clicked.connect(lambda checked=False, select=field: self.edit_action(select))
             bindings[key, kind] = field
             field.setMinimumHeight(26)
@@ -833,13 +872,11 @@ class ControllerEditor(QWidget):
         self.device, self.model, self.di2_input, self.satellites = view
         from swift_click.core.settings import model_keys
         if device == "di2":
-            places = DI2_PLACES[di2_input]
             keys = DI2_CHANNEL_KEYS if di2_input == "dfly" else tuple(
                 key for key in DI2_BUTTON_KEYS if satellites or not key.endswith("_sat"))
         else:
-            places = CARD_PLACES[model]
             keys = model_keys({"model": model})
-        self.places, self.keys = places, keys
+        self.keys = keys
         self.arrange(force=True)
         self.di2_image.set_view(di2_input, satellites)
         if device != "di2":
@@ -853,24 +890,78 @@ class ControllerEditor(QWidget):
             page.setSizePolicy(QSizePolicy.Policy.Preferred, policy)
         self.settings.updateGeometry()
 
+    def queue_arrange(self):
+        """Lay the cards out again once the assignments in play have settled."""
+        if not getattr(self, "arrange_queued", False):
+            self.arrange_queued = True
+            QTimer.singleShot(0, self.arrange_now)
+
+    def arrange_now(self):
+        self.arrange_queued = False
+        self.arrange()
+
+    def assigned_labels(self):
+        """For each shown card, the action names its enabled gestures display."""
+        config = self.window_owner.controller.config
+        labels = {}
+        for key in self.keys:
+            labels[key] = [(self.bindings[key, kind].full_text, 14 if self.bindings[key, kind].icon().isNull() else 36)
+                           for kind in GESTURES if config["enabled"][key][kind] and self.bindings[key, kind].full_text]
+        return labels
+
+    def card_overhead(self, key):
+        """Width of a card around its action field: margins, key badge, gesture caption."""
+        frame = self.cards[key]
+        margins = frame.layout().contentsMargins()
+        badge = 34 if key in DI2_KEYS else 25
+        config = self.window_owner.controller.config
+        managing = getattr(self, "managing", False)
+        captions = [self.gesture_rows[key, kind][0].sizeHint().width() for kind in GESTURES
+                    if managing or config["enabled"][key][kind]] or [0]
+        toggle = max(self.enable_switches[key, kind].sizeHint().width() + 6 for kind in GESTURES) \
+            if getattr(self, "managing", False) else 0
+        return margins.left() + margins.right() + badge + 6 + max(captions) + 6 + toggle
+
+    def card_widths(self, mode):
+        """The width each shown card would get in a layout mode."""
+        width, spacing = max(self.width(), 1), self.grid.horizontalSpacing()
+        if mode == "around":
+            stretch = AROUND_STRETCH["di2" if self.device == "di2" else self.model]
+            unit = (width - 5 * spacing) / sum(stretch)
+            spans = AROUND_PLACES["di2" if self.device == "di2" else self.model]
+            return {key: sum(stretch[spans[key][1]:spans[key][2] + 1]) * unit + (spans[key][2] - spans[key][1]) * spacing
+                    for key in self.keys if key in spans}
+        each = (width - spacing) / 2 if mode == "two" else width
+        return dict.fromkeys(self.keys, each)
+
+    def fits(self, mode):
+        """Whether every assigned label shows whole, on one line or two, in this layout."""
+        widths = self.card_widths(mode)
+        if len(widths) < len(self.keys):
+            return False
+        metrics = next(iter(self.bindings.values())).fontMetrics()
+        for key, labels in self.assigned_labels().items():
+            # A little slack: the real field is a few pixels narrower than the estimate.
+            room = widths[key] - self.card_overhead(key) - 12
+            for text, padding in labels:
+                _, single, wrapped = label_width(metrics, text)
+                if min(single, wrapped if wrapped is not None else single) + padding > room:
+                    return False
+        return True
+
     def layout_mode(self):
-        # A card must be wide enough for the longest action name in the current language:
-        # around the picture only when the cards fit beside it, two columns when two fit, else one.
-        any_field = next(iter(self.bindings.values()))
-        names = (tr(ACTIONS[action][1]) for action in ASSIGNABLE
-                 if action not in ("mouse_position", "routine", "key_shortcut", "switch_windows"))
-        longest = max(any_field.fontMetrics().horizontalAdvance(name) for name in names)
-        card = longest + 36 + 150
-        width = self.width()
-        beside = 2 * card + 300 + 24 if self.device == "di2" else 3 * card + 24
-        return "around" if width >= beside else "two" if width >= 2 * card + 12 else "one"
+        """Around the picture when the assigned labels fit, else two columns, else one."""
+        for mode in ("around", "two"):
+            if self.fits(mode):
+                return mode
+        return "one"
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self.arrange()
 
     def arrange(self, force=False):
-        """Place the cards: around the picture when wide, else stacked under it."""
+        """Place the cards: around the picture when the labels fit, else stacked under it."""
         mode = self.layout_mode()
         if mode == self.mode and not force:
             return
@@ -878,19 +969,36 @@ class ControllerEditor(QWidget):
         grid, di2 = self.grid, self.device == "di2"
         for frame in list(self.cards.values()) + [self.photo, self.di2_image]:
             grid.removeWidget(frame)
-        for row in range(10):
+        for row in range(14):
             grid.setRowStretch(row, 0)
         picture = self.di2_image if di2 else self.photo
         align = Qt.AlignmentFlag.AlignCenter
+        # Row 0 holds Manage presses and Reset; the picture and cards start on row 1.
         if mode == "around":
-            # The Click photo takes the free height; Di2 cards stack evenly beside the levers.
-            grid.addWidget(picture, 1, 2, 3 if di2 else 1, 2, align)
+            kind = "di2" if di2 else self.model
+            for column, weight in enumerate(AROUND_STRETCH[kind]):
+                grid.setColumnStretch(column, weight)
+            picture.setMinimumSize(*((180, 151) if di2 else (100, 100)))
+            if not di2:
+                picture.setMaximumSize(300, 300)
+            if di2:
+                grid.addWidget(picture, 1, 2, 4, 2, align)
+            else:
+                grid.addWidget(picture, 2, 2, 1, 2, align)
             for key, frame in self.cards.items():
-                # Re-add before showing: a parentless card would open as its own window.
-                row, column = self.places.get(key, (2, 0))
-                grid.addWidget(frame, row, column, 1, 2, Qt.AlignmentFlag.AlignVCenter)
-            grid.setRowStretch(5 if di2 else 1, 1)
+                if key in AROUND_PLACES[kind]:
+                    row, first, last = AROUND_PLACES[kind][key]
+                    # Re-add before showing: a parentless card would open as its own window.
+                    grid.addWidget(frame, row, first, 1, last - first + 1, Qt.AlignmentFlag.AlignVCenter)
+            # The Click photo takes the free height; Di2 cards stack evenly beside the levers.
+            grid.setRowStretch(6 if di2 else 2, 1)
         else:
+            for column in range(6):
+                grid.setColumnStretch(column, 1)
+            if di2:
+                picture.setMinimumSize(300, 242)
+            else:
+                picture.setMaximumSize(190, 190)
             span = 3 if mode == "two" else 6
             grid.addWidget(picture, 1, 0, 1, 6, align)
             order = [k for k in self.cards if k in self.keys]
@@ -907,7 +1015,7 @@ class ControllerEditor(QWidget):
                 else:
                     row, column = 2 + index, 0
                 grid.addWidget(self.cards[key], row, column, 1, span, Qt.AlignmentFlag.AlignTop)
-            grid.setRowStretch(9, 1)
+            grid.setRowStretch(13, 1)
         # Show after placing: re-adding a visible widget to the grid hides it.
         for key, frame in self.cards.items():
             frame.setVisible(key in self.keys)
