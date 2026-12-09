@@ -134,6 +134,25 @@ header .in{display:flex;align-items:center;gap:16px;height:68px}
 .tag.new{background:#fbe3d7;color:var(--accent-2)}
 .tag.soft{background:var(--chip);color:var(--muted)}
 
+/* Shimano Di2 (experimental) */
+.tag.exp{background:#e3edf8;color:#1f4f86}
+h2 .tag{vertical-align:middle;margin-left:10px;position:relative;top:-.15em}
+.di2-fig{display:grid;gap:18px}
+.di2-draw{margin:0;border-radius:20px;background:var(--sand);padding:16px}
+.di2-draw svg{display:block;width:100%;max-width:420px;height:auto;margin:0 auto}
+.di2-draw svg path[id],.di2-draw svg rect[id],.di2-draw svg circle[id]{transition:fill .15s}
+.di2-draw svg .hl{fill:var(--accent)!important}
+.di2-draw svg [id$=-sat],.di2-draw svg [id$=-hood],.di2-draw svg [id$=-outer],.di2-draw svg [id$=-inner]{cursor:pointer}
+.minitable td[data-z]{cursor:pointer}
+.minitable td.hl{background:#fbe3d7;color:var(--accent-2)}
+.minitable{width:100%;border-collapse:collapse;font-size:15px;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow)}
+.minitable th,.minitable td{text-align:left;padding:11px 16px;border-bottom:1px solid var(--line)}
+.minitable tr:last-child td{border-bottom:0}
+.minitable th{font-size:13px;font-weight:700;color:var(--muted)}
+.minitable td:first-child{font-weight:700}
+.di2-fig .fine{margin:0}
+.warn{padding:12px 16px;border-radius:14px;background:#e3edf8;color:#1f4f86;font-weight:600;font-size:15px}
+
 /* the five pages of the app */
 .pages{list-style:none;margin:0;padding:0}
 .row .pages li{padding:14px 0}
