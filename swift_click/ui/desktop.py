@@ -9,7 +9,7 @@ from PySide6.QtCore import (
     Qt,
     Signal,
 )
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPixmap
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
@@ -29,11 +29,12 @@ from swift_click.core.settings import ACTIONS, ASSIGNABLE, GESTURE_NAMES, GESTUR
 from swift_click.ui.controls import GestureCheck, KeyboardButton, SelectionList, ToggleSwitch
 from swift_click.ui.icons import action_icon, icon
 
+# Actions that only exist in MyWhoosh: screen reading and clicks in its own window.
+MYWHOOSH_ONLY = ("junction_left", "junction_straight", "junction_right", "intensity_down", "intensity_up")
 ACTION_GROUPS = {
-    # Buttons of the OpenBikeControl protocol, sent to whichever riding app is connected.
-    "Riding app": ("shift_up", "shift_down", "whoosh_left", "whoosh_right", *OBC_ACTIONS),
-    # Screen reading and clicks in MyWhoosh's own window.
-    "MyWhoosh": ("junction_left", "junction_straight", "junction_right", "intensity_down", "intensity_up"),
+    # Everything the bike app does, named after the app in use (MyWhoosh or TPV): its
+    # OpenBikeControl buttons, and MyWhoosh's junctions and ERG intensity when it is the app.
+    "Riding app": ("shift_up", "shift_down", "whoosh_left", "whoosh_right", *MYWHOOSH_ONLY, *OBC_ACTIONS),
     "Media": ("volume_down", "volume_up", "volume_mute", "media_previous", "media_play_pause", "media_next", "seek_back", "seek_forward"),
     "Mouse": ("mouse_click", "mouse_position"),
     "Routines": ("routine",),
@@ -64,7 +65,7 @@ AROUND_PLACES = {
             "di2_left_sat": (4, 0, 1), "di2_right_hood": (1, 4, 5), "di2_right_outer": (2, 4, 5),
             "di2_right_inner": (3, 4, 5), "di2_right_sat": (4, 4, 5),
             "di2_ch1": (1, 0, 1), "di2_ch2": (2, 0, 1), "di2_ch3": (1, 4, 5), "di2_ch4": (2, 4, 5)}}
-AROUND_STRETCH = {"click_v2_right": (4, 3, 3, 3, 3, 4), "click_v1": (4, 3, 3, 3, 3, 4), "di2": (1, 1, 1, 1, 1, 1)}
+AROUND_STRETCH = {"click_v2_right": (4, 3, 3, 3, 3, 4), "click_v1": (4, 3, 3, 3, 3, 4), "di2": (5, 5, 6, 6, 5, 5)}
 MODEL_TITLES = {"click_v2_right": "Zwift Click V2 · Right", "click_v1": "Zwift Click V1"}
 
 
@@ -221,21 +222,6 @@ def card():
     return widget, layout
 
 
-def best_split(metrics, text):
-    """The two lines of text, split at a space, whose longer line is the shortest."""
-    words = text.split(" ")
-    options = [(" ".join(words[:i]), " ".join(words[i:])) for i in range(1, len(words))]
-    return min(options, key=lambda pair: max(metrics.horizontalAdvance(pair[0]), metrics.horizontalAdvance(pair[1])),
-               default=None)
-
-
-def label_width(metrics, text):
-    """The width a label needs: on one line, or on two when it can wrap at a space."""
-    split = best_split(metrics, text)
-    wrapped = max(metrics.horizontalAdvance(split[0]), metrics.horizontalAdvance(split[1])) if split else None
-    return text, metrics.horizontalAdvance(text), wrapped
-
-
 class AssignmentButton(KeyboardButton):
     changed = Signal()
 
@@ -253,9 +239,10 @@ class AssignmentButton(KeyboardButton):
     def set_action(self, action):
         self.action = action
         ident = action_id(action)
-        self.setProperty("i18nUserTooltip", ident == "mouse_position")
+        self.setProperty("i18nUserTooltip", True)
         self.full_text = tr(ACTIONS[ident][1])
-        self.setIcon(action_icon(ident))
+        self.symbol = action_icon(ident)
+        self.setIcon(self.symbol)
         self.setIconSize(QSize(16,16))
         if ident == "mouse_position":
             points = self.window().controller.config["positions"]
@@ -274,23 +261,35 @@ class AssignmentButton(KeyboardButton):
         if editor is not None:
             editor.queue_arrange()
 
-    def room(self):
-        return max(0, self.width() - (36 if not self.icon().isNull() else 14))
+    def wrap(self, room):
+        """The words on lines no wider than room, three at most; True when nothing had to be cut."""
+        metrics, lines = self.fontMetrics(), []
+        for word in self.full_text.split(" "):
+            if lines and metrics.horizontalAdvance(lines[-1] + " " + word) <= room:
+                lines[-1] += " " + word
+            else:
+                lines.append(word)
+        if len(lines) > 3:
+            lines = lines[:2] + [" ".join(lines[2:])]
+        whole = all(metrics.horizontalAdvance(line) <= room for line in lines)
+        return [metrics.elidedText(line, Qt.TextElideMode.ElideRight, room) for line in lines], whole
 
     def render_text(self):
-        """One line when it fits, else two lines split at a space, and only then an ellipsis."""
-        metrics, room, text = self.fontMetrics(), self.room(), self.full_text
-        lines = [text]
-        if metrics.horizontalAdvance(text) > room:
-            split = best_split(metrics, text)
-            if split:
-                lines = [split[0], metrics.elidedText(split[1], Qt.TextElideMode.ElideRight, room)]
-                if metrics.horizontalAdvance(split[0]) > room:
-                    lines[0] = metrics.elidedText(split[0], Qt.TextElideMode.ElideRight, room)
-            else:
-                lines = [metrics.elidedText(text, Qt.TextElideMode.ElideRight, room)]
+        """Words wrapped on up to three lines; a narrow field drops its symbol before cutting a word."""
+        symbol = getattr(self, "symbol", None)
+        lines, whole = self.wrap(max(0, self.width() - 36))
+        if not whole and symbol is not None and not symbol.isNull():
+            lines, whole = self.wrap(max(0, self.width() - 14))
+            symbol = None
+        if symbol is not None and self.icon().isNull() != symbol.isNull():
+            self.setIcon(symbol)
+        elif symbol is None and not self.icon().isNull():
+            self.setIcon(QIcon())
+        text = self.full_text
         self.setText("\n".join(lines))
-        height = 26 if len(lines) == 1 else 48
+        # Cut text keeps its whole name in the tooltip.
+        self.setToolTip(text if " ".join(lines) != text else "")
+        height = (26, 48, 66)[len(lines) - 1]
         if self.height() != height or self.minimumHeight() != height:
             self.setFixedHeight(height)
 
@@ -423,7 +422,7 @@ class ControllerEditor(QWidget):
             button = push(group,lambda _=False,g=group:self.show_group(g))
             button.setObjectName("category")
             button.setMinimumHeight(62)
-            button.setIcon(action_icon({"Riding app": "shift_up", "MyWhoosh": "junction_left",
+            button.setIcon(action_icon({"Riding app": "shift_up",
                                         "Routines": "routine", "Keyboard": "key_shortcut",
                                         "Capture": "capture_screenshot"}.get(group, "mouse_click")))
             self.category_buttons[group] = button
@@ -544,7 +543,9 @@ class ControllerEditor(QWidget):
             toggle.setChecked(enabled)
             toggle.setVisible(managing)
             # Outside management, disabled presses disappear; while managing, their row stays to re-enable it.
-            caption.setVisible(enabled or managing)
+            # A single press needs no caption: its field gets the room.
+            several = sum(self.window_owner.controller.config["enabled"][key].values()) > 1
+            caption.setVisible(managing or (enabled and several))
             caption.setEnabled(enabled)
             field.setVisible(enabled)
 
@@ -581,18 +582,25 @@ class ControllerEditor(QWidget):
         self.fit_stage()
 
     def visible_groups(self):
-        from swift_click.ui.app_link import current_service
-        from swift_click.obc.server import OPENBIKECONTROL
-        # Junctions and ERG intensity read MyWhoosh's window: offered only with its service.
-        whoosh = current_service(self.window_owner.preferences) == OPENBIKECONTROL
-        return [g for g in ACTION_GROUPS if g != "MyWhoosh" or whoosh]
+        return list(ACTION_GROUPS)
+
+    @staticmethod
+    def group_name(group):
+        """The riding app category carries the app's own name: MyWhoosh or TPV."""
+        from swift_click.core import riding_app
+        return riding_app.name() if group == "Riding app" else group
 
     def place_categories(self):
         """Two columns of categories; None fills the last free cell, or a row of its own."""
         groups = self.visible_groups()
+        from swift_click.ui.icons import app_logo
         for group, button in self.category_buttons.items():
             self.category_grid.removeWidget(button)
             button.setVisible(group in groups)
+            if group == "Riding app":
+                # Named and drawn after the app chosen, which may have changed since.
+                button.setText(tr(self.group_name(group)))
+                button.setIcon(app_logo())
         self.category_grid.removeWidget(self.none_option)
         for index, group in enumerate(groups):
             self.category_grid.addWidget(self.category_buttons[group], index // 2, index % 2)
@@ -602,11 +610,14 @@ class ControllerEditor(QWidget):
             self.category_grid.addWidget(self.none_option, len(groups) // 2, 0, 1, 2)
 
     def group_actions(self, group):
+        from swift_click.core import riding_app
         from swift_click.ui.app_link import offered
         hold = self.field.gesture == "hold"
         current = action_id(self.pending) if self.pending is not None else None
+        whoosh = riding_app.current() == riding_app.MYWHOOSH
         # An action already chosen stays visible even when the app no longer takes it.
         return [a for a in ACTION_GROUPS[group] if (not hold or a in REPEATABLE)
+                and (whoosh or a not in MYWHOOSH_ONLY or a == current)
                 and (offered(self.window_owner, a) or a == current or self.uses(a))]
 
     def show_group(self, group):
@@ -618,31 +629,34 @@ class ControllerEditor(QWidget):
         if group == "Keyboard":
             self.record_shortcut()
             return
-        self.choices_frame.setMinimumWidth(self.picker_width(620 if group in ("Media", "Riding app", "MyWhoosh") else 540))
+        self.choices_frame.setMinimumWidth(self.picker_width(620 if group in ("Media", "Riding app") else 540))
         self.choices_frame.setMaximumWidth(640)
         self.refresh_usage()
-        self.group_title.setText(tr(group))
+        self.group_title.setText(tr(self.group_name(group)))
         for cell in self.option_cells.values():
             self.action_grid.removeWidget(cell)
             cell.hide()
         allowed = self.group_actions(group)
-        basics = [a for a in allowed if a not in OBC_ACTIONS]
+        basics = [a for a in allowed if a not in OBC_ACTIONS and a not in MYWHOOSH_ONLY]
+        junctions = [a for a in allowed if a.startswith("junction_")]
+        intensity = [a for a in allowed if a.startswith("intensity_")]
+        extras = [a for a in allowed if a in OBC_ACTIONS]
+        # Lines of a 12-column grid: gears and steering, MyWhoosh's junctions, its ERG
+        # intensity, then the app's own buttons three to a line.
+        lines = [(basics, 12 // max(1, len(basics))), (junctions, 4), (intensity, 6)]
+        lines += [(extras[i:i + 3], 4) for i in range(0, len(extras), 3)]
+        places = {}
+        row = 0
+        for line, span in lines:
+            if not line:
+                continue
+            for column, action in enumerate(line):
+                places[action] = (row, column * span, span)
+            row += 1
         for index, action in enumerate(allowed):
             cell = self.option_cells[action]
             if group == "Riding app":
-                # Gears and steering on the first line, then the app's own buttons three to a line.
-                if action in OBC_ACTIONS:
-                    place = index - len(basics)
-                    row, column, span = 1 + place // 3, place % 3 * 4, 4
-                else:
-                    row, column, span = 0, index * 3, 3
-                self.action_grid.addWidget(cell, row, column, 1, span)
-            elif group == "MyWhoosh":
-                # The three junction buttons on one line, then ERG intensity − / +.
-                if action.startswith("junction_"):
-                    row, column, span = 0, ("junction_left", "junction_straight", "junction_right").index(action) * 2, 2
-                else:
-                    row, column, span = 1, (0 if action == "intensity_down" else 3), 3
+                row, column, span = places[action]
                 self.action_grid.addWidget(cell, row, column, 1, span)
             else:
                 columns = 2
@@ -700,11 +714,14 @@ class ControllerEditor(QWidget):
         self.choice_title.setText(tr(self.field.caption))
         self.current_assignment.setText(tr("Current action: {action}").format(action=self.binding_text(self.field.action)))
         if self.active_group:
-            self.group_title.setText(tr(self.active_group))
+            self.group_title.setText(tr(self.group_name(self.active_group)))
         for action, used in self.usage_labels.items():
             used.set_uses(self.uses(action, detailed=True), self.usage_text(action))
+        from swift_click.ui.icons import app_logo
         for group, button in self.category_buttons.items():
-            button.setText(tr(group))
+            button.setText(tr(self.group_name(group)))
+            if group == "Riding app":
+                button.setIcon(app_logo())
         self.update_pending()
 
     def update_pending(self):
@@ -830,32 +847,44 @@ class ControllerEditor(QWidget):
         badge = label(DI2_BADGES.get(key, name))
         badge.setFixedSize(34 if key in DI2_KEYS else 25, 25)
         badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        from swift_click.ble.di2 import key_label
         if key in DI2_KEYS:
-            from swift_click.ble.di2 import key_label
             # The Buttons page has no hover tooltips: the full name goes to assistive tools.
             badge.setAccessibleName(tr(key_label(key)))
             frame.setAccessibleName(tr(key_label(key)))
         ink = "white" if key in ("plus", "minus") or key in DI2_KEYS else "#101822"
         badge.setStyleSheet(f"background:{COLORS[key]};color:{ink};border-radius:8px;font-weight:700")
-        grid.addWidget(badge, 0, 0, 4, 1)
-        for row,kind in enumerate(GESTURES):
+        # The badge heads the card, so the actions below get its whole width.
+        head = QHBoxLayout()
+        head.setSpacing(8)
+        head.addWidget(badge)
+        if key in DI2_KEYS:
+            switch = label(key_label(key), "muted")
+            switch.setStyleSheet("font-size:12px")
+            switch.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+            head.addWidget(switch, 1)
+        else:
+            head.addStretch(1)
+        grid.addLayout(head, 0, 0, 1, 3)
+        for index, kind in enumerate(GESTURES):
+            row = index + 1
             title = GESTURE_NAMES[kind]
             toggle = GestureCheck(f"{name} · {title}")
             toggle.clicked.connect(lambda checked, k=key, g=kind: self.enable_gesture(k, g, checked))
             self.enable_switches[key, kind] = toggle
-            grid.addWidget(toggle, row, 1)
+            grid.addWidget(toggle, row, 0)
             caption = label("Hold" if kind == "hold" else title, "muted")
             caption.setStyleSheet("font-size:12px")
-            grid.addWidget(caption, row, 2)
+            grid.addWidget(caption, row, 1)
             field = AssignmentButton(f"{name} · {title}")
             field.gesture = kind
             field.editor = self
             field.clicked.connect(lambda checked=False, select=field: self.edit_action(select))
             bindings[key, kind] = field
             field.setMinimumHeight(26)
-            grid.addWidget(field, row, 3)
+            grid.addWidget(field, row, 2)
             self.gesture_rows[key,kind] = (caption,field)
-        grid.setColumnStretch(3, 1)
+        grid.setColumnStretch(2, 1)
         self.cards[key] = frame
         return frame
 
@@ -900,72 +929,15 @@ class ControllerEditor(QWidget):
         self.arrange_queued = False
         self.arrange()
 
-    def assigned_labels(self):
-        """For each shown card, the action names its enabled gestures display."""
-        config = self.window_owner.controller.config
-        labels = {}
-        for key in self.keys:
-            labels[key] = [(self.bindings[key, kind].full_text, 14 if self.bindings[key, kind].icon().isNull() else 36)
-                           for kind in GESTURES if config["enabled"][key][kind] and self.bindings[key, kind].full_text]
-        return labels
-
-    def card_overhead(self, key):
-        """Width of a card around its action field: margins, key badge, gesture caption."""
-        frame = self.cards[key]
-        margins = frame.layout().contentsMargins()
-        badge = 34 if key in DI2_KEYS else 25
-        config = self.window_owner.controller.config
-        managing = getattr(self, "managing", False)
-        captions = [self.gesture_rows[key, kind][0].sizeHint().width() for kind in GESTURES
-                    if managing or config["enabled"][key][kind]] or [0]
-        toggle = max(self.enable_switches[key, kind].sizeHint().width() + 6 for kind in GESTURES) \
-            if getattr(self, "managing", False) else 0
-        return margins.left() + margins.right() + badge + 6 + max(captions) + 6 + toggle
-
-    def card_widths(self, mode):
-        """The width each shown card would get in a layout mode."""
-        width, spacing = max(self.width(), 1), self.grid.horizontalSpacing()
-        if mode == "around":
-            stretch = AROUND_STRETCH["di2" if self.device == "di2" else self.model]
-            unit = (width - 5 * spacing) / sum(stretch)
-            spans = AROUND_PLACES["di2" if self.device == "di2" else self.model]
-            return {key: sum(stretch[spans[key][1]:spans[key][2] + 1]) * unit + (spans[key][2] - spans[key][1]) * spacing
-                    for key in self.keys if key in spans}
-        each = (width - spacing) / 2 if mode == "two" else width
-        return dict.fromkeys(self.keys, each)
-
-    def fits(self, mode):
-        """Whether every assigned label shows whole, on one line or two, in this layout."""
-        widths = self.card_widths(mode)
-        if len(widths) < len(self.keys):
-            return False
-        metrics = next(iter(self.bindings.values())).fontMetrics()
-        for key, labels in self.assigned_labels().items():
-            # A little slack: the real field is a few pixels narrower than the estimate.
-            room = widths[key] - self.card_overhead(key) - 12
-            for text, padding in labels:
-                _, single, wrapped = label_width(metrics, text)
-                if min(single, wrapped if wrapped is not None else single) + padding > room:
-                    return False
-        return True
-
-    def layout_mode(self):
-        """Around the picture when the assigned labels fit, else two columns, else one."""
-        for mode in ("around", "two"):
-            if self.fits(mode):
-                return mode
-        return "one"
-
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self.arrange()
 
     def arrange(self, force=False):
-        """Place the cards: around the picture when the labels fit, else stacked under it."""
-        mode = self.layout_mode()
-        if mode == self.mode and not force:
+        """Place the cards around the picture, always: their labels wrap rather than move away."""
+        if self.mode == "around" and not force:
             return
-        self.mode = mode
+        self.mode = "around"
         grid, di2 = self.grid, self.device == "di2"
         for frame in list(self.cards.values()) + [self.photo, self.di2_image]:
             grid.removeWidget(frame)
@@ -974,48 +946,25 @@ class ControllerEditor(QWidget):
         picture = self.di2_image if di2 else self.photo
         align = Qt.AlignmentFlag.AlignCenter
         # Row 0 holds Manage presses and Reset; the picture and cards start on row 1.
-        if mode == "around":
-            kind = "di2" if di2 else self.model
-            for column, weight in enumerate(AROUND_STRETCH[kind]):
-                grid.setColumnStretch(column, weight)
-            picture.setMinimumSize(*((180, 151) if di2 else (100, 100)))
-            if not di2:
-                picture.setMaximumSize(300, 300)
-            if di2:
-                grid.addWidget(picture, 1, 2, 4, 2, align)
-            else:
-                grid.addWidget(picture, 2, 2, 1, 2, align)
-            for key, frame in self.cards.items():
-                if key in AROUND_PLACES[kind]:
-                    row, first, last = AROUND_PLACES[kind][key]
-                    # Re-add before showing: a parentless card would open as its own window.
-                    grid.addWidget(frame, row, first, 1, last - first + 1, Qt.AlignmentFlag.AlignVCenter)
-            # The Click photo takes the free height; Di2 cards stack evenly beside the levers.
-            grid.setRowStretch(6 if di2 else 2, 1)
+        kind = "di2" if di2 else self.model
+        for column, weight in enumerate(AROUND_STRETCH[kind]):
+            grid.setColumnStretch(column, weight)
+        if di2:
+            picture.setMinimumWidth(200)
+            picture.setMaximumSize(560, 400)
+            grid.addWidget(picture, 1, 2, 4, 2)
         else:
-            for column in range(6):
-                grid.setColumnStretch(column, 1)
-            if di2:
-                picture.setMinimumSize(300, 242)
-            else:
-                picture.setMaximumSize(190, 190)
-            span = 3 if mode == "two" else 6
-            grid.addWidget(picture, 1, 0, 1, 6, align)
-            order = [k for k in self.cards if k in self.keys]
-            if di2:
-                # Left-hand keys first (down the first column), then the right-hand ones.
-                left = [k for k in order if k.startswith("di2_left") or k in ("di2_ch1", "di2_ch2")]
-                order = left + [k for k in order if k not in left]
-                half = len(left)
-            for index, key in enumerate(order):
-                if di2 and mode == "two":
-                    row, column = 2 + (index if index < half else index - half), 0 if index < half else 3
-                elif mode == "two":
-                    row, column = 2 + index // 2, index % 2 * 3
-                else:
-                    row, column = 2 + index, 0
-                grid.addWidget(self.cards[key], row, column, 1, span, Qt.AlignmentFlag.AlignTop)
-            grid.setRowStretch(13, 1)
+            picture.setMinimumSize(100, 100)
+            picture.setMaximumSize(300, 300)
+            grid.addWidget(picture, 2, 2, 1, 2, align)
+        for key, frame in self.cards.items():
+            if key in AROUND_PLACES[kind]:
+                row, first, last = AROUND_PLACES[kind][key]
+                # Re-add before showing: a parentless card would open as its own window.
+                grid.addWidget(frame, row, first, 1, last - first + 1, Qt.AlignmentFlag.AlignVCenter)
+        # The Click photo takes the free height; Di2 cards spread along the levers' height.
+        for row in ((1, 2, 3, 4) if di2 else (2,)):
+            grid.setRowStretch(row, 1)
         # Show after placing: re-adding a visible widget to the grid hides it.
         for key, frame in self.cards.items():
             frame.setVisible(key in self.keys)
@@ -1057,6 +1006,10 @@ def make_page(title, subtitle="", action=None):
     heading.addWidget(label(title, "title"), 1)
     if action is not None:
         heading.addWidget(action)
+    from swift_click.ui.about_view import donate_link
+    if donate_link():
+        from swift_click.ui.rail import support_button
+        heading.addWidget(support_button(donate_link()), 0, Qt.AlignmentFlag.AlignTop)
     layout.addLayout(heading)
     if subtitle:
         layout.addWidget(label(subtitle, "muted"))
@@ -1193,22 +1146,28 @@ def build_controller_page(w):
 
 
 def build_riding_app_page(w):
-    from swift_click.ui.app_link import SERVICE_CHOICES, TPV_GUIDE, choose_service, current_service
+    from swift_click.core import riding_app
+    from swift_click.ui.app_link import SERVICE_CHOICES, TPV_GUIDE, app_of, choose_service, current_service
     from swift_click.ui.connection_help import MYWHOOSH_STEPS, Disclosure, GuidePanel
-    from swift_click.ui.controls import ChoiceGroup, NumericSpin, number_stepper
-    from swift_click.ui.icons import badge
-    from swift_click.ui.navigation_settings import save_navigation
+    from swift_click.ui.controls import ChoiceGroup
+    from swift_click.ui.icons import app_logo, badge
+    riding_app.set_current(app_of(current_service(w.preferences)))
     page, box = make_page("Riding app")
     box.setSpacing(14)
     box.addWidget(question("Which app do you ride with?"))
-    # One service at a time: Direct Connect would also show Swift Click among MyWhoosh's trainers.
+    # One app at a time: Direct Connect would also show Swift Click among MyWhoosh's trainers.
     w.service_choice = ChoiceGroup(translate=True)
     w.service_choice.setAccessibleName("Riding app")
     for text, value in SERVICE_CHOICES:
         w.service_choice.addItem(text, value)
+        chip = w.service_choice.buttons[-1]
+        chip.setIcon(app_logo(app_of(value)))
+        chip.setIconSize(QSize(22, 22))
     w.service_choice.setCurrentIndex(max(0, w.service_choice.findData(current_service(w.preferences))))
     w.service_choice.currentIndexChanged.connect(lambda _: choose_service(w, w.service_choice.currentData()))
     box.addWidget(w.service_choice)
+    w.service_note = label("Also for Incyclist and the other OpenBikeControl apps.", "muted")
+    box.addWidget(w.service_note)
 
     frame, items = card()
     w.app_card = frame
@@ -1221,6 +1180,7 @@ def build_riding_app_page(w):
     info = QVBoxLayout()
     info.setSpacing(2)
     w.app_title = label("Riding app", size=16)
+    w.app_title.setProperty("i18nUserText", True)
     info.addWidget(w.app_title)
     w.game_status = label("Not connected", "muted")
     info.addWidget(w.game_status)
@@ -1236,8 +1196,8 @@ def build_riding_app_page(w):
     line.addLayout(info, 1)
     buttons = QHBoxLayout()
     buttons.setSpacing(8)
-    w.open_game_button = push("Open MyWhoosh", lambda: w.launch(w.open_mywhoosh()))
-    w.open_game_button.setIcon(icon("open"))
+    # Opens the app chosen above: MyWhoosh or TPV.
+    w.open_game_button = push("Open MyWhoosh", lambda: w.launch(w.open_riding_app()))
     w.open_game_button.setIconSize(QSize(18, 18))
     w.start_button = push("Connect", lambda: toggle_link(w), True)
     buttons.addWidget(w.open_game_button)
@@ -1252,10 +1212,41 @@ def build_riding_app_page(w):
     items.addWidget(w.recover_button, alignment=Qt.AlignmentFlag.AlignLeft)
     box.addWidget(frame)
 
+    # The guide of the app chosen above; its options and the network adapter are in Settings.
+    w.game_guide = GuidePanel("mywhoosh", MYWHOOSH_STEPS, title="MyWhoosh guide")
+    box.addWidget(w.game_guide)
+    w.tpv_guide = Disclosure("TPV guide")
+    for step in TPV_GUIDE:
+        text = label(step)
+        text.setTextFormat(Qt.TextFormat.RichText)
+        w.tpv_guide.body.addWidget(text)
+    box.addWidget(w.tpv_guide)
+    box.addStretch(1)
+    return scroll_page(page)
+
+
+def build_riding_settings(w, box):
+    """Settings card of the riding app: MyWhoosh's options and the network adapter."""
+    from swift_click.core.settings import INTENSITY_CLICKS_MAX
+    from swift_click.ui.controls import ChoiceGroup, NumericSpin, number_stepper
+    from swift_click.ui.icons import badge
+    from swift_click.ui.navigation_settings import save_navigation
+    surface, content = card()
+    w.riding_settings = surface
+    head = QHBoxLayout()
+    head.setSpacing(12)
+    w.riding_settings_badge = badge("bike", 36)
+    head.addWidget(w.riding_settings_badge)
+    w.riding_settings_title = label("Riding app", size=18)
+    w.riding_settings_title.setProperty("i18nUserText", True)
+    head.addWidget(w.riding_settings_title, 1)
+    content.addLayout(head)
+
     # The three settings that only exist for MyWhoosh.
-    w.mywhoosh_options, options = card()
-    options.setContentsMargins(20, 18, 20, 18)
-    options.addWidget(label("MyWhoosh options", size=16))
+    w.mywhoosh_options = QWidget()
+    options = QVBoxLayout(w.mywhoosh_options)
+    options.setContentsMargins(0, 0, 0, 0)
+    options.setSpacing(12)
     grid = QGridLayout()
     grid.setHorizontalSpacing(18)
     grid.setVerticalSpacing(12)
@@ -1276,7 +1267,6 @@ def build_riding_app_page(w):
     controls, _, _ = number_stepper(w.route_duration, "Direction key duration")
     grid.addWidget(label("Direction key duration"), 1, 0)
     grid.addWidget(controls, 1, 1, alignment=Qt.AlignmentFlag.AlignRight)
-    from swift_click.core.settings import INTENSITY_CLICKS_MAX
     w.intensity_clicks = NumericSpin()
     w.intensity_clicks.setRange(1, INTENSITY_CLICKS_MAX)
     w.intensity_clicks.setSuffix(" %")
@@ -1288,28 +1278,16 @@ def build_riding_app_page(w):
     options.addWidget(label("Network works in the background. Keyboard needs MyWhoosh in front. "
                             "One click of the ERG step is 1 % in MyWhoosh.", "muted"))
     options.addWidget(push("Save", lambda: save_navigation(w)), alignment=Qt.AlignmentFlag.AlignLeft)
-    box.addWidget(w.mywhoosh_options)
+    content.addWidget(w.mywhoosh_options)
 
-    # The adapter the riding app link listens on, for both services.
+    # The adapter the riding app link listens on, for both apps.
+    content.addWidget(label("Local network", size=16))
     w.network = ChoiceGroup()
     w.network.setAccessibleName("Local network used for the riding app")
-    w.network_advanced = Disclosure("Advanced · network adapter")
-    w.network_advanced.body.addWidget(label("Local network", "muted"))
-    w.network_advanced.body.addWidget(w.network)
+    content.addWidget(w.network)
     w.network_refresh = push("Refresh networks", w.load_networks)
-    w.network_advanced.body.addWidget(w.network_refresh, alignment=Qt.AlignmentFlag.AlignLeft)
-    box.addWidget(w.network_advanced)
-
-    w.game_guide = GuidePanel("mywhoosh", MYWHOOSH_STEPS, title="MyWhoosh guide")
-    box.addWidget(w.game_guide)
-    w.tpv_guide = Disclosure("TrainingPeaks Virtual guide")
-    for step in TPV_GUIDE:
-        text = label(step)
-        text.setTextFormat(Qt.TextFormat.RichText)
-        w.tpv_guide.body.addWidget(text)
-    box.addWidget(w.tpv_guide)
-    box.addStretch(1)
-    return scroll_page(page)
+    content.addWidget(w.network_refresh, alignment=Qt.AlignmentFlag.AlignLeft)
+    box.addWidget(surface)
 
 
 def build_buttons_page(w):
@@ -1362,8 +1340,7 @@ def build_ui(w):
     outer = QHBoxLayout(shell)
     outer.setContentsMargins(0, 0, 0, 0)
     outer.setSpacing(0)
-    w.rail = SideRail(w, tuple((None if caption is None else caption, items) for caption, items in RAIL_GROUPS),
-                      about_view.donate_link())
+    w.rail = SideRail(w, tuple((None if caption is None else caption, items) for caption, items in RAIL_GROUPS))
     w.nav = w.rail.buttons
     outer.addWidget(w.rail)
 
@@ -1401,6 +1378,8 @@ def build_ui(w):
     w.pages.addWidget(w.routines_page)
     about_view.build_settings_page(w)
     about_view.build_help_page(w)
+    from PySide6.QtWidgets import QToolButton
+    w.support_button = w.pages.widget(PAGE_CONTROLLER).findChild(QToolButton, "support")
     w.rail.fit(w.width())
     show_page(w, PAGE_CONTROLLER)
 
@@ -1459,8 +1438,9 @@ def refresh_ui(w):
     t = config["timings"]
     w.timing_disclosure.toggle.setText(
         f"Gesture timings · double press {t['double_ms']} ms, long press {t['long_ms']} ms")
+    from swift_click.core import riding_app
     w.open_game_button.setEnabled(not w.opening_game and not w.closing)
-    w.open_game_button.setText("Opening…" if w.opening_game else "Open MyWhoosh")
+    w.open_game_button.setText("Opening…" if w.opening_game else "Open {app}".format(app=riding_app.name()))
     w.service_choice.setEnabled(not w.stopping and not w.recovering_link)
     running = bool(w.service_task and not w.service_task.done())
     action_button(w.start_button, "Disconnect" if running else "Connect", not running, not w.stopping)
@@ -1507,6 +1487,10 @@ def refresh_ui(w):
             field.setStyleSheet(f"color:{status_color};font-weight:500")
             field.setProperty("statusColor", status_color)
     refresh_devices(w, status)
+    # Never shorter than the rail: its pages and session must show without a scroll bar.
+    tallest = max(620, w.rail.minimumSizeHint().height())
+    if w.minimumHeight() != tallest:
+        w.setMinimumHeight(tallest)
     # The session: one button for every link in use, and a dot beside the pages that set them up.
     active = running or any_busy
     session_up = active and connected and all_connected
@@ -1515,8 +1499,6 @@ def refresh_ui(w):
         "Stop session" if active else "Start session", active,
         not (w.stopping or stopping) if active else
         not (w.stopping or stopping or w.connecting_ble or getattr(w, "connecting_di2", False)))
-    w.nav[PAGE_CONTROLLER].set_dot(all_connected)
-    w.nav[PAGE_RIDING_APP].set_dot(connected)
     w.editor.set_pressed(set(status["pressed"]) | set(status["di2"]["pressed"]))
     if w.editor.settings.currentIndex() == 1 and w.editor.rendered_language != language():
         w.editor.refresh_usage()

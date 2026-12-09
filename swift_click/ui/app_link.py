@@ -1,30 +1,34 @@
 """The Riding app page: which service Swift Click announces and which apps are connected."""
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QDialog, QLabel, QPushButton, QVBoxLayout
 
+from swift_click.core import riding_app
 from swift_click.core.i18n import tr
-from swift_click.core.paths import resource
 from swift_click.core.settings import ACTIONS, OBC_ACTIONS
-from swift_click.obc.apps import display_name
 from swift_click.obc.server import DIRECT_CONNECT, OPENBIKECONTROL, SERVICES
 
 SERVICE_KEY = "link/service"
-SERVICE_CHOICES = (("MyWhoosh, Incyclist and others", OPENBIKECONTROL), ("TrainingPeaks Virtual", DIRECT_CONNECT))
+# The rider picks an app; the app decides how Swift Click announces itself on the network.
+SERVICE_CHOICES = (("MyWhoosh", OPENBIKECONTROL), ("TrainingPeaks Virtual", DIRECT_CONNECT))
+SERVICE_APPS = {OPENBIKECONTROL: riding_app.MYWHOOSH, DIRECT_CONNECT: riding_app.TPV}
 HINTS = {OPENBIKECONTROL: "In MyWhoosh, click the OpenBikeControl handlebar, then accept with YES.",
-         DIRECT_CONNECT: "In TrainingPeaks Virtual, open the pairing screen and choose Swift Click."}
+         DIRECT_CONNECT: "In TPV, open the pairing screen and choose Swift Click."}
 TPV_GUIDE = (
     "<b>1. Click Connect</b> above to start the Swift Click connection.",
-    "<b>2. In TrainingPeaks Virtual,</b> open the pairing screen and choose <b>Swift Click</b>.",
+    "<b>2. In TPV,</b> open the pairing screen and choose <b>Swift Click</b>.",
     "<b>3. Check</b> that Swift Click shows <b>Connected</b>, then assign gears under <b>Buttons</b>.",
 )
 READY_MESSAGES = {OPENBIKECONTROL: "Accept the connection in the app to finish.",
-                  DIRECT_CONNECT: "Pair Swift Click in TrainingPeaks Virtual to finish."}
+                  DIRECT_CONNECT: "Pair Swift Click in TPV to finish."}
 
 
 def current_service(preferences):
     value = preferences.value(SERVICE_KEY, OPENBIKECONTROL)
     return value if value in SERVICES else OPENBIKECONTROL
+
+
+def app_of(service):
+    return SERVICE_APPS.get(service, riding_app.MYWHOOSH)
 
 
 def connected_apps(w):
@@ -71,17 +75,12 @@ def offered(w, action):
 
 
 def app_title(w):
+    """The connected apps' names, else the app chosen (MyWhoosh or TPV)."""
     apps = connected_apps(w)
     if apps:
-        return " · ".join(dict.fromkeys(app["name"] for app in apps))
-    saved = w.preferences.value(f"apps/{current_service(w.preferences)}/name")
-    return saved if isinstance(saved, str) and saved else "Riding app"
-
-
-def app_icon(title):
-    if title.split(" · ")[0] == display_name("mywhoosh"):
-        return QIcon(str(resource("assets", "mywhoosh.png")))
-    return None
+        # An app that never names itself (TPV over Direct Connect) is the app chosen.
+        return " · ".join(dict.fromkeys(app["name"] if app["id"] else riding_app.name() for app in apps))
+    return riding_app.name()
 
 
 def choose_service(w, value):
@@ -89,6 +88,7 @@ def choose_service(w, value):
         return
     w.preferences.setValue(SERVICE_KEY, value)
     w.preferences.sync()
+    riding_app.set_current(app_of(value))
     if w.service_task and not w.service_task.done():
         w.launch(w.recover_link())
     w.refresh()
@@ -97,16 +97,21 @@ def choose_service(w, value):
 def refresh_app_card(w, running):
     """Update the riding app card and its rail row; returns whether an app is connected."""
     from swift_click.ui.rail import set_live
-    from swift_click.ui.icons import icon
     service = current_service(w.preferences)
+    riding_app.set_current(app_of(service))
     apps = connected_apps(w)
     connected = bool(apps)
     title = app_title(w)
     w.app_title.setText(title)
-    picture = app_icon(title) or icon("bike", role="accent")
-    if w.app_badge.property("appTitle") != title:
-        w.app_badge.set_icon(picture)
-        w.app_badge.setProperty("appTitle", title)
+    app = riding_app.current()
+    if w.app_badge.property("riddenApp") != app:
+        from swift_click.ui.icons import app_logo
+        for widget in (w.app_badge, w.riding_settings_badge):
+            widget.set_icon(app_logo(app))
+        w.app_badge.setProperty("riddenApp", app)
+        w.riding_settings_title.setText(riding_app.FULL_NAMES[app])
+        w.open_game_button.setIcon(app_logo(app))
+        w.rail.rows["app"].set_logo(app_logo(app))
     state = ("Connected" if connected else "Waiting for an app" if w.is_ready
              else "Connecting…" if running else "Not connected")
     w.game_status.setText(state)
@@ -132,11 +137,15 @@ def refresh_app_card(w, running):
         w.service_choice.blockSignals(True)
         w.service_choice.setCurrentIndex(max(0, w.service_choice.findData(service)))
         w.service_choice.blockSignals(False)
-    # MyWhoosh's own helpers only make sense when the OpenBikeControl service is announced.
-    w.open_game_button.setVisible(service == OPENBIKECONTROL)
+    # The same card for both apps; only MyWhoosh has a picture guide and options of its own.
+    w.service_note.setVisible(service == OPENBIKECONTROL)
     w.game_guide.setVisible(service == OPENBIKECONTROL)
     w.mywhoosh_options.setVisible(service == OPENBIKECONTROL)
     w.tpv_guide.setVisible(service == DIRECT_CONNECT)
+    links = getattr(w, "guide_links", {})
+    if links:
+        links["mywhoosh"].setVisible(service == OPENBIKECONTROL)
+        links["tpv"].setVisible(service == DIRECT_CONNECT)
     remember_apps(w)
     return connected
 
@@ -154,8 +163,12 @@ def ask_first_service(parent=None):
     from swift_click.ui.controls import ChoiceGroup
     picker = ChoiceGroup()
     picker.setAccessibleName(tr("Riding app"))
+    from PySide6.QtCore import QSize
+    from swift_click.ui.icons import app_logo
     for text, value in SERVICE_CHOICES:
         picker.addItem(tr(text), value)
+        picker.buttons[-1].setIcon(app_logo(app_of(value)))
+        picker.buttons[-1].setIconSize(QSize(22, 22))
     picker.setCurrentIndex(0)
     layout.addWidget(picker)
     note = QLabel(tr("You can change this at any time on the Riding app page."))

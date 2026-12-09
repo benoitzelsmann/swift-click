@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from swift_click.system.media_controls import arrow_down, arrow_up, send_video_key
 from swift_click.system.mouse_controls import click, resolve
+from swift_click.core import riding_app
 from swift_click.core.settings import action_id, role_ref, routine_steps, step_problem
 
 # Pause between repeated ERG intensity clicks so MyWhoosh registers each one.
@@ -385,7 +386,7 @@ class WindowActions:
             same=self.native.root_owner(foreground)==self.native.root_owner(window.handle)
         if not same:
             current=self.native.describe(foreground)
-            same=bool(current and 'mywhoosh' in os.path.basename(window.path).casefold() and current.path.casefold()==window.path.casefold())
+            same=bool(current and riding_app.any_app_path(os.path.basename(window.path)) and current.path.casefold()==window.path.casefold())
         return same
 
     def switch(self, first, second, config, stop, *, resume=False):
@@ -449,37 +450,46 @@ class WindowActions:
         self.remember_target(ref,window,config)
 
     def game_target(self, role, windows=None, stop=None):
-        """MyWhoosh found by its program name when no window was saved for it."""
-        from swift_click.core.destinations import protected_game
+        """The riding app (MyWhoosh or TPV) found by its program name when no window was saved for it."""
         live = windows if windows is not None else self.native.list()
-        games = [win for win in live if protected_game({"path": win.path})]
+        games = [win for win in live if riding_app.is_app_path(win.path)]
         cached = self.session.get(role)
         if cached:
             for win in games:
                 if win.handle == cached.handle and win.path.casefold() == cached.path.casefold():
                     return win
         if not games:
-            raise RuntimeError("MyWhoosh is not open: start it, then try again")
+            raise RuntimeError("{app} is not open: start it, then try again".format(app=riding_app.name()))
         if len(games) > 1:
             if stop is not None:
                 self.require_choice(role, None, [(win, None, win.title) for win in games])
-            raise RuntimeError("Several MyWhoosh windows are open. Select the target on the Windows page.")
+            raise RuntimeError("Several {app} windows are open. Select the target on the Windows page.".format(
+                app=riding_app.name()))
         if stop is not None:
             self.select(role, games[0])
         return games[0]
 
+    @staticmethod
+    def saved_identity(ref, config):
+        """The window saved for ref; a riding app window saved for the other app does not count."""
+        identity = config.get("windows",{}).get(ref)
+        if (identity and (ref == "mywhoosh" or (ref is not None and ref == role_ref(config, "mywhoosh")))
+                and riding_app.any_app_path(identity.get("path", "")) and not riding_app.is_app_path(identity.get("path", ""))):
+            return None
+        return identity
+
     def target(self, role, config, windows=None, *, stop=None):
-        identity = config.get("windows",{}).get(role)
+        identity = self.saved_identity(role, config)
         if not identity:
             if role == "mywhoosh" or (role is not None and role == role_ref(config, "mywhoosh")):
                 return self.game_target(role, windows, stop)
-            raise RuntimeError("Select the {target} window under Applications and media".format(target="MyWhoosh" if role == "mywhoosh" else "Video"))
+            raise RuntimeError("Select the {target} window under Applications and media".format(target=riding_app.name() if role == "mywhoosh" else "Video"))
         if identity.get('needs_review'):
             raise RuntimeError("Review this destination in Applications and media")
-        from swift_click.core.destinations import protected_game
         live = windows if windows is not None else self.native.list()
+        # The riding app moves folder at each update: any window of the same app matches.
         candidates = [win for win in live if win.path.casefold() == identity["path"].casefold()
-                      or (protected_game(identity) and protected_game({'path':win.path}))]
+                      or (riding_app.is_app_path(identity["path"]) and riding_app.is_app_path(win.path))]
         if identity.get("app_id") and sys.platform == "win32":
             from swift_click.system.window_discovery import window_app_id
             candidates = [win for win in live if (win.app_id or window_app_id(win.handle)).casefold() == identity["app_id"].casefold()]
@@ -658,7 +668,7 @@ class WindowActions:
         self.check(stop)
 
     def open_target(self, ref, config, stop):
-        identity = config["windows"].get(ref)
+        identity = self.saved_identity(ref, config)
         if not identity:  # MyWhoosh detected automatically, or the usual error.
             return self.target(ref, config, stop=stop)
         if identity.get('kind') == 'website':

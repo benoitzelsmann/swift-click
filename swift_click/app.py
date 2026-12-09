@@ -9,7 +9,6 @@ import threading
 import time
 from argparse import Namespace
 from logging.handlers import RotatingFileHandler
-from pathlib import Path
 
 import ifaddr
 from PySide6.QtCore import QLockFile, QSettings, Qt, QTimer
@@ -65,7 +64,7 @@ class MainWindow(QMainWindow):
         self.app_version = VERSION
         self.setWindowTitle(f"Swift Click {VERSION}")
         self.setWindowIcon(app_icon())
-        self.resize(940, 740)
+        self.resize(1040, 740)
         self.setMinimumSize(760, 620)
         self.service_task = None
         self.jobs = set()
@@ -328,27 +327,32 @@ class MainWindow(QMainWindow):
             from swift_click.ui.devices_view import connect_di2
             self.launch(connect_di2(self))
 
-    async def open_mywhoosh(self):
+    async def open_riding_app(self):
+        """Show the riding app chosen on the Riding app page (MyWhoosh or TPV), or start it."""
+        from swift_click.core import riding_app
         if self.opening_game:
             return
         self.opening_game = True
         self.refresh()
         try:
             windows = await asyncio.to_thread(self.controller.windows.native.list)
-            candidates = [win for win in windows if Path(win.path).name.casefold().startswith("mywhoosh")]
-            if len(candidates) > 1 and self.controller.config["windows"].get(role_ref(self.controller.config,"mywhoosh")):
+            candidates = [win for win in windows if riding_app.is_app_path(win.path)]
+            game = role_ref(self.controller.config, "mywhoosh")
+            if len(candidates) > 1 and self.controller.windows.saved_identity(game, self.controller.config):
                 try:
-                    selected = await asyncio.to_thread(self.controller.windows.target,role_ref(self.controller.config,"mywhoosh"),self.controller.config)
+                    selected = await asyncio.to_thread(self.controller.windows.target, game, self.controller.config)
                     candidates = [win for win in candidates if win.handle == selected.handle] or candidates
                 except RuntimeError:
                     pass
             if len(candidates) == 1:
+                # The riding app's window keeps its historical role name, "mywhoosh".
                 config = copy.deepcopy(self.controller.config)
                 config["windows"]["mywhoosh"] = candidates[0].identity()
                 config["routines"]["open-mywhoosh"] = {"steps":[{"action":"activate","window_id":"mywhoosh"}],"return":False}
                 await self.controller.windows.run({"action":"routine","routine_id":"open-mywhoosh"},config)
             elif len(candidates) > 1:
-                raise RuntimeError("Several MyWhoosh windows are open. Select the target on the Windows page.")
+                raise RuntimeError("Several {app} windows are open. Select the target on the Windows page.".format(
+                    app=riding_app.name()))
             else:
                 from swift_click.system.app_launcher import launch
                 await asyncio.to_thread(launch)

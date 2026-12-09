@@ -10,8 +10,14 @@ from swift_click.core.i18n import tr
 from swift_click.core.settings import role_ref, step_problem
 from swift_click.ui.controls import ChoiceGroup
 
-TEMPLATES = (("show", "Show a medium"), ("game", "Return to MyWhoosh"),
-             ("switch", "Switch game and medium"), ("click", "Click then return to MyWhoosh"))
+TEMPLATES = (("show", "Show a medium"), ("game", "Return to {app}"),
+             ("switch", "Switch game and medium"), ("click", "Click then return to {app}"))
+
+
+def template_title(title):
+    """A template's English title, naming the riding app in use (MyWhoosh or TPV)."""
+    from swift_click.core import riding_app
+    return title.format(app=riding_app.name())
 
 
 def template_steps(kind, medium, point, config):
@@ -38,7 +44,7 @@ class SimpleRoutine(QWidget):
         self.kind = ChoiceGroup()
         self.kind.setAccessibleName('Action template')
         for ident, title in TEMPLATES:
-            self.kind.addItem(title, ident)
+            self.kind.addItem(template_title(title), ident)
         box.addWidget(self.kind)
         self.medium = ChoiceGroup()
         self.medium.setAccessibleName('Media destination')
@@ -68,7 +74,7 @@ class SimpleRoutine(QWidget):
     def load(self):
         cfg = self.page.config()
         for index, (_, title) in enumerate(TEMPLATES):
-            self.kind.setItemText(index, tr(title))
+            self.kind.setItemText(index, tr(template_title(title)))
         self.medium.clear()
         for ref, target in cfg['windows'].items():
             if not protected_game(target, cfg, ref):
@@ -88,7 +94,8 @@ class SimpleRoutine(QWidget):
         self.medium.setVisible(kind != 'game')
         self.point.setVisible(kind == 'click')
         problem = next((p for s in self.steps() if (p := step_problem(s, self.page.config()))), '')
-        self.summary.setText(tr(problem or 'MyWhoosh stays open.'))
+        from swift_click.core import riding_app
+        self.summary.setText(tr(problem or '{app} stays open.'.format(app=riding_app.name())))
         self.save.setEnabled(not problem)
 
     def persist(self):

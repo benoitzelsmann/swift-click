@@ -1,16 +1,13 @@
-"""Vector drawing of a pair of Di2 dual-control levers, rendered from resources/assets/di2-levers.svg.
+"""Picture of a pair of Di2 dual-control levers, with a badge on each switch.
 
-The artwork is our own flat drawing, modelled on the general shape of road dual-control levers; it
-contains no manufacturer artwork. Each switch is an element whose id is "<side>-<switch>" (for
-example "right-outer"), so the widget can highlight it and anchor its badge. The master file is
-painted in the light palette; other palettes are applied by swapping colours when it is rendered.
+The picture is a line drawing (resources/assets/di2-levers.png, and a dark-theme copy); the blue
+parts are the switches. Each switch has a zone and a badge position, given as fractions of the
+picture's width and height, so the widget can highlight a pressed switch and anchor its badge.
 """
-import re
 from functools import lru_cache
 
-from PySide6.QtCore import QByteArray, QPointF, QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QFont, QPainter, QPen
-from PySide6.QtSvg import QSvgRenderer
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt
+from PySide6.QtGui import QColor, QFont, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from swift_click.core.i18n import tr
@@ -18,63 +15,73 @@ from swift_click.core.paths import resource
 from swift_click.core.settings import DI2_SIDES, DI2_SWITCHES
 from swift_click.ui.theme import color, current_mode
 
-# Short badges shared by the drawing and the assignment cards (translated).
+# Short badges shared by the picture and the assignment cards (translated).
 DI2_BADGES = {"di2_left_outer": "L1", "di2_left_inner": "L2", "di2_left_hood": "LH", "di2_left_sat": "LS",
               "di2_right_outer": "R1", "di2_right_inner": "R2", "di2_right_hood": "RH", "di2_right_sat": "RS",
               "di2_ch1": "Ch1", "di2_ch2": "Ch2", "di2_ch3": "Ch3", "di2_ch4": "Ch4"}
 DI2_INK = "#253246"
 BADGE_DARK = "#60708f"  # lighter badge so it reads on the dark canvas
-SVG_NAME = "di2-levers.svg"
-VIEW_X = 60  # left edge of the SVG viewBox; the levers are mirrored around x = 260
-WIDTH, HEIGHT = 400, 420  # size of the SVG viewBox
-# Colours used by the master file, by role (this is the light palette).
-MASTER = {"line": "#15181c", "rubber": "#2e3238", "body": "#3a3f47", "cap": "#33383f", "button": "#6b727d",
-          "blade": "#4a5059", "sheen": "#7b828d", "paddle": "#262a2f", "paddle_back": "#1f2226",
-          "grip": "#555c68", "satellite": "#6a727e", "pin": "#8a919c", "texture": "#4d545e"}
-DARK = {"line": "#8f98a6", "rubber": "#454b55", "body": "#4f5661", "cap": "#4a505b", "button": "#98a0ad",
-        "blade": "#6a717d", "sheen": "#b3bac5", "paddle": "#3a3f48", "paddle_back": "#30353c",
-        "grip": "#7a8290", "satellite": "#8d95a2", "pin": "#b3bac5", "texture": "#6e7683"}
-PALETTES = {"light": MASTER, "dark": DARK}
-# Badge position of each switch, in a right lever's local space (the lever group starts at 312, 12).
-MIDDLE = 260
-LEVER_ORIGIN = QPointF(312, 12)
-BADGES = {"hood": QPointF(-26, 26), "outer": QPointF(116, 300), "inner": QPointF(-16, 330), "sat": QPointF(-22, 100)}
-_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
+IMAGES = {"light": "di2-levers.png", "dark": "di2-levers-dark.png"}
+# The picture's proportions (the files are 820 x 463 pixels).
+WIDTH, HEIGHT = 1081, 610
+# Zone of each switch, then where its badge sits, in a 1081 x 610 grid laid on the picture.
+ZONES = {("left", "hood"): (305, 12, 399, 69), ("right", "hood"): (686, 12, 779, 70),
+         ("left", "outer"): (241, 297, 296, 415), ("right", "outer"): (787, 298, 840, 415),
+         ("left", "inner"): (241, 413, 285, 510), ("right", "inner"): (796, 416, 840, 510),
+         # Satellite switches are not drawn: their badge points at the top of the bar.
+         ("left", "sat"): (82, 152, 108, 178), ("right", "sat"): (973, 152, 999, 178)}
+BADGES = {("left", "hood"): (240, 30), ("right", "hood"): (841, 30),
+          ("left", "outer"): (190, 330), ("right", "outer"): (891, 330),
+          ("left", "inner"): (190, 470), ("right", "inner"): (891, 470),
+          ("left", "sat"): (40, 100), ("right", "sat"): (1041, 100)}
+# Room around the picture so the outer badges are never cut.
+PADDING = QPointF(16, 10)
+# The empty middle between the two levers, left out so the levers are drawn larger.
+GAP = (452, 629)
+SHOWN = WIDTH - (GAP[1] - GAP[0])
 
 
-def svg_text():
-    return (resource("assets", SVG_NAME)).read_text(encoding="utf-8")
+@lru_cache(maxsize=4)
+def picture(mode):
+    return QPixmap(str(resource("assets", IMAGES.get(mode, IMAGES["light"]))))
 
 
-def themed_svg(palette=MASTER, pressed=(), highlight="#2563eb", satellites=False, source=None):
-    """The drawing with its colours swapped to palette, the pressed switches highlighted
-    and the satellite switches left out unless wanted. pressed holds ids such as "right-outer"."""
-    text = source if source is not None else svg_text()
-    if not satellites:
-        text = re.sub(r'\s*<g id="(?:left|right)-satgroup".*?</g>', "", text, flags=re.S)
-    swap = {MASTER[role].lower(): palette[role] for role in MASTER}
-    text = _COLOR.sub(lambda match: swap.get(match.group(0).lower(), match.group(0)), text)
-    for zone in pressed:
-        text = re.sub(r'(<[^>]*\bid="%s"[^>]*?\bfill=")#[0-9a-fA-F]{6}' % re.escape(zone),
-                      lambda match: match.group(1) + highlight, text)
-    return text
+def fitted(rect):
+    """The levers' rectangle (middle gap left out) centred in rect, and its scale."""
+    inner = QRectF(rect).adjusted(PADDING.x(), PADDING.y(), -PADDING.x(), -PADDING.y())
+    scale = max(0., min(inner.width() / SHOWN, inner.height() / HEIGHT))
+    target = QRectF(0, 0, SHOWN * scale, HEIGHT * scale)
+    target.moveCenter(inner.center())
+    return target, scale
 
 
-@lru_cache(maxsize=32)
-def renderer(mode, pressed, satellites, highlight):
-    return QSvgRenderer(QByteArray(themed_svg(PALETTES[mode], pressed, highlight, satellites).encode("utf-8")))
+def shown_x(x):
+    """Where a point of the full picture lands once the middle gap is left out."""
+    return x if x <= GAP[0] else x - (GAP[1] - GAP[0])
 
 
-def zone_id(side, switch):
-    return f"{side}-{switch}"
+def paint_picture(painter, rect, opacity=1.):
+    """Both levers fitted into rect, without the empty middle."""
+    target, scale = fitted(rect)
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+    painter.setOpacity(opacity)
+    image = picture(current_mode())
+    ratio = image.width() / WIDTH
+    for start, end in ((0, GAP[0]), (GAP[1], WIDTH)):
+        source = QRectF(start * ratio, 0, (end - start) * ratio, image.height())
+        painter.drawPixmap(QRectF(target.left() + shown_x(start) * scale, target.top(),
+                                  (end - start) * scale, HEIGHT * scale), image, source)
+    painter.restore()
 
 
-def zone_center(svg, side, switch):
-    """Centre of a switch in the drawing's coordinates. Qt reports element bounds without the lever
-    group's own transform, so it is applied here (right: shifted; left: mirrored around the middle)."""
-    middle = svg.boundsOnElement(zone_id(side, switch)).center()
-    x = LEVER_ORIGIN.x() + middle.x()
-    return QPointF(2 * MIDDLE - x if side == "left" else x, LEVER_ORIGIN.y() + middle.y())
+def zone_rect(side, switch):
+    left, top, right, bottom = ZONES[side, switch]
+    return QRectF(left, top, right - left, bottom - top)
+
+
+def zone_center(side, switch):
+    return zone_rect(side, switch).center()
 
 
 class Di2Image(QWidget):
@@ -87,7 +94,20 @@ class Di2Image(QWidget):
         self.setAccessibleName(tr("Shimano Di2 levers"))
 
     def sizeHint(self):
-        return QSize(WIDTH * 2 // 3, HEIGHT * 2 // 3)
+        return QSize(380, 230)
+
+    def hasHeightForWidth(self):
+        return True
+
+    def heightForWidth(self, width):
+        return round((width - 2 * PADDING.x()) * HEIGHT / SHOWN + 2 * PADDING.y())
+
+    def resizeEvent(self, event):
+        # A grid ignores height-for-width: ask for the height the width allows.
+        super().resizeEvent(event)
+        wanted = min(self.heightForWidth(self.width()), self.maximumHeight())
+        if self.minimumHeight() != wanted:
+            self.setMinimumHeight(wanted)
 
     def set_view(self, di2_input, satellites=False):
         if (di2_input, satellites) != (self.input, self.satellites):
@@ -106,36 +126,36 @@ class Di2Image(QWidget):
         switches = tuple(s for s in DI2_SWITCHES if s != "sat" or self.satellites)
         return tuple((side, switch) for side in DI2_SIDES for switch in switches)
 
-    @staticmethod
-    def badge_point(side, switch):
-        """Where a switch's badge sits in the drawing's own coordinates."""
-        local = BADGES[switch]
-        x = LEVER_ORIGIN.x() + local.x()
-        return QPointF(2 * MIDDLE - x if side == "left" else x, LEVER_ORIGIN.y() + local.y())
-
     def paintEvent(self, event):
-        scale = min(self.width() / WIDTH, self.height() / HEIGHT)
+        target, scale = fitted(self.rect())
         if scale <= 0:
             return
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        origin = QPointF((self.width() - WIDTH * scale) / 2, (self.height() - HEIGHT * scale) / 2)
-        target = QRectF(origin.x(), origin.y(), WIDTH * scale, HEIGHT * scale)
-        pressed = tuple(sorted(key[4:].replace("_", "-", 1) for key in self.pressed
-                               if key.startswith("di2_") and key[4:].split("_")[0] in DI2_SIDES))
-        svg = renderer(current_mode(), pressed, self.satellites, color("accent"))
-        svg.render(painter, target)
+        paint_picture(painter, QRectF(self.rect()))
+
+        def place(point):
+            return QPointF(target.left() + shown_x(point[0]) * scale, target.top() + point[1] * scale)
+
         font = QFont(self.font())
         font.setPixelSize(11)
         font.setBold(True)
         painter.setFont(font)
-        view = QPointF(VIEW_X, 0)
+        accent = QColor(color("accent"))
         for side, switch in self.markers():
             key = f"di2_{side}_{switch}"
-            anchor = origin + (zone_center(svg, side, switch) - view) * scale
-            point = origin + (self.badge_point(side, switch) - view) * scale
             active = key in self.pressed
-            fill = QColor(color("accent") if active else BADGE_DARK if current_mode() == "dark" else DI2_INK)
+            zone = zone_rect(side, switch)
+            if active:
+                halo = QRectF(place((zone.left(), zone.top())), place((zone.right(), zone.bottom())))
+                glow = QColor(accent)
+                glow.setAlpha(90)
+                painter.setPen(QPen(accent, 2))
+                painter.setBrush(glow)
+                painter.drawRoundedRect(halo.adjusted(-4, -4, 4, 4), 8, 8)
+            anchor = place((zone.center().x(), zone.center().y()))
+            point = place(BADGES[side, switch])
+            fill = accent if active else QColor(BADGE_DARK if current_mode() == "dark" else DI2_INK)
             painter.setPen(QPen(fill, 1.4))
             painter.drawLine(anchor, point)
             painter.setBrush(fill)
@@ -144,5 +164,6 @@ class Di2Image(QWidget):
             box = QRectF(point.x() - 14, point.y() - 9, 28, 18)
             painter.setPen(Qt.PenStyle.NoPen)
             painter.drawRoundedRect(box, 7, 7)
-            painter.setPen(QColor("#ffffff") if active or current_mode() == "light" else QColor("#ffffff"))
+            painter.setPen(QColor("#ffffff"))
             painter.drawText(box, Qt.AlignmentFlag.AlignCenter, tr(DI2_BADGES[key]))
+        painter.end()

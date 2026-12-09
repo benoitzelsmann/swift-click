@@ -5,6 +5,7 @@ from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QFileDialog, QFrame, QHBoxLayout, QMessageBox, QVBoxLayout
 
+from swift_click.core import riding_app
 from swift_click.core.i18n import tr
 from swift_click.system.screen_capture import capture_folder, ready_folder, replay_assigned
 
@@ -83,12 +84,14 @@ class CaptureSettings(QFrame):
         box.addWidget(label("What to capture", size=16))
         self.source = ChoiceGroup(translate=True)
         self.source.setAccessibleName("What to capture")
-        self.source.addItem("MyWhoosh window", "mywhoosh")
+        # The riding app's window: its name follows the app chosen on the Riding app page.
+        self.source.addItem("{app} window".format(app=riding_app.name()), "mywhoosh")
         self.source.addItem("Entire screen", "screen")
         self.source.currentIndexChanged.connect(self.choose_source)
         box.addWidget(self.source)
-        box.addWidget(label("The MyWhoosh window is recorded even behind other windows. "
-                            "A red REC badge shows while recording; it does not appear in the video.", "muted"))
+        self.source_note = label("The {app} window is recorded even behind other windows. ".format(app=riding_app.name())
+                                 + "A red REC badge shows while recording; it does not appear in the video.", "muted")
+        box.addWidget(self.source_note)
         self.replay = label("", "muted")
         self.replay_source = None
         box.addWidget(self.replay)
@@ -126,6 +129,13 @@ class CaptureSettings(QFrame):
 
     def refresh(self):
         config = self.owner.controller.config
+        app = riding_app.name()
+        if getattr(self, "source_app", None) != app:
+            # English sources: the window translates them right after this refresh.
+            self.source_app = app
+            self.source.setItemText(0, "{app} window".format(app=app))
+            self.source_note.setText("The {app} window is recorded even behind other windows. ".format(app=app)
+                                     + "A red REC badge shows while recording; it does not appear in the video.")
         capture = getattr(self.owner, "capture", None)
         recording = capture is not None and capture.recording_since is not None
         wanted = "Stop recording" if recording else "Start recording"

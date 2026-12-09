@@ -304,13 +304,13 @@ class CaptureService:
     # Where -----------------------------------------------------------------------
 
     def find_game(self, config):
-        """(window, rect) of MyWhoosh, or None. Runs on a worker thread."""
-        from swift_click.core.destinations import protected_game
+        """(window, rect) of the riding app (MyWhoosh or TPV), or None. Runs on a worker thread."""
+        from swift_click.core import riding_app
         native = self.windows.native
         try:
             window = self.windows.target(role_ref(config, "mywhoosh"), config)
         except Exception:
-            window = next((found for found in native.list() if protected_game({"path": found.path})), None)
+            window = next((found for found in native.list() if riding_app.is_app_path(found.path)), None)
         if window is None:
             return None
         try:
@@ -318,7 +318,7 @@ class CaptureService:
         except RuntimeError:
             return None
         if rect[2] <= 0 or rect[3] <= 0:
-            raise RuntimeError("MyWhoosh is minimized: show it to capture it")
+            raise RuntimeError("{app} is minimized: show it to capture it".format(app=riding_app.name()))
         return window, tuple(rect)
 
     @staticmethod
@@ -343,7 +343,9 @@ class CaptureService:
         setting = config.get("capture", {}).get("source", "mywhoosh")
         game = await asyncio.to_thread(self.find_game, config)
         if setting == "mywhoosh" and game is None:
-            raise RuntimeError("MyWhoosh is not open. Start it, or capture the entire screen (Settings).")
+            from swift_click.core import riding_app
+            raise RuntimeError("{app} is not open. Start it, or capture the entire screen (Settings).".format(
+                app=riding_app.name()))
         displays = await asyncio.to_thread(self.displays)
         display = self.display_rect(displays, game[1] if game else None)
         return setting, game, display, displays
@@ -386,7 +388,9 @@ class CaptureService:
                 problem = pipeline.capture.errorString()
                 pipeline.close()
                 if source.window is not None and "cloaked" in problem.casefold():
-                    raise RuntimeError("MyWhoosh is hidden (minimized or on another desktop): show it to capture it")
+                    from swift_click.core import riding_app
+                    raise RuntimeError("{app} is hidden (minimized or on another desktop): show it to capture it".format(
+                        app=riding_app.name()))
                 raise RuntimeError("Capture unavailable" + (" · " + problem if problem else ""))
             self.pipeline = pipeline
         return self.pipeline

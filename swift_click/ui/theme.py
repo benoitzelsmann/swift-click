@@ -75,7 +75,7 @@ QLabel { background:transparent; }
 QToolTip { background:@surface; color:@text; border:1px solid @border; padding:6px 10px; }
 
 QFrame#rail { background:@surface; border-right:1px solid @border; }
-QScrollArea#railScroll, QWidget#railNav { background:transparent; border:0; }
+QWidget#railNav { background:transparent; border:0; }
 QLabel#brand { font-size:17px; font-weight:700; }
 QLabel#version { color:@muted; font-size:11px; font-weight:600; background:@subtle; border-radius:8px; padding:2px 8px; }
 QLabel#railCaption { color:@muted; font-size:12px; font-weight:600; padding:2px 6px 0 6px; }
@@ -119,9 +119,8 @@ QPushButton#danger { color:@danger; }
 QPushButton#link { border:0; background:transparent; color:@accent; padding:6px 0; font-weight:500; }
 QPushButton#link:hover { background:transparent; text-decoration:underline; }
 QFrame#disclosure { border-top:1px solid @border; }
-QFrame#supportGroup { background:@nav; border:1px solid @border; border-radius:12px; }
 QLabel#question { font-size:15px; font-weight:600; }
-QToolButton#support { background:transparent; color:@muted; border:1px solid transparent; border-radius:9px; padding:5px 12px; font-size:13px; font-weight:500; min-height:18px; }
+QToolButton#support { background:@nav; color:@muted; border:1px solid @border; border-radius:9px; padding:5px 12px; font-size:13px; font-weight:500; min-height:18px; }
 QToolButton#support:hover { color:@text; background:@hover; }
 QToolButton#support:focus { border-color:@accent; }
 QPushButton#danger:hover { border-color:@danger; background:@surface; }

@@ -62,7 +62,7 @@ class LanguageTests(unittest.TestCase):
         w.mouse_page.new()
         w.mouse_page.name.setText("My custom target")
         w.language_select.setCurrentIndex(w.language_select.findData("fr"))
-        self.assertEqual(w.nav[PAGE_SETTINGS].text(), "Réglages")
+        self.assertEqual(w.nav[PAGE_SETTINGS].text(), "Paramètres")
         self.assertEqual(w.connect_button.text(), "Déconnecter")
         self.assertEqual(w.mouse_page.name.text(), "My custom target")
         self.assertIs(w.controller, engine)
@@ -138,9 +138,13 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual(w.donate_button.text(), "Offrir un café")
         w.change_language("en")
 
-    def test_rail_support_button_opens_ko_fi_in_both_languages(self):
+    def test_support_button_sits_at_the_top_right_of_every_page_and_opens_ko_fi(self):
+        from PySide6.QtWidgets import QToolButton
         w = self.window
         self.assertIsNotNone(w.support_button)
+        for index in range(w.pages.count()):
+            self.assertIsNotNone(w.pages.widget(index).findChild(QToolButton, "support"), index)
+        self.assertFalse(w.rail.isAncestorOf(w.support_button))
         self.assertEqual(w.support_button.text(), "Support")
         self.assertFalse(w.support_button.icon().isNull())
         with patch("swift_click.ui.about_view.open_link") as opened:
@@ -155,14 +159,12 @@ class LanguageTests(unittest.TestCase):
         w = self.window
         w.resize(760, 620)
         self.qt.processEvents()
-        self.assertEqual(w.support_button.toolButtonStyle(), Qt.ToolButtonStyle.ToolButtonIconOnly)
         self.assertFalse(w.version_label.isVisibleTo(w))
         self.assertEqual(w.nav[PAGE_SETTINGS].text(), "")
         self.assertEqual(w.nav[PAGE_SETTINGS].toolTip(), "Settings")
         # Fonts differ without the app stylesheet, so "wide" is chosen with room to spare.
         w.resize(1800, 700)
         self.qt.processEvents()
-        self.assertEqual(w.support_button.toolButtonStyle(), Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.assertTrue(w.version_label.isVisibleTo(w))
         w.resize(940, 740)
         self.qt.processEvents()
@@ -215,7 +217,7 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual(picker.currentData(), "fr")
         self.assertTrue(picker.buttons["fr"].isChecked())
         self.assertFalse(picker.buttons["en"].isChecked())
-        self.assertEqual(w.nav[PAGE_SETTINGS].text(), "Réglages")
+        self.assertEqual(w.nav[PAGE_SETTINGS].text(), "Paramètres")
         picker.buttons["en"].setFocus()
         QTest.keyClick(picker.buttons["en"], Qt.Key.Key_Space)
         self.assertEqual(picker.currentData(), "en")

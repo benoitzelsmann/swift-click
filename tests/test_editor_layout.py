@@ -103,30 +103,33 @@ class EditorLayoutTests(unittest.TestCase):
             metrics = self.window.bindings["y", "short"].fontMetrics()
             longest[language] = max(FIXED, key=lambda a: metrics.horizontalAdvance(tr(ACTIONS[a][1])))
         for language in ("en", "fr"):
-            for width in (760, 940, 1400):
+            # The default window width and wider; narrower, a cut name keeps its tooltip.
+            for width in (1040, 1400):
                 for view in VIEWS:
                     with self.subTest(language=language, width=width, view=view):
                         self.show_view(view, language, width)
                         self.assign_everywhere(longest[language])
+                        self.assertEqual(self.window.editor.mode, "around")
                         self.assertEqual(self.elided(view), [])
 
-    def test_layout_follows_the_assigned_labels_and_the_width(self):
+    def test_cards_stay_around_the_picture_whatever_the_labels_and_the_width(self):
         w = self.window
-        # Di2 needs the room of two cards and the levers: long names on every gesture of every key
-        # push it off the picture at the minimum width, and a wide window brings it back.
         self.show_view(VIEWS[2], "fr", 760)
         self.assertEqual(w.editor.mode, "around")
         self.assign_everywhere("intensity_up")
-        self.assertNotEqual(w.editor.mode, "around")
-        w.resize(1500, 800)
-        self.settle()
         self.assertEqual(w.editor.mode, "around")
-        # Back to short names: around the picture again at the narrow width.
-        self.assign_everywhere("none")
-        w.resize(760, 700)
-        self.settle()
-        self.assertEqual(w.editor.mode, "around")
-
+        # Left-hand cards on the left of the levers, right-hand cards on their right.
+        picture = w.editor.di2_image.geometry()
+        for key in w.editor.keys:
+            card = w.editor.cards[key].geometry()
+            if key.startswith("di2_left"):
+                self.assertLessEqual(card.right(), picture.left(), key)
+            else:
+                self.assertGreaterEqual(card.left(), picture.right(), key)
+        # A cut name keeps its whole text in the field's tooltip.
+        for (key, kind), field in w.bindings.items():
+            if key in w.editor.keys and field.isVisibleTo(w.editor) and field.text().replace("\n", " ") != field.full_text:
+                self.assertEqual(field.toolTip(), field.full_text)
 
 if __name__ == "__main__":
     unittest.main()

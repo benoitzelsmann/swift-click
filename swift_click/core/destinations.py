@@ -49,8 +49,11 @@ def site_named(title, url):
 
 
 def protected_game(target, config=None, ident=None):
-    return ("mywhoosh" in PureWindowsPath(target.get("path", "")).name.casefold()
-            or "mywhoosh" in target.get("app_id", "").casefold()
+    """MyWhoosh or TPV (either app, chosen or not), or the window saved as the riding app."""
+    from swift_click.core import riding_app
+    return (riding_app.any_app_path(PureWindowsPath(target.get("path", "")).name)
+            or any(program in target.get("app_id", "").casefold()
+                   for programs in riding_app.PROGRAMS.values() for program in programs)
             or bool(config and config.get("window_roles", {}).get("mywhoosh") == ident))
 
 

@@ -1,17 +1,16 @@
 """The side rail: navigation in configuration order, connection state and the session.
 
 It replaces the top tabs: pages are listed in the order a rider sets them up, and what is
-connected stays visible at the bottom, next to the Ko-fi card. Under COMPACT_BELOW pixels it
+connected stays visible at the bottom. It never scrolls: the window is never shorter than the rail. Under COMPACT_BELOW pixels it
 folds to icons, with each name in a tooltip.
 """
 from PySide6.QtCore import QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QPainter, QPixmap
+from PySide6.QtGui import QPainter, QPixmap
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
-    QScrollArea,
     QSizePolicy,
     QToolButton,
     QVBoxLayout,
@@ -21,17 +20,22 @@ from PySide6.QtWidgets import (
 from swift_click.core.i18n import tr
 from swift_click.ui.controls import KeyboardButton
 from swift_click.ui.icons import icon
-from swift_click.ui.theme import color
 
 def paint_levers(painter, rect, live):
-    """The Di2 levers drawing fitted into rect, faded until the Di2 is connected."""
-    from swift_click.ui.di2_diagram import HEIGHT, WIDTH, renderer
+    """One Di2 lever fitted into a small square tile, faded until the Di2 is connected."""
+    from swift_click.ui.di2_diagram import picture
     from swift_click.ui.theme import current_mode
-    scale = min(rect.width() / WIDTH, rect.height() / HEIGHT)
-    target = QRectF(0, 0, WIDTH * scale, HEIGHT * scale)
-    target.moveCenter(rect.center())
-    painter.setOpacity(1. if live else .5)
-    renderer(current_mode(), (), False, color("accent")).render(painter, target)
+    image = picture(current_mode())
+    # The right-hand lever: a pair would be too small to read in a square tile.
+    source = QRectF(image.width() / 2, 0, image.width() / 2, image.height())
+    scale = min(rect.width() / source.width(), rect.height() / source.height())
+    target = QRectF(0, 0, source.width() * scale, source.height() * scale)
+    target.moveCenter(QRectF(rect).center())
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+    painter.setOpacity(1. if live else .75)
+    painter.drawPixmap(target, image, source)
+    painter.restore()
 
 
 def levers_pixmap(width, height, live, ratio=2):
@@ -65,13 +69,12 @@ def set_live(widget, live):
 
 
 class RailButton(KeyboardButton):
-    """One page of the rail: symbol and name, and an optional state dot."""
+    """One page of the rail: symbol and name."""
 
     def __init__(self, name, symbol, callback):
         super().__init__()
         self.name = name
         self.compact = False
-        self.dot = None
         self.setObjectName("railItem")
         self.setCheckable(True)
         self.setAutoExclusive(False)
@@ -95,30 +98,6 @@ class RailButton(KeyboardButton):
             self.show_name()
             self.updateGeometry()
 
-    def set_dot(self, state):
-        """None: no dot. False: grey, waiting. True: green, connected."""
-        if state != self.dot:
-            self.dot = state
-            self.update()
-
-    def paintEvent(self, event):
-        super().paintEvent(event)
-        if self.dot is None:
-            return
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(Qt.PenStyle.NoPen)
-        if self.compact:
-            spot = QRectF(self.width() / 2 + 6, self.height() / 2 - 14, 8, 8)
-            painter.setBrush(QColor(color("surface")))
-            painter.drawEllipse(spot.adjusted(-2, -2, 2, 2))
-        else:
-            spot = QRectF(self.width() - 20, (self.height() - 8) / 2, 8, 8)
-        painter.setBrush(QColor(color("success" if self.dot else "strong_border")))
-        painter.drawEllipse(spot)
-        painter.end()
-
-
 class StatusRow(QFrame):
     """A compact card for one controller or the riding app; light green while connected."""
 
@@ -131,7 +110,7 @@ class StatusRow(QFrame):
         self.compact = False
         self.symbol = symbol
         self.grid = QGridLayout(self)
-        self.grid.setContentsMargins(9, 6, 9, 6)
+        self.grid.setContentsMargins(9, 4, 9, 4)
         self.grid.setHorizontalSpacing(8)
         self.grid.setVerticalSpacing(0)
         self.picture = QLabel()
@@ -166,8 +145,27 @@ class StatusRow(QFrame):
         self.setToolTip(f"{tr(name)} · {tr(state)}")
         self.setAccessibleName(f"{tr(name)} · {tr(state)}")
 
+    def set_logo(self, logo):
+        """The riding app's own logo instead of a symbol: it stays in colour, faded until connected."""
+        self.logo = logo
+        self.show_picture(self.property("live") is True)
+
     def show_picture(self, live):
-        if self.levers:
+        logo = getattr(self, "logo", None)
+        if logo is not None:
+            pixmap = logo.pixmap(18, 18)
+            if not live:
+                from PySide6.QtGui import QPainter as Painter
+                faded = QPixmap(pixmap.size())
+                faded.setDevicePixelRatio(pixmap.devicePixelRatio())
+                faded.fill(Qt.GlobalColor.transparent)
+                painter = Painter(faded)
+                painter.setOpacity(.55)
+                painter.drawPixmap(0, 0, pixmap)
+                painter.end()
+                pixmap = faded
+            self.picture.setPixmap(pixmap)
+        elif self.levers:
             self.picture.setPixmap(levers_pixmap(20, 20, live))
         else:
             self.picture.setPixmap(icon(self.symbol, role="success" if live else "muted").pixmap(18, 18))
@@ -176,7 +174,7 @@ class StatusRow(QFrame):
         self.compact = compact
         self.title.setVisible(not compact)
         self.status.setVisible(not compact)
-        self.grid.setContentsMargins(*((0, 7, 0, 7) if compact else (9, 6, 9, 6)))
+        self.grid.setContentsMargins(*((0, 6, 0, 6) if compact else (9, 4, 9, 4)))
         self.grid.setHorizontalSpacing(0 if compact else 8)
         self.grid.setColumnStretch(1, 0 if compact else 1)
         self.grid.setAlignment(self.picture, Qt.AlignmentFlag.AlignCenter if compact else Qt.AlignmentFlag.AlignVCenter)
@@ -188,7 +186,7 @@ class StatusRow(QFrame):
 
 
 class SideRail(QFrame):
-    def __init__(self, window, groups, donate=None):
+    def __init__(self, window, groups):
         """groups: ((caption or None, ((page, symbol, name), ...)), ...)."""
         super().__init__()
         from swift_click.ui.desktop import ControllerImage, label, push
@@ -196,8 +194,8 @@ class SideRail(QFrame):
         self.compact = False
         self.setFixedWidth(RAIL_WIDTH)
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(14, 16, 14, 14)
-        outer.setSpacing(10)
+        outer.setContentsMargins(14, 14, 14, 12)
+        outer.setSpacing(8)
 
         brand = QHBoxLayout()
         brand.setContentsMargins(4, 0, 4, 4)
@@ -216,17 +214,12 @@ class SideRail(QFrame):
         self.brand_row = brand
         outer.addLayout(brand)
 
-        # The pages scroll when the window is short; the session below never does.
-        scroll = QScrollArea()
-        scroll.setObjectName("railScroll")
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.Shape.NoFrame)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        # Never a scroll bar: the window's minimum height leaves room for every page and the session.
         holder = QWidget()
         holder.setObjectName("railNav")
         column = QVBoxLayout(holder)
         column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(10)
+        column.setSpacing(8)
         self.buttons = {}
         self.captions = []
         for caption, items in groups:
@@ -245,9 +238,8 @@ class SideRail(QFrame):
                 self.buttons[page] = button
                 rows.addWidget(button)
             column.addWidget(group)
-        column.addStretch()
-        scroll.setWidget(holder)
-        outer.addWidget(scroll, 1)
+        outer.addWidget(holder)
+        outer.addStretch(1)
 
         self.recording = push("Stop recording", lambda: window.launch(window.toggle_recording()))
         self.recording.setObjectName("recording")
@@ -261,8 +253,8 @@ class SideRail(QFrame):
         session = QFrame()
         session.setObjectName("railSession")
         inside = QVBoxLayout(session)
-        inside.setContentsMargins(10, 10, 10, 10)
-        inside.setSpacing(6)
+        inside.setContentsMargins(10, 8, 10, 8)
+        inside.setSpacing(5)
         self.state = label("Ready to ride")
         self.state.setObjectName("railState")
         self.state.setStyleSheet("font-size:13px")
@@ -279,28 +271,6 @@ class SideRail(QFrame):
         self.session = session
         outer.addWidget(session)
 
-        self.support = None
-        if donate:
-            from swift_click.ui import about_view
-            from swift_click.ui.icons import coffee_icon
-            frame = QFrame()
-            frame.setObjectName("supportGroup")
-            inner = QHBoxLayout(frame)
-            inner.setContentsMargins(4, 4, 4, 4)
-            self.support = QToolButton()
-            self.support.setObjectName("support")
-            self.support.setText("Support")
-            self.support.setToolTip("Support Swift Click on Ko-fi")
-            self.support.setAccessibleName("Support Swift Click on Ko-fi")
-            self.support.setIcon(coffee_icon())
-            self.support.setIconSize(QSize(18, 18))
-            self.support.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-            self.support.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-            self.support.setCursor(Qt.CursorShape.PointingHandCursor)
-            self.support.clicked.connect(lambda: about_view.open_link(donate))
-            inner.addWidget(self.support)
-            outer.addWidget(frame)
-        window.support_button = self.support
         window.session_button = self.session_button
         window.command_status = self.command
         window.recording_button = self.recording
@@ -364,8 +334,22 @@ class SideRail(QFrame):
             row.set_compact(compact)
         self.state.setVisible(not compact)
         self.command.setVisible(not compact)
-        if self.support is not None:
-            self.support.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly if compact
-                                            else Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.session_button.setStyleSheet("padding:8px 0" if compact else "")
         self.updateGeometry()
+
+
+def support_button(link):
+    """Ko-fi, at the top right of every page."""
+    from swift_click.ui import about_view
+    from swift_click.ui.icons import coffee_icon
+    button = QToolButton()
+    button.setObjectName("support")
+    button.setText("Support")
+    button.setToolTip("Support Swift Click on Ko-fi")
+    button.setAccessibleName("Support Swift Click on Ko-fi")
+    button.setIcon(coffee_icon())
+    button.setIconSize(QSize(18, 18))
+    button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+    button.setCursor(Qt.CursorShape.PointingHandCursor)
+    button.clicked.connect(lambda: about_view.open_link(link))
+    return button

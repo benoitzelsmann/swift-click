@@ -21,7 +21,7 @@ _CACHE = {}
 def application_name(path):
     stem = PureWindowsPath(path).stem
     names = {"msedge": "Edge", "chrome": "Chrome", "firefox": "Firefox", "brave": "Brave",
-             "mywhoosh": "MyWhoosh", "mywhooshwin": "MyWhoosh",
+             "mywhoosh": "MyWhoosh", "mywhooshwin": "MyWhoosh", "tpvirtual": "TPV",
              "systemsettings": "Settings", "applicationframehost": "Windows", "explorer": "Explorer"}
     return names.get(stem.casefold(), stem[:40] or "Window")
 
@@ -542,11 +542,17 @@ def recording_icon(base):
     return _CACHE[key]
 
 
+def app_logo(app=None):
+    """The logo of the riding app in use (MyWhoosh or TPV), or of the one named."""
+    from swift_click.core import riding_app
+    return QIcon(str(resource("assets", riding_app.LOGOS[app or riding_app.current()])))
+
+
 def action_icon(action):
     if action in ("junction_left","junction_straight","junction_right","intensity_down","intensity_up"):
-        return QIcon(str(resource("assets", "mywhoosh.png")))
+        return app_logo("mywhoosh")
     if action in ("shift_up","shift_down","whoosh_left","whoosh_right") or action.startswith("obc_"):
-        return icon("bike")
+        return app_logo()
     if action == "none":
         return QIcon()
     if action == "routine":

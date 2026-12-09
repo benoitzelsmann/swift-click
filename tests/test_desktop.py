@@ -231,10 +231,12 @@ class DesktopTests(unittest.TestCase):
         editor = self.window.editor
         self.assertTrue(editor.category_buttons["Media"].isEnabled())
         self.assertTrue(editor.category_buttons["Riding app"].isEnabled())
-        self.assertFalse(editor.category_buttons["MyWhoosh"].isEnabled())
+        self.assertNotIn("MyWhoosh", editor.category_buttons)
         editor.show_group("Riding app")
         self.assertTrue(editor.option_cells["whoosh_left"].isVisible())
         self.assertFalse(editor.option_cells["shift_up"].isVisible())
+        # Junctions and ERG intensity cannot be held.
+        self.assertFalse(editor.option_cells["junction_left"].isVisible())
         self.assertFalse(editor.category_buttons["Routines"].isEnabled())
         editor.show_group("Media")
         self.assertFalse(editor.option_cells["volume_mute"].isVisible())
@@ -451,7 +453,7 @@ class DesktopTests(unittest.TestCase):
     def test_open_game_discovers_installation_and_restores_button_after_failure(self):
         with patch.object(self.window.controller.windows.native,"list",return_value=[]),patch("swift_click.system.app_launcher.launch",side_effect=RuntimeError("not installed")) as launch:
             with self.assertRaisesRegex(RuntimeError,"not installed"):
-                asyncio.run(self.window.open_mywhoosh())
+                asyncio.run(self.window.open_riding_app())
             launch.assert_called_once()
         self.assertFalse(self.window.opening_game)
         self.assertTrue(self.window.open_game_button.isEnabled())
@@ -461,7 +463,7 @@ class DesktopTests(unittest.TestCase):
         before = copy.deepcopy(self.window.controller.config)
         game = Window(123,"C:/Games/MyWhoosh.exe","MyWhoosh")
         with patch.object(self.window.controller.windows.native,"list",return_value=[game]),patch.object(self.window.controller.windows,"run",new_callable=AsyncMock) as run,patch("swift_click.system.app_launcher.launch") as launch:
-            asyncio.run(self.window.open_mywhoosh())
+            asyncio.run(self.window.open_riding_app())
             run.assert_awaited_once()
             launch.assert_not_called()
         self.assertEqual(self.window.controller.config,before)

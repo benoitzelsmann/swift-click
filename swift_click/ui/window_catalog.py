@@ -84,7 +84,7 @@ class WindowsPage(QWidget):
         self.search = CatalogSearch(self.saved, "Search applications and media")
         content.addWidget(self.search)
         content.addWidget(self.saved,1)
-        self.empty = label("MyWhoosh, an app or a website.","muted")
+        self.empty = label("Your riding app, an app or a website.","muted")
         self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.empty.setMinimumHeight(60)
         content.addWidget(self.empty,1)
@@ -308,7 +308,8 @@ class WindowsPage(QWidget):
         else:
             self.new()
             self.role = role
-            self.name.setText("MyWhoosh" if role == "mywhoosh" else tr("Media"))
+            from swift_click.core import riding_app
+            self.name.setText(riding_app.name() if role == "mywhoosh" else tr("Media"))
 
     def populate(self):
         self.available = self.owner.controller.windows.native.list()
@@ -474,9 +475,9 @@ class WindowsPage(QWidget):
         """MyWhoosh is the game target; the first media destination becomes the media target."""
         if self.role:
             return self.role
-        from swift_click.core.destinations import protected_game
+        from swift_click.core import riding_app
         path = window.path if window else cfg["windows"].get(self.editing, {}).get("path", "")
-        if protected_game({"path": path}):
+        if riding_app.is_app_path(path):
             return "mywhoosh"
         if role_ref(cfg, "video") not in cfg["windows"]:
             return "video"
@@ -544,7 +545,8 @@ class WindowsPage(QWidget):
             self.preload_tabs(available)
             cfg = copy.deepcopy(self.owner.controller.config)
             selected = []
-            for role,key,title in (("mywhoosh","mywhoosh","MyWhoosh"),("video","media","Media")):
+            from swift_click.core import riding_app
+            for role,key,title in (("mywhoosh","mywhoosh",riding_app.name()),("video","media","Media")):
                 matches = detected[key]
                 if role_ref(cfg,role) in cfg["windows"] or len(matches) != 1:
                     continue

@@ -120,12 +120,13 @@ def mac_media(windows):
 
 
 async def discover(native):
+    from swift_click.core import riding_app
     import sys
     if sys.platform == "darwin":
         windows = await asyncio.to_thread(native.list)
         media, warning = await asyncio.to_thread(mac_media, windows)
         return {"windows":windows,
-                "mywhoosh":[win.handle for win in windows if "mywhoosh" in Path(win.path).stem.casefold()],
+                "mywhoosh":[win.handle for win in windows if riding_app.is_app_path(win.path)],
                 "media":media,"warning":warning}
     def read_windows():
         return [replace(win,app_id=window_app_id(win.handle)) for win in native.list()]
@@ -137,5 +138,5 @@ async def discover(native):
         sources = []
         warning = "Media detection unavailable"
     return {"windows":windows,
-            "mywhoosh":[win.handle for win in windows if "mywhoosh" in Path(win.path).stem.casefold()],
+            "mywhoosh":[win.handle for win in windows if riding_app.is_app_path(win.path)],
             "media":match_media(windows,sources),"warning":warning}

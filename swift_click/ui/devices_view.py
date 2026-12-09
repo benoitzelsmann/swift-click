@@ -140,10 +140,18 @@ def refresh_devices(w, status):
     from swift_click.ui.desktop import action_button, key_name
     config = w.controller.config
     click, di2 = uses_click(config), uses_di2(config)
+    if w.devices_choice.currentData() != config.get("devices", "click"):
+        blocked = w.devices_choice.blockSignals(True)
+        w.devices_choice.setCurrentIndex(w.devices_choice.findData(config.get("devices", "click")))
+        w.devices_choice.blockSignals(blocked)
     for widget in (w.click_card, w.click_advanced, w.controller_guide, w.rail.rows["click"]):
         widget.setVisible(click)
     for widget in (w.di2_card, w.di2_guide, w.rail.rows["di2"]):
         widget.setVisible(di2)
+    links = getattr(w, "guide_links", {})
+    if links:
+        links["controller"].setVisible(click)
+        links["di2"].setVisible(di2)
     link = status["di2"]
     connecting = getattr(w, "connecting_di2", False)
     stopping = w.controller.di2.shutdown_lock.locked()

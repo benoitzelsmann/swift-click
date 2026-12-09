@@ -58,7 +58,8 @@ class RidingAppWindowTests(unittest.TestCase):
     def test_existing_installations_keep_the_openbikecontrol_service(self):
         self.assertEqual(current_service(self.window.preferences), OPENBIKECONTROL)
         self.assertEqual(self.window.service_choice.currentData(), OPENBIKECONTROL)
-        self.assertEqual(self.window.app_title.text(), "Riding app")
+        # Before any connection, the card names the app chosen: MyWhoosh by default.
+        self.assertEqual(self.window.app_title.text(), "MyWhoosh")
 
     def test_card_names_the_connected_app_and_keeps_mywhoosh_details(self):
         self.connect_app("mywhoosh", "5.7.0", (1, 2, 0x18, 0x19))
@@ -76,18 +77,22 @@ class RidingAppWindowTests(unittest.TestCase):
         self.assertEqual(w.app_title.text(), "MyWhoosh")
         self.assertEqual(w.game_status.text(), "Waiting for an app")
 
-    def test_choosing_trainingpeaks_switches_service_and_hides_mywhoosh_helpers(self):
+    def test_choosing_trainingpeaks_switches_service_and_names_everything_after_tpv(self):
         w = self.window
         w.service_choice.choose(w.service_choice.findData(DIRECT_CONNECT))
         self.assertEqual(w.preferences.value(SERVICE_KEY), DIRECT_CONNECT)
         w.refresh()
-        self.assertTrue(w.open_game_button.isHidden())
+        self.assertFalse(w.open_game_button.isHidden())
+        self.assertEqual(w.open_game_button.text(), "Open TPV")
         self.assertTrue(w.game_guide.isHidden())
+        self.assertTrue(w.mywhoosh_options.isHidden())
         w.is_ready = True
         w.refresh()
-        self.assertIn("TrainingPeaks Virtual", w.game_hint.text())
+        self.assertIn("TPV", w.game_hint.text())
+        # TPV does not name itself over Direct Connect: the card still says TPV.
         self.connect_app("", "", ())
-        self.assertEqual(w.app_title.text(), "Direct Connect app")
+        self.assertEqual(w.app_title.text(), "TPV")
+        self.assertEqual(w.rail.rows["app"].name, "TPV")
         self.assertTrue(w.route_status.isHidden())
 
     def test_changing_service_while_running_restarts_the_link(self):
@@ -109,6 +114,7 @@ class RidingAppWindowTests(unittest.TestCase):
         return {a for a, cell in editor.option_cells.items() if not cell.isHidden()}
 
     def test_riding_app_actions_follow_the_buttons_the_app_accepts(self):
+        self.window.service_choice.choose(self.window.service_choice.findData(DIRECT_CONNECT))
         self.connect_app("trainingpeaks", "0.4.41", (1, 2, 0x18, 0x19, 0x33, 0x40))
         editor = self.open_picker()
         shown = self.visible(editor, "Riding app")
@@ -124,13 +130,19 @@ class RidingAppWindowTests(unittest.TestCase):
         self.assertIn("obc_brake", self.visible(editor, "Riding app"))
         self.assertIn("obc_cruise", self.visible(editor, "Riding app"))
 
-    def test_mywhoosh_category_only_with_its_service(self):
+    def test_one_riding_app_category_named_after_the_app_with_mywhoosh_actions_only_for_it(self):
         editor = self.open_picker()
-        self.assertFalse(editor.category_buttons["MyWhoosh"].isHidden())
+        self.assertNotIn("MyWhoosh", editor.category_buttons)
+        self.assertEqual(editor.category_buttons["Riding app"].text(), "MyWhoosh")
+        self.assertIn("junction_left", self.visible(editor, "Riding app"))
+        self.assertIn("intensity_up", self.visible(editor, "Riding app"))
         self.window.service_choice.choose(self.window.service_choice.findData(DIRECT_CONNECT))
         editor.show_actions()
-        self.assertTrue(editor.category_buttons["MyWhoosh"].isHidden())
-        self.assertFalse(editor.category_buttons["Riding app"].isHidden())
+        self.assertEqual(editor.category_buttons["Riding app"].text(), "TPV")
+        shown = self.visible(editor, "Riding app")
+        self.assertNotIn("junction_left", shown)
+        self.assertNotIn("intensity_up", shown)
+        self.assertIn("shift_up", shown)
 
     def test_first_launch_question_defaults_to_openbikecontrol(self):
         with patch("swift_click.ui.app_link.QDialog.exec", return_value=1):

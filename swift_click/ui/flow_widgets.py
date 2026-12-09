@@ -96,7 +96,8 @@ class FlowDelegate(QStyledItemDelegate):
         icon(SYMBOLS[step["action"]],color("danger") if problem else color("focus")).paint(painter,symbol_rect)
         target = cfg["windows"].get(step.get("window_id"),{})
         if step["action"] != "wait":
-            logo = action_icon("shift_up" if "mywhoosh" in target.get("path","").casefold() else "mouse_click")
+            from swift_click.core import riding_app
+            logo = action_icon("shift_up" if riding_app.any_app_path(target.get("path","")) else "mouse_click")
             logo.paint(painter,QRect(rect.right()-29,rect.top()+12,18,18))
         title,target = step_text(step,cfg)
         font.setPixelSize(15)

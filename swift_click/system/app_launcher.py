@@ -1,4 +1,4 @@
-"""Find and open MyWhoosh and saved applications: Start menu identity on Windows, .app bundle on macOS."""
+"""Find and open the riding app (MyWhoosh or TPV) and saved applications: Start menu identity on Windows, .app bundle on macOS."""
 import json
 import os
 import subprocess
@@ -6,40 +6,52 @@ import sys
 from pathlib import Path
 
 
-def discover():
+def discover(app=None):
+    """The Start menu identity (or .app bundle) of the riding app, the chosen one by default."""
+    from swift_click.core import riding_app
+    app = app or riding_app.current()
+    title = riding_app.name(app)
     if sys.platform == "darwin":
         from swift_click.system import mac_native
-        return mac_native.find_application("MyWhoosh")
+        return mac_native.find_application(riding_app.MAC_NAMES[app])
     if sys.platform != "win32":
-        raise RuntimeError("Opening MyWhoosh is available on Windows in this version.")
+        raise RuntimeError("Opening {app} is available on Windows in this version.".format(app=title))
+    missing = "{app} could not be found in the Start menu.".format(app=title)
     script = ("[Console]::OutputEncoding=[Text.UTF8Encoding]::new(); "
-              "@(Get-StartApps | Where-Object {$_.Name -match '^MyWhoosh(?: HD)?$'} | "
+              "@(Get-StartApps | Where-Object {$_.Name -match '" + riding_app.START_MENU[app] + "'} | "
               "Select-Object Name,AppID) | ConvertTo-Json -Compress")
     powershell = Path(os.environ.get("SystemRoot",r"C:\Windows"))/"System32/WindowsPowerShell/v1.0/powershell.exe"
     result = subprocess.run([str(powershell),"-NoProfile","-NonInteractive","-Command",script],
                             capture_output=True,encoding="utf-8",timeout=12,creationflags=0x08000000)
     if result.returncode:
-        raise RuntimeError("MyWhoosh could not be found in the Start menu.")
+        raise RuntimeError(missing)
     try:
         apps = json.loads(result.stdout.strip() or "[]")
     except ValueError as exc:
-        raise RuntimeError("MyWhoosh could not be found in the Start menu.") from exc
+        raise RuntimeError(missing) from exc
     if isinstance(apps,dict):
         apps = [apps]
-    if not isinstance(apps,list) or any(not isinstance(app,dict) for app in apps):
-        raise RuntimeError("MyWhoosh could not be found in the Start menu.")
-    exact = [app for app in apps if app.get("Name","").casefold() == "mywhoosh"]
+    if not isinstance(apps,list) or any(not isinstance(item,dict) for item in apps):
+        raise RuntimeError(missing)
+    exact = [item for item in apps if item.get("Name","").casefold() == riding_app.MAC_NAMES[app].casefold()]
     candidates = exact or apps
     if len(candidates) != 1 or not isinstance(candidates[0].get("AppID"),str) or not candidates[0]["AppID"]:
-        raise RuntimeError("MyWhoosh could not be found in the Start menu.")
+        raise RuntimeError(missing)
     return candidates[0]["AppID"]
 
 
-def launch():
-    identity = discover()
+def launch(app=None):
+    identity = discover(app)
     if sys.platform == "darwin":
         from swift_click.system import mac_native
         return mac_native.open_application(identity)
+    # A desktop program (TPV's launcher) is listed by its path, a Store app by its identity.
+    program = Path(identity)
+    if program.is_absolute() and program.suffix.casefold() == ".exe":
+        if not program.is_file():
+            raise RuntimeError("Application cannot be opened. Select its window again.")
+        subprocess.Popen([str(program)],cwd=str(program.parent))
+        return
     explorer = Path(os.environ.get("SystemRoot",r"C:\Windows"))/"explorer.exe"
     subprocess.Popen([str(explorer),"shell:AppsFolder\\"+identity],creationflags=0x08000000)
 
@@ -53,9 +65,11 @@ def launch_target(target):
         subprocess.Popen([str(explorer),"shell:AppsFolder\\"+app_id],creationflags=0x08000000)
         return
     path = Path(target["path"])
-    if "mywhoosh" in path.name.casefold():
-        launch()
-        return
+    from swift_click.core import riding_app
+    for app in riding_app.APPS:
+        if riding_app.is_app_path(path, app):
+            launch(app)
+            return
     if not path.is_absolute() or not path.is_file() or path.suffix.casefold() != ".exe" or path.name.casefold() in ("applicationframehost.exe","runtimebroker.exe"):
         raise RuntimeError("Application cannot be opened. Select its window again.")
     if target.get('kind') == 'website':
@@ -72,9 +86,11 @@ def launch_target(target):
 def _launch_mac(target):
     from swift_click.system import mac_native
     path = Path(target["path"])
-    if "mywhoosh" in path.name.casefold():
-        launch()
-        return
+    from swift_click.core import riding_app
+    for app in riding_app.APPS:
+        if riding_app.is_app_path(path, app):
+            launch(app)
+            return
     if not path.is_absolute() or path.suffix != ".app" or not path.is_dir():
         raise RuntimeError("Application cannot be opened. Select its window again.")
     if target.get("kind") == "website":

@@ -93,7 +93,7 @@ class RailTests(unittest.TestCase):
     def test_each_page_in_both_languages_names_itself_like_its_rail_entry(self):
         w = self.window
         french = {PAGE_CONTROLLER: "Manette", PAGE_RIDING_APP: "Appli vélo", PAGE_BUTTONS: "Boutons",
-                  PAGE_SETTINGS: "Réglages", PAGE_HELP: "Aide"}
+                  PAGE_SETTINGS: "Paramètres", PAGE_HELP: "Aide"}
         w.change_language("fr")
         for page, name in french.items():
             self.assertEqual(w.nav[page].text(), name)
@@ -198,12 +198,10 @@ class RailTests(unittest.TestCase):
         self.assertFalse(w.click_photo.image.dim)
         self.assertEqual(w.connect_button.text(), "Disconnect")
         self.assertEqual(w.rail.rows["click"].state, "Connected")
-        self.assertTrue(w.nav[PAGE_CONTROLLER].dot)
         w.controller.connected = False
         w.refresh()
         self.assertFalse(w.click_card.property("live"))
         self.assertTrue(w.click_photo.image.dim)
-        self.assertFalse(w.nav[PAGE_CONTROLLER].dot)
 
     def test_controller_photo_follows_the_model(self):
         w = self.window
@@ -225,8 +223,8 @@ class RailTests(unittest.TestCase):
             self.assertTrue(w.di2_card.property("live"))
             self.assertTrue(w.rail.rows["di2"].property("live"))
             self.assertEqual(w.di2_connect.text(), "Disconnect")
-            # A controller still searching keeps the dot grey.
-            self.assertFalse(w.nav[PAGE_CONTROLLER].dot)
+            # A controller still searching keeps the session waiting.
+            self.assertFalse(w.rail.state.property("live"))
         finally:
             w.controller.di2.connected = False
             w.refresh()
@@ -241,7 +239,6 @@ class RailTests(unittest.TestCase):
             w.refresh()
             self.assertTrue(w.app_card.property("live"))
             self.assertTrue(w.rail.rows["app"].property("live"))
-            self.assertTrue(w.nav[PAGE_RIDING_APP].dot)
         w.refresh()
         self.assertFalse(w.app_card.property("live"))
 
@@ -395,14 +392,14 @@ class RailTests(unittest.TestCase):
         self.assertEqual(w.controller.config["buttons"]["di2_ch1"], DEFAULTS["buttons"]["di2_ch1"])
         self.assertEqual(w.controller.config["buttons"]["di2_right_outer"]["short"], "shift_down")
 
-    def test_network_adapter_lives_on_the_riding_app_page_and_the_log_in_help(self):
+    def test_network_adapter_lives_in_settings_and_the_log_in_help(self):
         w = self.window
-        riding, help_page = w.pages.widget(PAGE_RIDING_APP), w.pages.widget(PAGE_HELP)
-        for owned in (w.network, w.network_refresh, w.network_advanced):
-            self.assertTrue(riding.isAncestorOf(owned))
+        settings, help_page = w.pages.widget(PAGE_SETTINGS), w.pages.widget(PAGE_HELP)
+        for owned in (w.network, w.network_refresh):
+            self.assertTrue(settings.isAncestorOf(owned))
             self.assertFalse(help_page.isAncestorOf(owned))
         self.assertTrue(help_page.isAncestorOf(w.activity))
-        self.assertFalse(riding.isAncestorOf(w.activity))
+        self.assertFalse(settings.isAncestorOf(w.activity))
 
     def test_folded_rail_keeps_the_command_in_tooltips(self):
         w = self.window
@@ -496,13 +493,18 @@ class RailTests(unittest.TestCase):
         self.assertEqual([w.service_choice.itemData(i) for i in range(w.service_choice.count())],
                          [OPENBIKECONTROL, DIRECT_CONNECT])
         w.refresh()
-        self.assertTrue(w.mywhoosh_options.isVisibleTo(w))
+        self.assertFalse(w.mywhoosh_options.isHidden())
         self.assertTrue(w.game_guide.isVisibleTo(w))
         self.assertFalse(w.tpv_guide.isVisibleTo(w))
+        self.assertEqual(w.open_game_button.text(), "Open MyWhoosh")
         w.service_choice.choose(w.service_choice.findData(DIRECT_CONNECT))
-        self.assertFalse(w.mywhoosh_options.isVisibleTo(w))
-        self.assertFalse(w.open_game_button.isVisibleTo(w))
+        self.assertTrue(w.mywhoosh_options.isHidden())
+        # The same buttons for both apps, named after the one chosen.
+        self.assertTrue(w.open_game_button.isVisibleTo(w))
+        self.assertEqual(w.open_game_button.text(), "Open TPV")
+        self.assertEqual(w.app_title.text(), "TPV")
         self.assertTrue(w.tpv_guide.isVisibleTo(w))
+        self.assertFalse(w.game_guide.isVisibleTo(w))
 
     def test_restore_link_button_shows_only_when_the_link_is_in_error(self):
         w = self.window
@@ -517,21 +519,20 @@ class RailTests(unittest.TestCase):
 
     # Settings and Help
 
-    def test_settings_hold_appearance_language_capture_and_backup_only(self):
+    def test_settings_hold_preferences_riding_app_options_capture_backup_and_updates(self):
         w = self.window
         page = w.pages.widget(PAGE_SETTINGS)
-        for owned in (w.appearance_group.buttons()[0], w.language_select, w.capture_settings):
+        for owned in (w.appearance_group.buttons()[0], w.language_select, w.capture_settings, w.route_via,
+                      w.route_duration, w.intensity_clicks, w.network, w.update_button, w.automatic_updates):
             self.assertTrue(page.isAncestorOf(owned))
-        for moved in (w.timing_settings, w.route_via, w.route_duration, w.intensity_clicks):
-            self.assertFalse(page.isAncestorOf(moved))
+        self.assertFalse(page.isAncestorOf(w.timing_settings))
         self.assertTrue(w.pages.widget(PAGE_BUTTONS).isAncestorOf(w.timing_settings))
-        self.assertTrue(w.pages.widget(PAGE_RIDING_APP).isAncestorOf(w.route_via))
-        self.assertTrue(w.pages.widget(PAGE_RIDING_APP).isAncestorOf(w.intensity_clicks))
+        self.assertFalse(w.pages.widget(PAGE_RIDING_APP).isAncestorOf(w.route_via))
 
     def test_help_holds_guides_trouble_network_and_about(self):
         w = self.window
         page = w.pages.widget(PAGE_HELP)
-        for owned in (w.activity_panel, w.activity, w.update_button, w.report_button, w.donate_button,
+        for owned in (w.activity_panel, w.activity, w.report_button, w.donate_button,
                       *w.guide_links.values()):
             self.assertTrue(page.isAncestorOf(owned))
 
@@ -578,10 +579,10 @@ class RailTests(unittest.TestCase):
     def test_new_strings_have_a_french_translation(self):
         from swift_click.core import i18n
         for text in ("Which controller do you use?", "Which app do you ride with?", "My actions", "Ready to ride",
-                     "Session running", "Start session", "Stop session", "MyWhoosh options",
+                     "Session running", "Start session", "Stop session",
                      "Directions sent by", "Direction key duration", "Gesture timings",
-                     "Advanced · model, forget this controller", "TrainingPeaks Virtual guide",
-                     "Activity log", "Advanced · network adapter", "About Swift Click", "Controller", "Riding app", "Buttons", "Settings", "Help"):
+                     "Advanced · model, forget this controller", "TPV guide", "Open {app}",
+                     "Also for Incyclist and the other OpenBikeControl apps.", "Activity log", "About Swift Click", "Controller", "Riding app", "Buttons", "Settings", "Help"):
             self.assertIn(text, i18n._french, text)
         set_language("fr")
         self.assertEqual(tr("Gesture timings · double press 300 ms, long press 650 ms"),

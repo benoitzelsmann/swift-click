@@ -74,6 +74,8 @@ def build_settings_page(w):
     w.language_select.currentIndexChanged.connect(lambda _: w.change_language(w.language_select.currentData()))
     language_row.addWidget(w.language_select, 2)
     content.addLayout(language_row)
+    from swift_click.ui.desktop import build_riding_settings
+    build_riding_settings(w, box)
     from swift_click.ui.capture_settings import CaptureSettings
     w.capture_settings = CaptureSettings(w)
     box.addWidget(w.capture_settings)
@@ -87,8 +89,45 @@ def build_settings_page(w):
     backup_row.addStretch()
     backup_content.addLayout(backup_row)
     box.addWidget(backup_surface)
+    build_updates_card(w, box)
     box.addStretch(1)
     w.pages.addWidget(scroll_page(page))
+
+
+def build_updates_card(w, box):
+    from swift_click.ui.desktop import card, label, push
+    from swift_click.ui.app_support import check_for_updates
+    from swift_click.ui.controls import ToggleSwitch
+    from swift_click.ui.updates import HINTS, automatic_choice, set_automatic, show_release_notes
+    w.update_check_running = False
+    w.update_url = ""
+    w.update_release = None
+    update_surface, update_content = card()
+    update_content.addWidget(label("Updates", size=18))
+    automatic = automatic_choice(w) is True
+    w.update_hint = label(HINTS[automatic], "muted")
+    update_content.addWidget(w.update_hint)
+    w.automatic_updates = ToggleSwitch("Check automatically")
+    w.automatic_updates.setChecked(automatic)
+    w.automatic_updates.toggled.connect(lambda checked: set_automatic(w, checked))
+    update_content.addWidget(w.automatic_updates)
+    update_actions = ButtonRow()
+    w.update_button = push("Check for updates", lambda: w.launch(check_for_updates(w)))
+    w.update_notes_button = push("What's new", lambda: show_release_notes(w, w.update_release))
+    w.update_notes_button.hide()
+    w.update_link = push("View release", lambda: open_link(w.update_url))
+    w.update_link.hide()
+    update_actions.addWidget(w.update_button)
+    update_actions.addWidget(w.update_notes_button)
+    update_actions.addWidget(w.update_link)
+    update_actions.addStretch()
+    update_content.addWidget(update_actions)
+    w.update_status = label("", "muted")
+    update_content.addWidget(w.update_status)
+    box.addWidget(update_surface)
+    # The Microsoft Store updates its copies itself: GitHub downloads would add a second installation.
+    from swift_click.core.paths import store_package
+    update_surface.setVisible(not store_package())
 
 
 class ButtonRow(QWidget):
@@ -133,7 +172,7 @@ def build_help_page(w):
     for key, title, target, guide in (("controller", "Controller", PAGE_CONTROLLER, lambda: w.controller_guide),
                                       ("di2", "Shimano Di2", PAGE_CONTROLLER, lambda: w.di2_guide),
                                       ("mywhoosh", "MyWhoosh", PAGE_RIDING_APP, lambda: w.game_guide),
-                                      ("tpv", "TrainingPeaks Virtual", PAGE_RIDING_APP, lambda: w.tpv_guide)):
+                                      ("tpv", "TPV", PAGE_RIDING_APP, lambda: w.tpv_guide)):
         link = push(title, lambda _=False, page=target, find=guide: open_guide(w, page, find()))
         link.setObjectName("link")
         w.guide_links[key] = link
@@ -148,7 +187,7 @@ def build_help_page(w):
         "<b>No prompt:</b> start the Swift Click connection, then click the OpenBikeControl handlebar in MyWhoosh.<br>"
         "<b>Two devices:</b> use the same local network. If discovery fails, check the selected network and network permissions.<br>"
         "<b>Connected but not shifting:</b> check the controller, assignments on the Buttons page and Virtual Shifting in MyWhoosh.<br>"
-        "<b>TrainingPeaks Virtual:</b> choose TrainingPeaks Virtual on the Riding app page, then pair Swift Click in the app's pairing screen."
+        "<b>TPV:</b> choose TrainingPeaks Virtual on the Riding app page, then pair Swift Click in TPV's pairing screen."
     ))
     box.addWidget(trouble)
     w.activity_panel = Disclosure("Activity log")
@@ -169,45 +208,14 @@ def build_help_page(w):
     content.addWidget(label(f"Created by {info['author']}"))
     content.addWidget(label("Free and open-source software under the GNU General Public License v3.0."))
     content.addWidget(label("Talks to riding apps through the OpenBikeControl protocol (MIT licence)."))
-    content.addWidget(label("Independent of Zwift and MyWhoosh. Names and logos belong to their owners.", "muted"))
+    content.addWidget(label("Independent of Zwift, MyWhoosh, TrainingPeaks and Shimano. Names and logos belong to their owners.", "muted"))
     links = ButtonRow()
     links.setSpacing(10)
     links.addWidget(push("Visit website", lambda: open_link(info["website"])))
     links.addWidget(push("Source code", lambda: open_link(info["repository"])))
     links.addStretch()
     content.addWidget(links)
-    from swift_click.ui.app_support import check_for_updates, copy_support_report
-    from swift_click.ui.controls import ToggleSwitch
-    from swift_click.ui.updates import HINTS, automatic_choice, set_automatic, show_release_notes
-    w.update_check_running = False
-    w.update_url = ""
-    w.update_release = None
-    update_surface, update_content = card()
-    update_content.addWidget(label("Updates", size=18))
-    automatic = automatic_choice(w) is True
-    w.update_hint = label(HINTS[automatic], "muted")
-    update_content.addWidget(w.update_hint)
-    w.automatic_updates = ToggleSwitch("Check automatically")
-    w.automatic_updates.setChecked(automatic)
-    w.automatic_updates.toggled.connect(lambda checked: set_automatic(w, checked))
-    update_content.addWidget(w.automatic_updates)
-    update_actions = ButtonRow()
-    w.update_button = push("Check for updates", lambda: w.launch(check_for_updates(w)))
-    w.update_notes_button = push("What's new", lambda: show_release_notes(w, w.update_release))
-    w.update_notes_button.hide()
-    w.update_link = push("View release", lambda: open_link(w.update_url))
-    w.update_link.hide()
-    update_actions.addWidget(w.update_button)
-    update_actions.addWidget(w.update_notes_button)
-    update_actions.addWidget(w.update_link)
-    update_actions.addStretch()
-    update_content.addWidget(update_actions)
-    w.update_status = label("", "muted")
-    update_content.addWidget(w.update_status)
-    box.addWidget(update_surface)
-    # The Microsoft Store updates its copies itself: GitHub downloads would add a second installation.
-    from swift_click.core.paths import store_package
-    update_surface.setVisible(not store_package())
+    from swift_click.ui.app_support import copy_support_report
     notices = notices_dir()
     licenses = push("Third-party licenses", lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(notices))))
     licenses.setEnabled(notices.is_dir())
