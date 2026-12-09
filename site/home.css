@@ -6,7 +6,7 @@
    MAP     laptop: callouts around the controller with leader lines drawn from the real button spots;
            below 1140 px: the controller alone, tap a button to show its presses */
 @font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/plus-jakarta-sans.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
-:root{--bg:#fbf7f1;--surface:#fff;--sand:#f3e9dc;--chip:#f6efe6;--line:#ece4d8;--line-2:#e3d8c9;--ink:#2a2420;--muted:#6b6259;--accent:#c94820;--accent-2:#a93b17;--link:#b3401c;--ok:#4f8a1f;--y:#0a7bab;--z:#c8460f;--a:#47801a;--b:#c92f70;--plus:#2a2420;--shadow:0 1px 2px rgba(60,40,20,.05),0 12px 32px -16px rgba(60,40,20,.22);color-scheme:light}
+:root{--opt:.06em;--bg:#fbf7f1;--surface:#fff;--sand:#f3e9dc;--chip:#f6efe6;--line:#ece4d8;--line-2:#e3d8c9;--ink:#2a2420;--muted:#6b6259;--accent:#c94820;--accent-2:#a93b17;--link:#b3401c;--ok:#4f8a1f;--y:#0a7bab;--z:#c8460f;--a:#47801a;--b:#c92f70;--plus:#2a2420;--shadow:0 1px 2px rgba(60,40,20,.05),0 12px 32px -16px rgba(60,40,20,.22);color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
@@ -46,15 +46,17 @@ header .in{display:flex;align-items:center;gap:16px;height:68px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.02em;text-decoration:none;color:var(--ink);flex:none;white-space:nowrap}
 .brand img{width:32px;height:32px}
 .brand:hover{color:var(--ink)}
-.nav{display:flex;gap:2px;margin-left:auto}
-.nav a{white-space:nowrap;padding:8px 13px;border-radius:999px;text-decoration:none;font-weight:600;font-size:15px;color:var(--muted)}
+.nav{display:flex;gap:4px;margin-left:auto}
+/* Plus Jakarta Sans has a tall ascent (1.038 em) and a short descent (0.222 em), so text centred in its line box
+   sits low in a pill. --opt lifts the label by the difference between the box centre and the letters' optical centre. */
+.nav a{white-space:nowrap;padding:calc(8px - var(--opt)) 13px calc(8px + var(--opt));line-height:24px;border-radius:999px;text-decoration:none;font-weight:600;font-size:15px;color:var(--muted)}
 .nav a:hover,.nav a.on{color:var(--ink);background:var(--sand)}
-.lang{display:inline-flex;align-items:center;min-height:40px;padding:6px 13px;border:1px solid var(--line-2);border-radius:999px;font-weight:700;font-size:14px;text-decoration:none;color:var(--muted)}
+.lang{display:inline-flex;align-items:center;min-height:40px;padding:calc(6px - var(--opt)) 13px calc(6px + var(--opt));border:1px solid var(--line-2);border-radius:999px;font-weight:700;font-size:14px;text-decoration:none;color:var(--muted)}
 .lang:hover{color:var(--ink);border-color:var(--ink)}
 .kofi-btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 14px 4px 5px;border-radius:999px;background:var(--surface);border:1px solid var(--line-2);color:var(--ink);font-weight:700;font-size:15px;text-decoration:none;white-space:nowrap}
 .kofi-btn img{width:30px;height:30px}
 .kofi-btn:hover{border-color:var(--ink);color:var(--ink)}
-.head-cta{min-height:40px;padding:6px 18px;font-size:15px;background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.head-cta{min-height:40px;padding:calc(6px - var(--opt)) 18px calc(6px + var(--opt));font-size:15px;background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .head-cta:hover{background:var(--accent);border-color:var(--accent);color:#fff}
 .menu-btn{display:none;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border:1px solid var(--line-2);border-radius:999px;background:var(--surface);color:var(--ink);font:700 15px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
 .menu-btn svg{width:18px;height:18px}
