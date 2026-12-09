@@ -31,7 +31,7 @@
  "description": "Pas à pas : connectez une Zwift Click V2 ou V1 à MyWhoosh sur PC Windows pour changer de vitesse et choisir aux intersections, avec Swift Click. Gratuit, sans abonnement Zwift.",
  "inLanguage": "fr",
  "url": "https://swiftclick.org/fr/guides/zwift-click-mywhoosh-windows/",
- "dateModified": "2026-12-08",
+ "dateModified": "2026-12-09",
  "image": "https://swiftclick.org/images/og.png",
  "author": {
   "@type": "Person",
@@ -142,7 +142,7 @@
   <nav class="crumbs" aria-label="Fil d’Ariane"><a href="https://swiftclick.org/fr/">Accueil</a> <span aria-hidden="true">/</span> <a href="https://swiftclick.org/fr/guides/">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">Utiliser la Zwift Click avec MyWhoosh sur PC Windows</span></nav>
   <h1>Utiliser la Zwift Click avec MyWhoosh sur PC Windows</h1>
   <p class="lead">MyWhoosh est gratuit, mais la Zwift Click livrée avec votre home trainer ne s’y connecte pas pour changer de vitesse. L’application gratuite Swift Click fait le lien sur votre PC : voici toute l’installation, en une dizaine de minutes.</p>
-  <p class="stamp">Mis à jour le 8 décembre 2026 · Swift Click 4.1</p>
+  <p class="stamp">Mis à jour le 9 décembre 2026</p>
   
 <section class="need"><h2>Ce qu’il vous faut</h2><ul>
 <li>Un PC sous <strong>Windows 10 22H2 ou Windows 11</strong>, 64 bits, processeur Intel ou AMD (Windows sur ARM n’est pas pris en charge).</li>
@@ -156,11 +156,11 @@
 <li><h3>Installer Swift Click</h3>
 <p>Téléchargez l’installateur Windows, <strong>SwiftClick-&lt;version&gt;-Setup.exe</strong>, depuis la <a href="../../../fr/#install">section téléchargement</a> et lancez-le. Tout est inclus, Python aussi, et l’installation se fait pour votre utilisateur seulement, sans droits d’administrateur.</p>
 <p>L’installateur n’est pas encore signé, donc Windows SmartScreen peut signaler un éditeur inconnu : choisissez <strong>Informations complémentaires → Exécuter quand même</strong>. Ne téléchargez Swift Click que depuis sa page officielle ou GitHub.</p>
-<p>Au premier lancement, Swift Click vous demande l’anglais ou le français. Vous pourrez changer plus tard dans <strong>Paramètres → Général</strong>.</p></li>
+<p>Au premier lancement, Swift Click vous demande l’anglais ou le français. Vous pourrez changer plus tard dans <strong>Réglages</strong>.</p></li>
 <li><h3>Connecter la Zwift Click</h3>
-<p>Fermez l’application Zwift et toute autre application qui pourrait être connectée à la Click : elle n’accepte qu’une connexion à la fois. Dans Swift Click, ouvrez <strong>Connexions</strong>, choisissez <em>Détection auto</em> (ou votre modèle), appuyez sur un bouton de la Click pour la réveiller, puis choisissez <strong>Connecter</strong>.</p>
+<p>Fermez l’application Zwift et toute autre application qui pourrait être connectée à la Click : elle n’accepte qu’une connexion à la fois. Dans Swift Click, ouvrez <strong>Manette</strong>, laissez <em>Détection auto</em> (le modèle se choisit sous <em>Avancé</em>), appuyez sur un bouton de la Click pour la réveiller, puis choisissez <strong>Connecter</strong>.</p>
 <p>Attendez <strong>Connecté</strong>, puis appuyez sur un bouton : l’indicateur <em>Boutons reçus</em> confirme que Swift Click le reçoit, même avant d’avoir attribué une action.</p>
-<figure><img src="../../../images/connections.png" alt="Page Connexions de Swift Click : choisir Détection auto, Zwift Click V1 ou Zwift Click V2 côté droit, puis connecter la manette et MyWhoosh" width="900" height="620" loading="lazy"><figcaption>La page Connexions : la manette d’un côté, MyWhoosh de l’autre.</figcaption></figure>
+<figure><img src="../../../images/app-controller.png" alt="Page Manette de Swift Click : une Zwift Click V2 droite connectée, avec son niveau de batterie, le dernier bouton reçu et le bouton Déconnecter" width="900" height="620" loading="lazy"><figcaption>La page Manette, une fois la Click connectée.</figcaption></figure>
 </li>
 
 <li><h3>Préparer MyWhoosh</h3>
@@ -168,7 +168,7 @@
 <figure><img src="../../../images/guides/mywhoosh-settings.png" alt="Réglages Connectivity de MyWhoosh avec Virtual Shifting, Direct Connect et Auto Connect activés" width="1890" height="267" loading="lazy"><figcaption>Virtual Shifting et Direct Connect activés. Auto Connect est facultatif.</figcaption></figure>
 </li>
 <li><h3>Connecter MyWhoosh</h3>
-<p>Dans Swift Click, choisissez <strong>Connecter</strong> à côté de MyWhoosh. Puis, sur l’écran d’appairage de MyWhoosh, vérifiez que <strong>LAN est en bleu</strong>.</p>
+<p>Dans Swift Click, ouvrez <strong>Appli vélo</strong>, gardez <em>MyWhoosh, Incyclist et autres</em> et choisissez <strong>Connecter</strong>. Puis, sur l’écran d’appairage de MyWhoosh, vérifiez que <strong>LAN est en bleu</strong>.</p>
 <figure><img src="../../../images/guides/mywhoosh-lan.png" alt="Écran d’appairage de MyWhoosh : l’indicateur LAN est bleu" width="525" height="103" loading="lazy"><figcaption>LAN en bleu : MyWhoosh peut utiliser le réseau.</figcaption></figure>
 <p>Cliquez sur l’<strong>icône de guidon tout à droite</strong> : c’est OpenBikeControl, le protocole ouvert qu’utilise Swift Click. Si MyWhoosh affiche <em>Dircon Service Unavailable</em>, choisissez <strong>YES</strong>, laissez-le installer le service (et Bonjour s’il le demande), puis <strong>redémarrez MyWhoosh</strong> et cliquez de nouveau sur le guidon.</p>
 <figure><img src="../../../images/guides/mywhoosh-service.png" alt="Message MyWhoosh Dircon Service Unavailable proposant l’installation, avec les boutons NO et YES" width="1762" height="570" loading="lazy"><figcaption>La première fois seulement : choisissez YES, puis redémarrez MyWhoosh.</figcaption></figure>
@@ -176,15 +176,15 @@
 <figure><img src="../../../images/guides/mywhoosh-confirm.png" alt="Message MyWhoosh OpenBikeControl Instance Found proposant la connexion, avec les boutons NO et YES" width="1800" height="576" loading="lazy"><figcaption>Acceptez la connexion avec YES.</figcaption></figure>
 </li>
 <li><h3>Attribuer vos boutons</h3>
-<p>Ouvrez <strong>Paramètres → Boutons</strong>, cliquez sur un appui du schéma de votre manette et choisissez une action, en commençant par <strong>Vitesse +</strong> et <strong>Vitesse −</strong>. Seul l’appui <em>Simple</em> est actif au départ, pour que chaque appui réagisse tout de suite. Choisissez <strong>Gérer les appuis</strong> pour ajouter <em>Double</em>, <em>Long</em> et <em>Maintien</em>, jusqu’à quatre actions par bouton.</p>
-<figure><img src="../../../images/controller-buttons.png" alt="Page Boutons de Swift Click : chaque appui de Y, A, B, Z et + attribué à des actions MyWhoosh, médias et routines" width="1060" height="800" loading="lazy"></figure>
+<p>Ouvrez <strong>Boutons</strong>, cliquez sur un appui du schéma de votre manette et choisissez une action, en commençant par <strong>Vitesse +</strong> et <strong>Vitesse −</strong>. Seul l’appui <em>Simple</em> est actif au départ, pour que chaque appui réagisse tout de suite. Choisissez <strong>Gérer les appuis</strong> pour ajouter <em>Double</em>, <em>Long</em> et <em>Maintien</em>, jusqu’à quatre actions par bouton.</p>
+<figure><img src="../../../images/app-buttons.png" alt="Page Boutons de Swift Click : chaque appui de Y, A, B, Z et + attribué à des actions de l’appli vélo, médias et routines" width="1060" height="800" loading="lazy"></figure>
 </li>
 <li><h3>Rouler</h3>
 <p>Lancez une sortie dans MyWhoosh et appuyez sur vos boutons de vitesse : le braquet affiché dans MyWhoosh change. Les vitesses passent par le réseau, donc MyWhoosh n’a même pas besoin d’être au premier plan : YouTube ou Netflix peuvent être par-dessus.</p></li>
 </ol>
 
 <h2 id="une-configuration-pour-commencer">Une configuration pour commencer</h2>
-<p>Voici une configuration pour la Click V2 que beaucoup gardent telle quelle. Chaque appui se change dans <strong>Paramètres → Boutons</strong>.</p>
+<p>Voici une configuration pour la Click V2 que beaucoup gardent telle quelle. Chaque appui se change dans <strong>Boutons</strong>.</p>
 
 <div class="table"><table>
 <thead><tr><th>Bouton</th><th>Simple</th><th>Double</th><th>Long</th></tr></thead>
@@ -198,9 +198,9 @@
 <p>Plus de détails sur les <a href="../mywhoosh-junctions-zwift-click/">intersections</a> et l’<a href="../mywhoosh-erg-intensity-zwift-click/">intensité ERG</a> dans leurs guides. Avec une Click V1, voyez le <a href="../zwift-click-v1-mywhoosh/">guide Click V1</a>.</p>
 
   <section class="faq" id="questions"><h2>Questions</h2><details><summary>Faut-il un abonnement ou un compte Zwift ?</summary><p>Non. Swift Click se connecte directement en Bluetooth à la Click V2 droite ou à la Click V1. Aucune des deux n’a besoin de l’application Zwift ni d’un compte Zwift.</p></details><details><summary>MyWhoosh peut-il tourner sur un autre appareil, comme une Apple TV ou un iPad ?</summary><p>Oui. Swift Click tourne sur le PC Windows avec la Click, et MyWhoosh peut tourner sur un autre appareil du même réseau local. Connectez les deux au même réseau, pas à un réseau invité qui isole les appareils.</p></details><details><summary>MyWhoosh doit-il être au premier plan ?</summary><p>Pas pour les vitesses et les déplacements, qui passent par le réseau. Les intersections et l’intensité ERG lisent l’écran de MyWhoosh : il doit donc être visible quand vous appuyez.</p></details><details><summary>Swift Click est-il gratuit ?</summary><p>Oui, et open source sous licence GNU GPL v3. Sans compte, sans abonnement et sans télémétrie. Les réglages et les journaux restent sur votre PC.</p></details></section>
-  <aside class="help"><h2>Toujours bloqué ?</h2><p>Posez votre question dans la <a href="https://www.facebook.com/groups/1113287361465366/">communauté Swift Click</a> ou <a href="https://github.com/benoitzelsmann/swift-click/issues">ouvrez un ticket sur GitHub</a>. Dans l’application, <strong>Paramètres → Contact → Copier le diagnostic</strong> donne les versions et l’état des connexions, sans aucune donnée personnelle.</p></aside>
+  <aside class="help"><h2>Toujours bloqué ?</h2><p>Posez votre question dans la <a href="https://www.facebook.com/groups/1113287361465366/">communauté Swift Click</a> ou <a href="https://github.com/benoitzelsmann/swift-click/issues">ouvrez un ticket sur GitHub</a>. Dans l’application, <strong>Aide → À propos → Copier le diagnostic</strong> donne les versions et l’état des connexions, sans aucune donnée personnelle.</p></aside>
   <aside class="cta"><div><h2>Obtenir Swift Click</h2><p>Gratuit pour Windows et Mac, sans compte, sans abonnement, sans télémétrie. Open source sous licence GNU GPL v3.</p></div><div class="actions"><a class="btn btn-solid" href="../../../fr/#install"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>Télécharger pour Windows et Mac</a><a class="btn btn-line" href="https://github.com/benoitzelsmann/swift-click/releases/latest">Tous les téléchargements sur GitHub</a></div></aside>
-  <section class="related"><h2>Autres guides</h2><div class="cards"><a class="card" href="../zwift-click-mywhoosh-mac/"><h3>Utiliser la Zwift Click avec MyWhoosh sur Mac</h3><p>Installer sur un Mac Apple Silicon, autoriser les bonnes permissions, puis connecter et rouler.</p></a><a class="card" href="../zwift-click-v1-mywhoosh/"><h3>Utiliser une Zwift Click V1 avec MyWhoosh</h3><p>La Click V1 à deux boutons : la connecter, puis loger jusqu’à huit actions sur + et −.</p></a><a class="card" href="../mywhoosh-junctions-zwift-click/"><h3>Choisir sa route aux intersections de MyWhoosh avec la Zwift Click</h3><p>Tourner à gauche, aller tout droit ou à droite depuis le guidon, sans toucher la souris.</p></a><a class="card" href="../mywhoosh-erg-intensity-zwift-click/"><h3>Régler l’intensité ERG de MyWhoosh depuis la Zwift Click</h3><p>Rendre une séance ERG plus facile ou plus dure, de 1 % à 10 % par appui.</p></a><a class="card" href="../mywhoosh-zwift-click-troubleshooting/"><h3>Zwift Click et MyWhoosh ne se connectent pas : les solutions</h3><p>En attente de MyWhoosh, Click introuvable, vitesses qui ne changent pas : les solutions.</p></a><a class="card" href="../record-mywhoosh-rides-zwift-click/"><h3>Enregistrer ses sorties MyWhoosh avec la Zwift Click</h3><p>Capture d’écran, vidéo ou les 30 dernières secondes, d’un appui sur le guidon.</p></a></div><p class="more"><a href="../">Tous les guides →</a></p></section>
+  <section class="related"><h2>Autres guides</h2><div class="cards"><a class="card" href="../zwift-click-mywhoosh-mac/"><h3>Utiliser la Zwift Click avec MyWhoosh sur Mac</h3><p>Installer sur un Mac Apple Silicon, autoriser les bonnes permissions, puis connecter et rouler.</p></a><a class="card" href="../zwift-click-v1-mywhoosh/"><h3>Utiliser une Zwift Click V1 avec MyWhoosh</h3><p>La Click V1 à deux boutons : la connecter, puis loger jusqu’à huit actions sur + et −.</p></a><a class="card" href="../zwift-click-trainingpeaks-virtual/"><h3>Utiliser la Zwift Click avec TrainingPeaks Virtual</h3><p>Appairer par Direct Connect, choisir TPV dans Swift Click et attribuer les actions.</p></a><a class="card" href="../riding-apps-zwift-click-openbikecontrol/"><h3>Quelles applis vélo marchent avec la Zwift Click</h3><p>MyWhoosh, TrainingPeaks Virtual, Incyclist et autres : ce qui marche et ce qui ne marche pas.</p></a><a class="card" href="../mywhoosh-junctions-zwift-click/"><h3>Choisir sa route aux intersections de MyWhoosh avec la Zwift Click</h3><p>Tourner à gauche, aller tout droit ou à droite depuis le guidon, sans toucher la souris.</p></a><a class="card" href="../mywhoosh-erg-intensity-zwift-click/"><h3>Régler l’intensité ERG de MyWhoosh depuis la Zwift Click</h3><p>Rendre une séance ERG plus facile ou plus dure, de 1 % à 10 % par appui.</p></a><a class="card" href="../record-mywhoosh-rides-zwift-click/"><h3>Enregistrer ses sorties MyWhoosh avec la Zwift Click</h3><p>Captures d’écran, vidéos et 30 dernières secondes, d’un appui sur le guidon.</p></a><a class="card" href="../mywhoosh-zwift-click-troubleshooting/"><h3>Zwift Click et MyWhoosh ne se connectent pas : les solutions</h3><p>En attente d’une appli, Click introuvable, vitesses qui ne changent pas : les solutions.</p></a></div><p class="more"><a href="../">Tous les guides →</a></p></section>
 </article>
 </main>
 
@@ -208,7 +208,7 @@
   <div class="in">
     <div>
       <a class="brand" href="../../../fr/"><img src="../../../images/icon.svg" alt="" width="30" height="30">Swift Click</a>
-      <p>© Benoît Zelsmann. Swift Click est un projet indépendant, sans lien avec Zwift ni MyWhoosh. Les noms de produits appartiennent à leurs propriétaires.</p>
+      <p>© Benoît Zelsmann. Swift Click est un projet indépendant, sans lien avec Zwift, MyWhoosh ni TrainingPeaks. Les noms de produits appartiennent à leurs propriétaires.</p>
     </div>
     <div>
       <h3>Obtenir</h3>
