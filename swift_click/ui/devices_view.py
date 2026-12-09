@@ -128,6 +128,13 @@ def received_text(names, pressed, connected):
     return tr("Last button received") + " · " + names if names else tr("Button input · press a button to test")
 
 
+def satellites_assigned(config):
+    """Whether a satellite switch already has an assignment, so its card stays reachable."""
+    from swift_click.core.settings import DEFAULT, DI2_BUTTON_KEYS
+    return any(config["buttons"][key] != DEFAULT["buttons"][key] or config["enabled"][key] != DEFAULT["enabled"][key]
+               for key in DI2_BUTTON_KEYS if key.endswith("_sat"))
+
+
 def refresh_devices(w, status):
     """Show the cards of the controllers in use and the Di2 state."""
     from swift_click.ui.desktop import action_button, key_name
@@ -181,8 +188,15 @@ def refresh_devices(w, status):
         w.di2_status.setProperty("statusColor", status_color)
     w.buttons_device.setVisible(click and di2)
     shown = w.buttons_device.currentData() if click and di2 else ("di2" if di2 else "click")
-    w.editor.apply_view(shown, config.get("model", "click_v2_right"), config["di2"]["input"],
-                        any(key.endswith("_sat") for key in link["seen"]))
+    # The editor follows what the Di2 really sends: a wired unit answers on D-Fly channels even
+    # when the setting says buttons.
+    effective = link["mode"] or config["di2"]["input"]
+    w.editor.apply_view(shown, config.get("model", "click_v2_right"), effective,
+                        any(key.endswith("_sat") for key in link["seen"]) or satellites_assigned(config))
+    wired = shown == "di2" and effective != config["di2"]["input"]
+    w.buttons_note.setText("This Di2 is a wired system: its presses come through the four D-Fly channels, "
+                           "so those are the buttons shown here." if wired else "")
+    w.buttons_note.setVisible(wired)
 
 
 def controllers_busy(w, status):
@@ -227,6 +241,8 @@ def choose_devices(w, devices):
 def choose_di2_input(w, value):
     if value is None or value == w.controller.config["di2"]["input"]:
         return
+    if not w.controller.di2.running:
+        w.controller.di2.mode = None  # forget the mode a previous session settled on
     if not _save(w, lambda config: config["di2"].update(input=value)):
         blocked = w.di2_input.blockSignals(True)
         w.di2_input.setCurrentIndex(w.di2_input.findData(w.controller.config["di2"]["input"]))

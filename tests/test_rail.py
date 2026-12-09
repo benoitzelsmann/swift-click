@@ -118,7 +118,7 @@ class RailTests(unittest.TestCase):
         self.assertFalse(w.version_label.isVisibleTo(w))
         self.assertFalse(w.command_status.isVisibleTo(w))
         self.assertEqual(w.session_button.text(), "")
-        self.assertEqual(w.session_button.toolTip(), "Start session")
+        self.assertEqual(w.session_button.toolTip().split("\n")[0], "Start session")
         self.resize(COMPACT_BELOW + 100)
         self.assertFalse(w.rail.compact)
         self.assertEqual(w.nav[PAGE_BUTTONS].text(), "Buttons")
@@ -129,7 +129,7 @@ class RailTests(unittest.TestCase):
         self.resize(800)
         w.change_language("fr")
         self.assertEqual(w.nav[PAGE_CONTROLLER].toolTip(), "Manette")
-        self.assertEqual(w.session_button.toolTip(), "Démarrer la séance")
+        self.assertEqual(w.session_button.toolTip().split("\n")[0], "Démarrer la séance")
         w.change_language("en")
         self.assertEqual(w.nav[PAGE_CONTROLLER].toolTip(), "Controller")
 
@@ -350,6 +350,130 @@ class RailTests(unittest.TestCase):
             if command:
                 self.assertNotEqual(w.command_status.text(), command)
 
+    # Fixes from the integration review
+
+    def test_editor_follows_the_mode_a_wired_di2_really_uses(self):
+        from swift_click.core.settings import DI2_BUTTON_KEYS, DI2_CHANNEL_KEYS
+        w = self.window
+        w.controller.config["devices"] = "di2"
+        show_page(w, PAGE_BUTTONS)
+        w.refresh()
+        self.assertEqual(set(w.editor.keys), set(DI2_BUTTON_KEYS) - {"di2_left_sat", "di2_right_sat"})
+        self.assertFalse(w.buttons_note.isVisibleTo(w))
+        # The wired fallback answers on D-Fly channels although the setting says buttons.
+        w.controller.di2.mode = "dfly"
+        w.refresh()
+        self.assertEqual(set(w.editor.keys), set(DI2_CHANNEL_KEYS))
+        self.assertTrue(w.buttons_note.isVisibleTo(w))
+        # Choosing an input again forgets the earlier session's mode.
+        from swift_click.ui.devices_view import choose_di2_input
+        choose_di2_input(w, "dfly")
+        choose_di2_input(w, "buttons")
+        self.assertIsNone(w.controller.di2.mode)
+        self.assertEqual(set(w.editor.keys), set(DI2_BUTTON_KEYS) - {"di2_left_sat", "di2_right_sat"})
+
+    def test_reset_only_clears_the_view_shown(self):
+        from swift_click.core.settings import DEFAULT as DEFAULTS
+        w = self.window
+        config = copy.deepcopy(w.controller.config)
+        config["devices"] = "di2"
+        for key in ("di2_ch1", "di2_right_outer"):
+            config["buttons"][key]["short"] = "shift_up"
+        w.controller.save(config)
+        w.load_bindings()
+        show_page(w, PAGE_BUTTONS)
+        w.refresh()
+        w.restore_assignments()  # the lever switches are shown
+        self.assertEqual(w.controller.config["buttons"]["di2_ch1"]["short"], "shift_up")
+        self.assertEqual(w.controller.config["buttons"]["di2_right_outer"], DEFAULTS["buttons"]["di2_right_outer"])
+        config = copy.deepcopy(w.controller.config)
+        config["di2"]["input"] = "dfly"
+        config["buttons"]["di2_right_outer"]["short"] = "shift_down"
+        w.controller.save(config)
+        w.refresh()
+        w.restore_assignments()  # now the channels are shown
+        self.assertEqual(w.controller.config["buttons"]["di2_ch1"], DEFAULTS["buttons"]["di2_ch1"])
+        self.assertEqual(w.controller.config["buttons"]["di2_right_outer"]["short"], "shift_down")
+
+    def test_network_adapter_lives_on_the_riding_app_page_and_the_log_in_help(self):
+        w = self.window
+        riding, help_page = w.pages.widget(PAGE_RIDING_APP), w.pages.widget(PAGE_HELP)
+        for owned in (w.network, w.network_refresh, w.network_advanced):
+            self.assertTrue(riding.isAncestorOf(owned))
+            self.assertFalse(help_page.isAncestorOf(owned))
+        self.assertTrue(help_page.isAncestorOf(w.activity))
+        self.assertFalse(riding.isAncestorOf(w.activity))
+
+    def test_folded_rail_keeps_the_command_in_tooltips(self):
+        w = self.window
+        self.resize(800)
+        w.controller.last_command = "Not available in MyWhoosh"
+        w.controller.last_command_error = True
+        w.refresh()
+        self.assertTrue(w.rail.compact)
+        self.assertIn("Not available in MyWhoosh", w.rail.session.toolTip())
+        self.assertIn("Not available in MyWhoosh", w.rail.session_button.toolTip())
+        self.assertEqual(w.rail.last_toast, "Not available in MyWhoosh")
+        self.resize(1000)
+        w.refresh()
+        self.assertEqual(w.rail.session.toolTip(), "")
+
+    def test_start_up_connects_only_the_controllers_in_use(self):
+        w = self.window
+        config = copy.deepcopy(w.controller.config)
+        config["devices"] = "di2"
+        config["address"] = "AA:BB:CC:DD:EE:01"
+        config["di2"]["address"] = "AA:BB:CC:DD:EE:02"
+        w.controller.save(config)
+        with patch.object(w, "launch") as launch, patch.object(w, "connect_ble", create=True) as click, \
+                patch("swift_click.ui.devices_view.connect_di2") as di2:
+            w.connect_devices(saved_only=True)
+        click.assert_not_called()
+        di2.assert_called_once()
+        launch.assert_called_once()
+        config["devices"] = "click"
+        w.controller.save(config)
+        with patch.object(w, "launch"), patch.object(w, "connect_ble") as click, \
+                patch("swift_click.ui.devices_view.connect_di2") as di2:
+            w.connect_devices(saved_only=True)
+        click.assert_called_once()
+        di2.assert_not_called()
+        # Nothing saved for a controller: nothing to reconnect at start-up.
+        config["devices"] = "both"
+        config["address"] = ""
+        w.controller.save(config)
+        with patch.object(w, "launch"), patch.object(w, "connect_ble") as click, \
+                patch("swift_click.ui.devices_view.connect_di2") as di2:
+            w.connect_devices(saved_only=True)
+        click.assert_not_called()
+        di2.assert_called_once()
+
+    def test_an_assigned_satellite_keeps_its_card(self):
+        w = self.window
+        config = copy.deepcopy(w.controller.config)
+        config["devices"] = "di2"
+        w.controller.save(config)
+        show_page(w, PAGE_BUTTONS)
+        w.refresh()
+        self.assertNotIn("di2_left_sat", w.editor.keys)
+        config["buttons"]["di2_left_sat"]["short"] = "shift_up"
+        w.controller.save(config)
+        w.refresh()
+        self.assertIn("di2_left_sat", w.editor.keys)
+        self.assertTrue(w.editor.cards["di2_left_sat"].isVisibleTo(w.editor))
+
+    def test_di2_status_and_log_lines_are_translated(self):
+        set_language("fr")
+        for text in ("Ready · click Connect", "Di2 · disconnected after 12 s · reconnecting",
+                     "Di2 · button mode on, firmware unknown · shifting resumes when Swift Click disconnects",
+                     "Di2 · D-Fly channels, firmware unknown", "Di2 · paired",
+                     "The Di2 disconnected during the login · retrying",
+                     "Di2 · wired system: its presses come through D-Fly channels only"):
+            translated = tr(text)
+            self.assertNotEqual(translated, text, text)
+            for word in ("reconnecting", "unknown", "click Connect", "disconnected"):
+                self.assertNotIn(word, translated, text)
+
     def test_every_disclosure_is_the_same_bare_line(self):
         from swift_click.ui.connection_help import Disclosure, GuidePanel
         w = self.window
@@ -407,7 +531,7 @@ class RailTests(unittest.TestCase):
     def test_help_holds_guides_trouble_network_and_about(self):
         w = self.window
         page = w.pages.widget(PAGE_HELP)
-        for owned in (w.network_panel, w.activity, w.update_button, w.report_button, w.donate_button,
+        for owned in (w.activity_panel, w.activity, w.update_button, w.report_button, w.donate_button,
                       *w.guide_links.values()):
             self.assertTrue(page.isAncestorOf(owned))
 
@@ -457,7 +581,7 @@ class RailTests(unittest.TestCase):
                      "Session running", "Start session", "Stop session", "MyWhoosh options",
                      "Directions sent by", "Direction key duration", "Gesture timings",
                      "Advanced · model, forget this controller", "TrainingPeaks Virtual guide",
-                     "Network and log", "About Swift Click", "Controller", "Riding app", "Buttons", "Settings", "Help"):
+                     "Activity log", "Advanced · network adapter", "About Swift Click", "Controller", "Riding app", "Buttons", "Settings", "Help"):
             self.assertIn(text, i18n._french, text)
         set_language("fr")
         self.assertEqual(tr("Gesture timings · double press 300 ms, long press 650 ms"),

@@ -30,7 +30,6 @@ from swift_click.core.paths import config_dir, log_dir, resource, version
 from swift_click.ble.controller import DEFAULT, Controller
 from swift_click.obc.server import DEFAULT_PORTS, Shifter, local_ip
 from swift_click.obc.server import main as run_server
-from swift_click.core.settings import CONTROLLER_KEYS
 
 VERSION = version()
 from swift_click.ui.desktop import STYLE, build_ui, refresh_ui
@@ -132,11 +131,8 @@ class MainWindow(QMainWindow):
         self.refresh()
         if auto_start:
             QTimer.singleShot(0, lambda: self.launch(self.start_link()))
-        elif (
-            self.controller.config.get("auto_connect")
-            and self.controller.config["address"]
-        ):
-            QTimer.singleShot(0, lambda: self.launch(self.connect_ble()))
+        elif self.controller.config.get("auto_connect"):
+            QTimer.singleShot(0, lambda: self.connect_devices(saved_only=True))
 
     def capture_changed(self):
         """Recording started or stopped: red dot on the tray icon, Stop button in the header."""
@@ -318,10 +314,17 @@ class MainWindow(QMainWindow):
     def start_session(self):
         if not self.service_task or self.service_task.done():
             self.launch(self.start_link())
+        self.connect_devices()
+
+    def connect_devices(self, saved_only=False):
+        """Connect the controllers in use (Click, Di2 or both); at start-up only those already saved."""
         from swift_click.core.settings import uses_click, uses_di2
-        if uses_click(self.controller.config) and not self.connecting_ble and not self.controller.status()["running"]:
+        config = self.controller.config
+        if (uses_click(config) and not self.connecting_ble and not self.controller.status()["running"]
+                and (config["address"] or not saved_only)):
             self.launch(self.connect_ble())
-        if uses_di2(self.controller.config) and not getattr(self, "connecting_di2", False) and not self.controller.di2.running:
+        if (uses_di2(config) and not getattr(self, "connecting_di2", False) and not self.controller.di2.running
+                and (config["di2"]["address"] or not saved_only)):
             from swift_click.ui.devices_view import connect_di2
             self.launch(connect_di2(self))
 
@@ -399,9 +402,15 @@ class MainWindow(QMainWindow):
                     f"Swift Click, close the program using port {default_port} and reconnect."
                     )
             self.message(READY_MESSAGES[service])
-            if controller.config.get("auto_connect") and controller.config["address"]:
-                if not self.connecting_ble and not controller.shutdown_lock.locked():
+            if controller.config.get("auto_connect"):
+                from swift_click.core.settings import uses_click, uses_di2
+                config = controller.config
+                if (uses_click(config) and config["address"] and not self.connecting_ble
+                        and not controller.shutdown_lock.locked()):
                     controller.start()
+                if (uses_di2(config) and config["di2"]["address"] and not controller.di2.running
+                        and not controller.di2.shutdown_lock.locked()):
+                    controller.di2.start()
 
         self.bound_ip = ip
         self.service_task = asyncio.create_task(
@@ -678,7 +687,7 @@ def run():
     restart_links = "--connect" in sys.argv
     window = MainWindow(auto_start=restart_links)
     if restart_links and not window.controller.config.get("auto_connect"):
-        QTimer.singleShot(0, lambda: window.launch(window.connect_ble()))
+        QTimer.singleShot(0, window.connect_devices)
     if "--mouse" in sys.argv:
         from swift_click.ui.desktop import PAGE_MOUSE, show_page
         show_page(window, PAGE_MOUSE)

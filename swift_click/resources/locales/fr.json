@@ -894,7 +894,13 @@
   "<b>1. Click Connect</b> above to start the Swift Click connection.": "<b>1. Cliquez sur Connecter</b> ci-dessus pour démarrer la connexion Swift Click.",
   "<b>2. In TrainingPeaks Virtual,</b> open the pairing screen and choose <b>Swift Click</b>.": "<b>2. Dans TrainingPeaks Virtual,</b> ouvrez l’écran d’appairage et choisissez <b>Swift Click</b>.",
   "<b>3. Check</b> that Swift Click shows <b>Connected</b>, then assign gears under <b>Buttons</b>.": "<b>3. Vérifiez</b> que Swift Click affiche <b>Connecté</b>, puis affectez les vitesses dans <b>Boutons</b>.",
-  "Network and log": "Réseau et journal",
-  "local network, activity": "réseau local, activité",
-  "About Swift Click": "À propos de Swift Click"
+  "About Swift Click": "À propos de Swift Click",
+  "Ready · click Connect": "Prêt · cliquez sur Connecter",
+  "reconnecting": "reconnexion",
+  "button mode on, firmware unknown": "mode boutons actif, firmware inconnu",
+  "D-Fly channels, firmware unknown": "canaux D-Fly, firmware inconnu",
+  "The Di2 disconnected during the login · retrying": "Le Di2 s’est déconnecté pendant la connexion · nouvelle tentative",
+  "This Di2 is a wired system: its presses come through the four D-Fly channels, so those are the buttons shown here.": "Ce Di2 est un système filaire : ses appuis passent par les quatre canaux D-Fly, ce sont donc les boutons affichés ici.",
+  "Activity log": "Journal d’activité",
+  "Advanced · network adapter": "Avancé · carte réseau"
 }

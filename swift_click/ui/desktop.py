@@ -1025,7 +1025,10 @@ class ControllerEditor(QWidget):
     def device_keys(self):
         """Keys of the controller shown, for Reset."""
         from swift_click.core.settings import CLICK_KEYS
-        return DI2_KEYS if getattr(self, "device", "click") == "di2" else CLICK_KEYS
+        if getattr(self, "device", "click") != "di2":
+            return CLICK_KEYS
+        # Only the keys of the view shown: resetting the lever switches keeps the D-Fly channels.
+        return DI2_CHANNEL_KEYS if self.di2_input == "dfly" else DI2_BUTTON_KEYS
 
     def set_pressed(self, pressed):
         pressed = set(pressed)
@@ -1287,6 +1290,16 @@ def build_riding_app_page(w):
     options.addWidget(push("Save", lambda: save_navigation(w)), alignment=Qt.AlignmentFlag.AlignLeft)
     box.addWidget(w.mywhoosh_options)
 
+    # The adapter the riding app link listens on, for both services.
+    w.network = ChoiceGroup()
+    w.network.setAccessibleName("Local network used for the riding app")
+    w.network_advanced = Disclosure("Advanced · network adapter")
+    w.network_advanced.body.addWidget(label("Local network", "muted"))
+    w.network_advanced.body.addWidget(w.network)
+    w.network_refresh = push("Refresh networks", w.load_networks)
+    w.network_advanced.body.addWidget(w.network_refresh, alignment=Qt.AlignmentFlag.AlignLeft)
+    box.addWidget(w.network_advanced)
+
     w.game_guide = GuidePanel("mywhoosh", MYWHOOSH_STEPS, title="MyWhoosh guide")
     box.addWidget(w.game_guide)
     w.tpv_guide = Disclosure("TrainingPeaks Virtual guide")
@@ -1314,6 +1327,10 @@ def build_buttons_page(w):
     content.setContentsMargins(20, 20, 20, 20)
     content.setSpacing(16)
     box.addWidget(surface, 1)
+    w.buttons_note = label("", "muted")
+    w.buttons_note.setWordWrap(True)
+    w.buttons_note.hide()
+    content.addWidget(w.buttons_note)
     w.bindings = {}
     w.editor = ControllerEditor(w.bindings, w)
     w.editor.restore.clicked.connect(w.restore_assignments)
@@ -1361,6 +1378,7 @@ def build_ui(w):
     recovery_row.setContentsMargins(24, 12, 24, 12)
     recovery_row.addWidget(label("Some settings could not be loaded."), 1)
     recovery_row.addWidget(push("Open settings", lambda: show_page(w, PAGE_SETTINGS)))
+    w.rail.announce(w.controller.last_command, w.controller.last_command_error)
     w.recovery_notice.setVisible(bool(w.controller.config_error))
     column.addWidget(w.recovery_notice)
     w.destination_choice = push("Choose destination", w.choose_destination)
@@ -1428,6 +1446,7 @@ def refresh_ui(w):
     w.command_status.setText(w.controller.last_command or "No command sent yet")
     w.command_status.setToolTip(w.controller.last_command or "")
     w.command_status.setStyleSheet("font-size:12px;color:" + color("danger" if w.controller.last_command_error else "muted"))
+    w.rail.announce(w.controller.last_command, w.controller.last_command_error)
     w.recovery_notice.setVisible(bool(w.controller.config_error))
     if w.routines_page.rendered_language != language():
         w.routines_page.reload()

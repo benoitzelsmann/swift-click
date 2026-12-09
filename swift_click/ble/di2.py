@@ -254,8 +254,9 @@ class Di2Link:
         while True:
             remaining = deadline - time.monotonic()
             if disconnected.is_set():
-                # The Di2 drops the link on a wrong passkey.
-                raise etube.LoginError("The Di2 refused the login · check its passkey", wrong_passkey=True)
+                # Only an explicit refusal (below) proves a wrong passkey: a link that drops before any
+                # reply can be a weak signal or a sleeping Di2, so it is retried.
+                raise etube.LoginError("The Di2 disconnected during the login · retrying")
             if remaining <= 0:
                 raise etube.LoginError("The Di2 did not answer the login · press a shifter and try again")
             try:

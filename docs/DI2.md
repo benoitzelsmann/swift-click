@@ -46,13 +46,14 @@ free buttons. Pick D-Fly if you want to keep shifting.
 6. Assign actions on **Buttons**. With **Both**, the chips **Zwift Click | Shimano Di2** at the top switch the editor.
 
 The passkey is **000000** unless you changed it in E-TUBE PROJECT. **Passkey** on the card changes the one
-Swift Click uses; it does not change the Di2's.
+Swift Click uses; it does not change the Di2's. The passkey is saved in plain text in `controller.json`, so it is
+also in settings backups you export: keep those files private.
 
 ## Forget the Di2
 
 **Forget this Di2** clears the saved device so the next **Connect** searches again. Your button
-assignments stay. To remove the Windows pairing too, remove the device in Windows Settings, Bluetooth &
-devices.
+assignments stay. It does not remove the Windows pairing bond: to remove that too, open Windows Settings,
+Bluetooth & devices, choose the Di2 and **Remove device** (on a Mac, forget it in System Settings, Bluetooth).
 
 ## Troubleshooting
 

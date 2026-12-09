@@ -122,7 +122,6 @@ def open_guide(w, page, guide):
 def build_help_page(w):
     from PySide6.QtWidgets import QHBoxLayout, QTextEdit
     from swift_click.ui.connection_help import Disclosure
-    from swift_click.ui.controls import ChoiceGroup
     from swift_click.ui.desktop import PAGE_CONTROLLER, PAGE_RIDING_APP, card, label, make_page, push, scroll_page
     info = metadata()
     page, box = make_page("Help")
@@ -152,20 +151,14 @@ def build_help_page(w):
         "<b>TrainingPeaks Virtual:</b> choose TrainingPeaks Virtual on the Riding app page, then pair Swift Click in the app's pairing screen."
     ))
     box.addWidget(trouble)
-    w.network = ChoiceGroup()
-    w.network.setAccessibleName("Local network used for the riding app")
-    w.network_panel = Disclosure("Network and log · local network, activity")
-    w.network_panel.body.addWidget(label("Local network", "muted"))
-    w.network_panel.body.addWidget(w.network)
-    w.network_refresh = push("Refresh networks", w.load_networks)
-    w.network_panel.body.addWidget(w.network_refresh, alignment=Qt.AlignmentFlag.AlignLeft)
+    w.activity_panel = Disclosure("Activity log")
     w.activity = QTextEdit()
     w.activity.setReadOnly(True)
     w.activity.setMaximumHeight(130)
     w.activity.setAccessibleName("Connection diagnostics")
     w.activity.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-    w.network_panel.body.addWidget(w.activity)
-    box.addWidget(w.network_panel)
+    w.activity_panel.body.addWidget(w.activity)
+    box.addWidget(w.activity_panel)
 
     from swift_click.ui.desktop import card, label, push
     surface, content = card()

@@ -323,8 +323,27 @@ class SideRail(QFrame):
         # Folded, the button keeps only its symbol; its name moves to the tooltip.
         if self.compact:
             self.session_button.setText("")
-        self.session_button.setToolTip(button_text if self.compact else "")
+        tip = button_text + ("\n" + self.command_tip if getattr(self, "command_tip", "") else "")
+        self.session_button.setToolTip(tip if self.compact else "")
         self.session_button.setAccessibleName(button_text)
+
+    def announce(self, text, error):
+        """Folded, the command line is hidden: keep it in the tooltip and flash errors once."""
+        from PySide6.QtCore import QRect
+        from PySide6.QtWidgets import QToolTip
+        shown = tr(text) if text else tr("No command sent yet")
+        self.command_tip = shown
+        self.session.setToolTip(shown if self.compact else "")
+        if self.compact:
+            self.session_button.setToolTip(self.session_button.accessibleName() + "\n" + shown)
+        if not (self.compact and error and text):
+            if not error:
+                self.last_toast = None
+            return
+        if text != getattr(self, "last_toast", None):
+            self.last_toast = text
+            QToolTip.showText(self.session.mapToGlobal(self.session.rect().topRight()), shown, self.session,
+                              QRect(), 6000)
 
     def set_compact(self, compact):
         if compact == self.compact:

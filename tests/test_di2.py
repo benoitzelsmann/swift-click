@@ -115,7 +115,7 @@ class ButtonModeTests(unittest.IsolatedAsyncioTestCase):
             await link.open_button_mode(FakeDi2(passkey="000000"), asyncio.Event())
         self.assertTrue(raised.exception.wrong_passkey)
 
-    async def test_dropped_link_during_login_means_passkey(self):
+    async def test_dropped_link_during_login_is_retryable_not_a_wrong_passkey(self):
         link = Di2Link(owner()[0], Mock())
         client = FakeDi2()
         client.write_gatt_char = AsyncMock()
@@ -123,7 +123,17 @@ class ButtonModeTests(unittest.IsolatedAsyncioTestCase):
         disconnected.set()
         with self.assertRaises(etube.LoginError) as raised:
             await link.open_button_mode(client, disconnected)
-        self.assertTrue(raised.exception.wrong_passkey)
+        self.assertFalse(raised.exception.wrong_passkey)
+
+    async def test_run_keeps_reconnecting_after_a_login_drop(self):
+        link = Di2Link(owner()[0], Mock())
+        link.connect_once = AsyncMock(side_effect=[etube.LoginError("The Di2 disconnected during the login"),
+                                                   asyncio.CancelledError()])
+        with patch.object(di2_module.asyncio, "sleep", AsyncMock()):
+            with self.assertRaises(asyncio.CancelledError):
+                await link.run()
+        self.assertEqual(link.connect_once.await_count, 2)
+        self.assertIsNone(link.problem)
 
     async def test_run_stops_retrying_on_wrong_passkey(self):
         link = Di2Link(owner()[0], Mock())
