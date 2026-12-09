@@ -125,7 +125,8 @@ class Shifter:
             LOG.warning("Too many clients: closing the oldest one that is not a known app")
             self.drop(spare[0])
         self.clients.add(writer)
-        self.joined[writer] = time.monotonic()
+        # Strictly increasing: the Windows clock is coarse, equal stamps would lose the join order.
+        self.joined[writer] = max(time.monotonic(), max(self.joined.values(), default=0) + 1e-6)
         return True
 
     def identify(self, writer, info):
