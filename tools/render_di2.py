@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory() as data:
 
     from swift_click.app import MainWindow
     from swift_click.core.settings import validate
-    from swift_click.ui.desktop import PAGE_BUTTONS, PAGE_CONNECTIONS, PAGE_DASHBOARD, STYLE, show_page
+    from swift_click.ui.desktop import PAGE_BUTTONS, PAGE_CONTROLLER, STYLE, show_page
     from swift_click.ui.theme import apply_theme
 
     qt = QApplication([])
@@ -77,10 +77,9 @@ with tempfile.TemporaryDirectory() as data:
         if not w.grab().save(str(path)):
             raise RuntimeError("Could not save " + path.name)
 
-    capture("connections-click", PAGE_CONNECTIONS, "click", (940, 620))
-    capture("connections-di2", PAGE_CONNECTIONS, "di2", (940, 660))
-    capture("connections-both", PAGE_CONNECTIONS, "both", (940, 900))
-    capture("dashboard-both", PAGE_DASHBOARD, "both", (940, 520))
+    capture("controller-click", PAGE_CONTROLLER, "click", (940, 700))
+    capture("controller-di2", PAGE_CONTROLLER, "di2", (940, 700))
+    capture("controller-both", PAGE_CONTROLLER, "both", (940, 900))
     capture("buttons-di2", PAGE_BUTTONS, "di2", (1060, 800))
     capture("buttons-di2-dfly", PAGE_BUTTONS, "di2", (1060, 640), di2_input="dfly")
     capture("buttons-both-di2", PAGE_BUTTONS, "both", (1060, 800), shown="di2")

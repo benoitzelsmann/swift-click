@@ -11,10 +11,9 @@ from swift_click.ui.app_support import (
     latest_release,
 )
 from swift_click.ui.desktop import (
-    PAGE_CONTACT,
-    PAGE_CREDITS,
-    PAGE_GENERAL,
+    PAGE_HELP,
     PAGE_ROUTINES,
+    PAGE_SETTINGS,
     show_page,
 )
 from tests.test_desktop import DesktopTests
@@ -37,12 +36,12 @@ try:
                 qt.processEvents()
                 assert widget.grab().save(str(output / f"{language}-{theme}-{name}.png"))
 
-            show_page(w, PAGE_GENERAL)
+            show_page(w, PAGE_SETTINGS)
             qt.processEvents()
             scroll = w.pages.currentWidget().verticalScrollBar()
             scroll.setValue(scroll.maximum())
             capture("backup")
-            show_page(w, PAGE_CREDITS)
+            show_page(w, PAGE_HELP)
             with patch("swift_click.ui.app_support.latest_release", return_value=("3.1.0", REPOSITORY + "/releases/tag/v3.1.0")):
                 asyncio.run(check_for_updates(w))
             qt.processEvents()
@@ -56,7 +55,7 @@ try:
                 asyncio.run(check_for_updates(w))
             assert not w.update_link.isVisible() and w.update_button.isEnabled()
             capture("update-offline")
-            show_page(w, PAGE_CONTACT)
+            show_page(w, PAGE_HELP)
             copy_support_report(w)
             report = json.loads(qt.clipboard().text())
             assert report["version"] == "3.0.0" and "address" not in report

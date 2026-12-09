@@ -58,11 +58,11 @@ with tempfile.TemporaryDirectory() as data:
     from swift_click.app import MainWindow
     from swift_click.ui.desktop import (
         PAGE_BUTTONS,
-        PAGE_CONNECTIONS,
-        PAGE_CONTACT,
-        PAGE_GENERAL,
+        PAGE_CONTROLLER,
+        PAGE_HELP,
         PAGE_MOUSE,
         PAGE_ROUTINES,
+        PAGE_SETTINGS,
         PAGE_WINDOWS,
         STYLE,
         show_page,
@@ -80,6 +80,9 @@ with tempfile.TemporaryDirectory() as data:
         QFontDatabase.addApplicationFont(str(Path('C:/Windows/Fonts')/name))
     w=MainWindow(auto_start=False)
     w.timer.stop()
+    # The first-run question about update checks is not part of the documentation pictures.
+    w.preferences.setValue('updates/automatic',False)
+    w.update_consent.hide()
     w.change_language(args.language)
     cfg=w.controller.config
     point_id='c056ae84-8c21-4ec4-9d43-7b08bb185572'
@@ -176,7 +179,7 @@ with tempfile.TemporaryDirectory() as data:
         scroll.verticalScrollBar().setValue(0)
     windows=[Window(1,'C:/Demo/MyWhoosh.exe','MyWhoosh'),browser]
     with patch.object(w.controller.windows.native,'list',return_value=windows),patch('swift_click.system.mouse_controls.is_valid',return_value=True):
-        for page,name in ((PAGE_BUTTONS,'controller-buttons.png'),(PAGE_WINDOWS,'windows.png'),(PAGE_MOUSE,'mouse-positions.png'),(PAGE_GENERAL,'languages.png')):
+        for page,name in ((PAGE_BUTTONS,'controller-buttons.png'),(PAGE_WINDOWS,'windows.png'),(PAGE_MOUSE,'mouse-positions.png'),(PAGE_SETTINGS,'languages.png')):
             example=w.controller.config
             if page==PAGE_BUTTONS and args.controller_config:
                 prepared=validate(json.loads(args.controller_config.read_text(encoding='utf8')))
@@ -216,18 +219,20 @@ with tempfile.TemporaryDirectory() as data:
         w.editor.show_group('Capture')
         capture('capture-actions.png')
         w.editor.end_edit()
-        # Settings → General, scrolled to the Screenshots and recordings card.
-        show_page(w,PAGE_GENERAL)
+        # Settings, scrolled to the Screenshots and recordings card.
+        show_page(w,PAGE_SETTINGS)
         w.capture_settings.load()
         capture_card('capture-settings.png')
-        # Controller choice (Auto-detect / Click V1 / Click V2 right) on Connections.
-        show_page(w,PAGE_CONNECTIONS)
+        # The Controller page: which controller, the Click card and its Advanced model choice.
+        show_page(w,PAGE_CONTROLLER)
+        w.controller.connected,w.controller.battery,w.controller.last_pressed=True,80,('y',)
         capture('connections.png')
-        # Feedback, community and the Ko-fi card.
-        show_page(w,PAGE_CONTACT)
+        w.controller.connected,w.controller.battery,w.controller.last_pressed=False,None,()
+        # Help: guides, feedback, community and the Ko-fi card.
+        show_page(w,PAGE_HELP)
         capture('contact.png')
         w.change_appearance('dark')
-        show_page(w,PAGE_GENERAL)
+        show_page(w,PAGE_SETTINGS)
         capture('dark-appearance.png')
     if w.tray: w.tray.hide()
     w.hide()

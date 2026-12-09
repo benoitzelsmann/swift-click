@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory() as data:
     from swift_click.ui.desktop import (
         PAGE_BUTTONS,
         PAGE_MOUSE,
-        PAGE_MYWHOOSH,
+        PAGE_RIDING_APP,
         PAGE_ROUTINES,
         PAGE_WINDOWS,
         STYLE,
@@ -57,7 +57,7 @@ with tempfile.TemporaryDirectory() as data:
             for page in range(w.pages.count()):
                 show_page(w,page)
                 qt.processEvents()
-                for control in (*w.nav,*w.subnav.values()):
+                for control in w.nav.values():
                     if control.isVisible() and not w.rect().contains(control.mapTo(w,control.rect().bottomRight())):
                         raise RuntimeError(f"Navigation clipped: {code}, {size}, {page}")
                 capture = w.grab()
@@ -90,7 +90,7 @@ with tempfile.TemporaryDirectory() as data:
                             raise RuntimeError("Mouse editor clipped")
                     w.grab().save(str(output/f"{code}-{size[0]}-position-editor.png"))
                     w.mouse_page.cancel()
-                if page == PAGE_MYWHOOSH:
+                if page == PAGE_RIDING_APP:
                     w.game_guide.toggle.setChecked(True)
                     w.game_guide.go(2)
                     qt.processEvents()
@@ -114,7 +114,9 @@ with tempfile.TemporaryDirectory() as data:
             w.grab().save(str(output/f"{code}-{size[0]}-all-gestures.png"))
             w.editor.manage.click()
             qt.processEvents()
-            for toggle in w.editor.enable_switches.values():
+            for (key, _), toggle in w.editor.enable_switches.items():
+                if not w.editor.cards[key].isVisibleTo(w.editor):
+                    continue
                 if not toggle.isVisible() or not w.editor.rect().contains(toggle.mapTo(w.editor,toggle.rect().bottomRight())):
                     raise RuntimeError("Gesture check clipped")
             w.grab().save(str(output/f"{code}-{size[0]}-manage-presses.png"))
