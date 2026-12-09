@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from swift_click.ui.app_support import (
     REPOSITORY,
+    Release,
     check_for_updates,
     copy_support_report,
     latest_release,
@@ -27,6 +28,7 @@ fixture.setUp()
 try:
     w, qt = fixture.window, fixture.qt
     w.timer.stop()
+    w.app_version = "3.0.0"  # older than the 3.1.0 release the lookup is patched to return
     w.resize(760, 620)
     for language in ("en", "fr"):
         w.change_language(language)
@@ -42,7 +44,7 @@ try:
             scroll.setValue(scroll.maximum())
             capture("backup")
             show_page(w, PAGE_HELP)
-            with patch("swift_click.ui.app_support.latest_release", return_value=("3.1.0", REPOSITORY + "/releases/tag/v3.1.0")):
+            with patch("swift_click.ui.app_support.latest_release", return_value=Release("3.1.0", REPOSITORY + "/releases/tag/v3.1.0", "Notes")):
                 asyncio.run(check_for_updates(w))
             qt.processEvents()
             scroll = w.pages.currentWidget().verticalScrollBar()
@@ -76,6 +78,7 @@ try:
             capture("restore-confirm", dialog)
             dialog.close()
     print("Verified support, updates, backup, recovery, empty results and confirmation in both languages and themes.")
-    print("Live stable release lookup:", latest_release())
+    live = latest_release()
+    print("Live stable release lookup:", live and live.version)
 finally:
     fixture.tearDown()

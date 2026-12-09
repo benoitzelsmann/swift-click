@@ -131,6 +131,8 @@ with tempfile.TemporaryDirectory() as data:
                 for group, category in w.editor.category_buttons.items():
                     if category.isEnabled():
                         enabled += 1
+                        if group == "Keyboard":
+                            continue  # opens a modal shortcut recorder
                         category.click()
                         w.refresh()
                         qt.processEvents()
