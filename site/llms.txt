@@ -1,0 +1,38 @@
+# Swift Click
+
+> Swift Click is a free, open-source app for Windows and Mac that connects a Zwift Click controller to MyWhoosh. It turns the controller's buttons into virtual gear changes, steering, junction choices, ERG intensity, music and video controls, keyboard shortcuts, mouse clicks, screenshots, ride recordings and one-press routines.
+
+Swift Click is completely free, with no limit: every feature, every button and every controller, with no trial, no paid tier, no account, no subscription, no ads and no telemetry. It is open source under the GNU GPL v3.0 (https://github.com/benoitzelsmann/swift-click). Optional donations go through Ko-fi and unlock nothing.
+
+## Key facts
+
+- Platforms: Windows 10 22H2 or Windows 11 (64-bit), and Macs with Apple Silicon (M1 and later, macOS 13 or newer). Intel Macs, iPhone, iPad, Android, Apple TV and Linux are not supported as hosts.
+- Controllers: the right-hand Zwift Click V2 (buttons Y, A, B, Z, +) and the Zwift Click V1 (+ and −). Not supported: the left-hand Click V2 (it stays locked until the Zwift app unlocks it with Zwift's servers), Zwift Play and Zwift Ride.
+- Trainer app: MyWhoosh, on the same computer or on another device of the same local network (Apple TV, iPad, Android, another PC). Swift Click talks to MyWhoosh through the OpenBikeControl protocol; MyWhoosh keeps its own connection to the smart trainer.
+- Each button recognises four gestures (simple, double, long, hold): up to 20 actions on a Click V2.
+- MyWhoosh actions: gear up / down (MyWhoosh's virtual shifting), move left / right, junction left / straight / right, ERG intensity − / + by 1 % to 10 % per press.
+- Other actions: play / pause, next / previous track, volume, video seek, saved mouse clicks, keyboard shortcuts, open or bring back a window, routines that chain several steps, screenshots, screen recordings and "save the last 30 seconds" (MP4, saved locally, no sound).
+- Interface in English and French. Settings, logs and recordings stay on the computer.
+- Install: Windows installer or Mac disk image from GitHub, or the Microsoft Store on Windows, where it is listed as "Swift Click Controller" (https://apps.microsoft.com/detail/9P98HKQ8D164). The Store copy installs without the unsigned-installer warning and updates itself.
+- Made by Benoît Zelsmann, an independent developer. Not affiliated with or endorsed by Zwift or MyWhoosh.
+
+## Pages
+
+- [Home](https://swiftclick.org/): what Swift Click does, an example button layout, downloads and FAQ
+- [Accueil en français](https://swiftclick.org/fr/): the same page in French
+- [Guides](https://swiftclick.org/guides/): all step-by-step guides (also in French under /fr/guides/)
+- [Zwift Click with MyWhoosh on Windows](https://swiftclick.org/guides/zwift-click-mywhoosh-windows/): install, connect the Click and MyWhoosh, shift and steer
+- [Zwift Click with MyWhoosh on a Mac](https://swiftclick.org/guides/zwift-click-mywhoosh-mac/): install on Apple Silicon, allow the macOS permissions, connect
+- [Zwift Click V1 with MyWhoosh](https://swiftclick.org/guides/zwift-click-v1-mywhoosh/): the original two-button Click
+- [MyWhoosh junctions](https://swiftclick.org/guides/mywhoosh-junctions-zwift-click/): choose left, straight or right from the Click
+- [MyWhoosh ERG intensity](https://swiftclick.org/guides/mywhoosh-erg-intensity-zwift-click/): raise or lower a workout's intensity from the Click
+- [Record MyWhoosh rides](https://swiftclick.org/guides/record-mywhoosh-rides-zwift-click/): screenshots, recordings and the last 30 seconds
+- [Troubleshooting](https://swiftclick.org/guides/mywhoosh-zwift-click-troubleshooting/): Waiting for MyWhoosh, Click not found, gears not changing, Windows and Mac warnings
+
+## Source and support
+
+- [GitHub repository](https://github.com/benoitzelsmann/swift-click): source code, releases, release notes
+- [Latest release](https://github.com/benoitzelsmann/swift-click/releases/latest)
+- [Report an issue](https://github.com/benoitzelsmann/swift-click/issues)
+- [Privacy](https://github.com/benoitzelsmann/swift-click/blob/main/docs/PRIVACY.md)
+- [Community on Facebook](https://www.facebook.com/groups/1113287361465366/)
