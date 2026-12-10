@@ -43,7 +43,7 @@ A second controller beside the Click (`swift_click/ble/di2.py`, `etube.py`, `pai
 schema 7 adds `devices` (click, di2 or both), a `di2` block (address, name, input, passkey) and the keys
 `di2_<side>_<switch>` (outer, inner, hood, sat) and `di2_ch1` to `di2_ch4`. The Di2 has its own router
 (`Controller.di2_router`) so its held keys never mix with the Click's, and both feed the same `emit`,
-hence every connected riding app.
+hence the one riding app in use.
 
 - Button mode logs in to Shimano's E-TUBE service (two-step AES-128 challenge on 0x2AF3/0x2AF4, the
   passkey completes the first key) and opens E-TUBE's own session. The rear derailleur does not shift
@@ -54,8 +54,12 @@ hence every connected riding app.
   (EWWU, firmware 4.7.x) is forced to D-Fly.
 - Windows needs an encrypted link: `pairing.py` pairs with the passkey through WinRT when an access fails
   with an authentication error; macOS prompts on its own.
-- **Unverified:** the button frame on 0x2AF9 (`33 41 18`, side, four switch bytes) is inferred from public
-  observations. `tools/di2_probe.py` is the diagnostic to confirm it on an Ultegra R8100; until then
+- **Checked on a bike** (Ultegra RD-R8150, firmware 4.1.0.0, 2026-12-10): D-Fly frames on 0x2AC2 decode
+  as expected, with no login. Button mode's login writes to 0x2AF3 get ATT error 0x80 (E-TUBE PROJECT's
+  too), yet the derailleur still checks them and answers `10 01 01` / `10 01 02` by indication, so
+  `di2.py` reads that verdict instead of stopping at the write error: the login reaches the passkey check.
+- **Unverified:** the button frame on 0x2AF9 (`33 41 18`, side, four switch bytes) is still inferred from
+  public observations. `tools/di2_probe.py` is the diagnostic to confirm it on a bike; until then
   the feature is labelled experimental everywhere. The Di2 protocol facts come from public
   documentation only; no code was reused.
 

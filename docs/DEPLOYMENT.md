@@ -4,8 +4,8 @@
 
 Windows 10 22H2 (build 19045) or Windows 11, x64, Intel or AMD, with the right-hand Zwift Click
 V2 or a Zwift Click V1 controller. The installer bundles its runtime. Installation is per Windows user
-and requires no administrator privileges. Bluetooth and the MyWhoosh local network
-connection must be available to that user.
+and requires no administrator privileges. Bluetooth and the local network connection to
+the riding app (MyWhoosh or TrainingPeaks Virtual) must be available to that user.
 
 ## Verify and install
 
@@ -31,8 +31,9 @@ the deployment successful. Running the installer in a SYSTEM context installs fo
 that context, so use a deployment tool's user installation mode.
 
 The package can be distributed from an internal software catalogue or installed
-manually from GitHub. A Microsoft Store package is also being prepared; this procedure covers
-the GitHub installer only. A direct public download supports individual users without
+manually from GitHub. It is also published in the Microsoft Store as **Swift Click Controller**
+(https://apps.microsoft.com/detail/9P98HKQ8D164), updated by the Store; that is a separate
+installation with its own settings. This procedure covers the GitHub installer only. A direct public download supports individual users without
 an application account or central runtime service.
 
 ## Data and recovery
@@ -48,6 +49,9 @@ Upgrading from 3.5.0 converts the settings once and keeps the previous file as
 `controller.pre-v6.json` in the same folder. Version 3.5.0 cannot read the converted
 settings: to roll back, copy `controller.pre-v6.json` over `controller.json` before
 starting 3.5.0. Later betas (3.5.1 to 4.0.0 beta) already use the same format.
+Versions after 4.1 convert 4.0 and 4.1 settings once more (schema 7) and keep the previous
+file as `controller.pre-v7.json`; 4.1 cannot read the converted settings, so copy
+`controller.pre-v7.json` over `controller.json` before starting 4.1 again.
 
 Roll out to a small group first, verify Bluetooth/network access and the user's
 saved assignments, then expand deployment. Keep the previous installer and exported

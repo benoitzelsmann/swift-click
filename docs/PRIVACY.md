@@ -1,7 +1,8 @@
 # Swift Click privacy
 
-Swift Click reads the controller over Bluetooth and sends gear changes to MyWhoosh
-on the local network. Computer commands are sent directly to Windows or macOS.
+Swift Click reads the controller over Bluetooth and sends gear changes to your riding
+app (MyWhoosh, or TrainingPeaks Virtual) on the local network. Computer commands are
+sent directly to Windows or macOS.
 
 Named mouse positions, display characteristics, button assignments, the controller's
 Bluetooth reference and activity logs are stored locally in your Windows or macOS
@@ -10,6 +11,20 @@ restoring the pointer after a click. When you capture a mouse position, Swift Cl
 saves a small still image around that point and the window's identity with the
 position. The image stays in your local settings and is replaced on recapture.
 Remove personal screen content before sharing settings or backups.
+
+With a Shimano Di2, its Bluetooth address and name, the input mode and the passkey
+Swift Click uses for button mode are stored in `controller.json`. The passkey is saved
+in plain text there and in every settings backup you export. On Windows the pairing
+with the Di2 is kept by Windows until you remove the device. Swift Click never writes a
+setting to the Di2.
+
+The riding app link stays on the local network. Swift Click announces itself with mDNS
+(Bonjour) on the adapter chosen under **Local network** in Settings: the OpenBikeControl
+service (TCP 8080) for MyWhoosh, or Wahoo Direct Connect (TCP 36866) for TrainingPeaks
+Virtual, another free port if that one is taken. The app connects to it directly; no
+server or account is involved, and the link has no password, so use it on a network you
+trust. Button presses go to the app; the app can send its name, version and the buttons it
+accepts, which Swift Click remembers in its local interface preferences.
 
 Junction actions read a small band of the MyWhoosh window only when you press the
 assigned gesture, to find the direction tiles and their arrows. ERG intensity actions
@@ -37,8 +52,9 @@ Automatic detection reads media sessions exposed by Windows, including applicati
 identifiers and current media titles, to match an open player window. Media titles
 are used in memory only and are not logged or uploaded. Detection does not inspect
 browser history or page contents. Ambiguous matches require a manual selection.
-The Open MyWhoosh button looks up MyWhoosh's local Start-menu registration. It
-does not send an installation inventory to a server.
+The **Open** button of the riding app (Open MyWhoosh or Open TPV) looks up the app's
+local Start-menu registration, or the Applications folder on a Mac. It does not send
+an installation inventory to a server.
 
 The interface language, appearance and expanded-guide choices are also saved locally.
 Export settings writes a local backup containing assignments, targets, previews and
@@ -48,7 +64,7 @@ configuration. Treat these backup files as private.
 Check for updates contacts GitHub only when selected. At the top of the Controller page, Swift Click
 also asks once whether it may check for new versions automatically; if you accept, it
 sends the same request at most once a day, and you can turn it off at any time in
-Help → Updates. GitHub receives the normal network request, including the
+Settings → Updates. GitHub receives the normal network request, including the
 connection's IP address. No settings or logs are included, and nothing is downloaded
 or installed: GitHub's answer contains the latest version number and its release notes.
 When a new version is out, Swift Click shows those notes and

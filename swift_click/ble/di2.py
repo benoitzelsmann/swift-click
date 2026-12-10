@@ -11,7 +11,7 @@ Discovery: a 12-speed rear derailleur advertises as RDR + model (RDR8150) with
 Shimano's company ID 0x044A and service 0x18EF; the wired system's wireless
 unit as EWWU111. Shimano power meters (FCR...) also carry 0x18FF and are
 skipped. Wired-unit firmware is 4.7.x, wireless derailleurs 4.0.x to 4.4.x
-(OpenBikeControl/bikecontrol PR #430 notes, facts only).
+(public notes from OpenBikeControl contributors, facts only).
 """
 import asyncio
 import logging

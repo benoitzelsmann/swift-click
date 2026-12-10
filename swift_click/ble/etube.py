@@ -13,7 +13,7 @@ bytes spell "SHIMANO_BLE". Sources, protocol facts only, no code reused:
   0x2AF3 get ATT error 0x80, E-TUBE PROJECT's as well (Android log), but the
   derailleur still checks them and sends 10 01 01 / 10 01 02 by indication;
   after 10 01 02 it closes the link.
-- OpenBikeControl/bikecontrol issue #108 (public captures, Nov 2025): E-TUBE's
+- Public captures shared by OpenBikeControl contributors (Nov 2025): E-TUBE's
   write order after login, ending with 00 03 00 and 00 04 on 0x2AFA.
 - Shimano dealer's manual DM-RARD010: the rear derailleur does not shift while a
   Bluetooth LE E-TUBE connection is open, and shifts again once it ends.

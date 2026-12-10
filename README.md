@@ -1,6 +1,6 @@
 # Swift Click
 
-Ride **MyWhoosh on Windows or Mac with a right-hand Zwift Click V2 or a Zwift Click V1**. Swift Click turns its buttons into gear changes, lateral moves, junction choices, media controls, keyboard shortcuts, mouse clicks, screenshots and screen recordings, and complete routines, so you never have to leave the saddle to reach the keyboard or the mouse.
+Ride **MyWhoosh** (or TrainingPeaks Virtual, new and being tested) **on Windows or Mac with a right-hand Zwift Click V2 or a Zwift Click V1**. Swift Click turns its buttons into gear changes, lateral moves, junction choices, media controls, keyboard shortcuts, mouse clicks, screenshots and screen recordings, and complete routines, so you never have to leave the saddle to reach the keyboard or the mouse.
 
 [Download for Windows and Mac](https://github.com/benoitzelsmann/swift-click/releases/latest) · [Microsoft Store](https://apps.microsoft.com/detail/9P98HKQ8D164) · [Website](https://swiftclick.org/) · [Community](https://www.facebook.com/groups/1113287361465366/) · [Report an issue](https://github.com/benoitzelsmann/swift-click/issues) · [Installation](docs/INSTALLATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Privacy](docs/PRIVACY.md) · [Open source (GPL-3.0)](#open-source)
 
@@ -12,18 +12,18 @@ Ride **MyWhoosh on Windows or Mac with a right-hand Zwift Click V2 or a Zwift Cl
 
 ## Why Swift Click
 
-Many smart trainers ship with Zwift Cog and Click hardware. [MyWhoosh is free to ride](https://www.mywhoosh.com/docs/is-there-a-membership-fee-to-use-mywhoosh/), but the Click does not pair with it for shifting. Swift Click bridges the two: it reads the controller over Bluetooth and talks to MyWhoosh on your local network through the OpenBikeControl protocol. Free and open source, with no account, subscription or telemetry.
+Many smart trainers ship with Zwift Cog and Click hardware. [MyWhoosh is free to ride](https://www.mywhoosh.com/docs/is-there-a-membership-fee-to-use-mywhoosh/), but the Click does not pair with it for shifting. Swift Click bridges the two: it reads the controller over Bluetooth and talks to MyWhoosh, or TrainingPeaks Virtual (new, being tested), on your local network through the OpenBikeControl protocol. Free and open source, with no account, subscription or telemetry.
 
 **Supported controllers:** the right-hand Zwift Click V2 (buttons **Y, A, B, Z, +**) and the Zwift Click V1 (buttons **+** and **−**). Zwift Play and Zwift Ride are not supported.
 
-**Shimano Di2 (experimental, not yet verified on a bike):** a 12-speed Di2 with built-in Bluetooth, or a wired system with its wireless unit, can act as a second controller: its paddles and buttons trigger the same actions. In button mode the derailleur does not shift while Swift Click is connected. See [Shimano Di2](docs/DI2.md).
+**Shimano Di2 (experimental):** a 12-speed Di2 with built-in Bluetooth, or a wired system with its wireless unit, can act as a second controller: its paddles and buttons trigger the same actions. Checked on an Ultegra Di2 rear derailleur (RD-R8150): the D-Fly channels work and button mode's login reaches the passkey check; the button messages of button mode are still inferred and not yet confirmed on a bike. In button mode the derailleur does not shift while Swift Click is connected. See [Shimano Di2](docs/DI2.md).
 
 **Why not the left-hand Click V2?** It stays locked until the Zwift app gets it unlocked by Zwift's servers with your Zwift account, about once a day. The unlock is signed by Zwift and can't be reproduced offline, so Swift Click leaves the left side alone and tells you so if it's the only controller it finds. The right-hand Click V2 is never locked.
 
 ## How it works
 
 1. **Connect** your controller on the **Controller** page: choose *Zwift Click*, *Shimano Di2* or *Both*, then **Connect**. Under **Advanced**, choose *Auto-detect*, *Zwift Click V1* or *Zwift Click V2 · right side*; **Forget this controller** clears the saved one.
-2. **Connect** your riding app on the **Riding app** page: choose the app you ride with (*MyWhoosh, Incyclist and others*, or *TrainingPeaks Virtual*), then **Connect**.
+2. **Connect** your riding app on the **Riding app** page: choose the app you ride with, *MyWhoosh* or *TrainingPeaks Virtual* (new, being tested), then **Connect**. *MyWhoosh* also works for Incyclist and the other OpenBikeControl apps. A new installation asks this once at first launch.
 3. **Assign** an action to each gesture of each button, on the **Buttons** page.
 4. **Ride.** Swift Click runs in the background and sends each action the moment you press.
 
@@ -44,16 +44,20 @@ Each button recognises four gestures — five buttons on the Click V2, two on th
 
 Only **Simple** is active by default, so each press reacts instantly. Choose **Manage presses** on the Buttons page: a check box appears next to every gesture, tick the ones you want, then choose **Done**. Timings are adjustable under **Gesture timings**, below the button editor.
 
-To assign an action, click the gesture's slot on the diagram and pick a category (**MyWhoosh**, **Media**, **Mouse**, **Routines**, **Keyboard** or **Capture**), then the action. With a Click V1 the diagram shows its photo with **+** above and **−** below. Switching between Click V1 and Click V2 keeps every assignment; **+** is shared by both.
+To assign an action, click the gesture's slot on the diagram and pick a category (the riding app's, named **MyWhoosh** or **TPV**; **Media**, **Mouse**, **Routines**, **Keyboard** or **Capture**), then the action. With a Click V1 the diagram shows its photo with **+** above and **−** below. Switching between Click V1 and Click V2 keeps every assignment; **+** is shared by both.
+
+**Configurations.** The **Configuration** bar at the top of the Buttons page keeps several named sets of assignments, each tied to MyWhoosh or TrainingPeaks Virtual: **New** starts one from the current assignments, **Rename** and **Delete** change the selected one. Choosing a configuration of the other app switches the riding app too, and choosing another app on the **Riding app** page brings back the last configuration used with it. Junction and ERG intensity actions are cleared in a TPV configuration.
 
 ## MyWhoosh
 
 | Action | What it does |
 |---|---|
 | **Gear up / Gear down** | Shifts through MyWhoosh's virtual gears, sent over the network, so MyWhoosh doesn't need to be in front. |
-| **Move left / Move right** | Moves your rider across the road for as long as you hold, using OpenBikeControl *Steer* commands. A keyboard fallback (A / D) is available under **MyWhoosh options** on the Riding app page. |
+| **Move left / Move right** | Moves your rider across the road for as long as you hold, using OpenBikeControl *Steer* commands. A keyboard fallback (A / D) is available on the **MyWhoosh** card of **Settings** (*Directions sent by*). |
 | **Junction left / straight / right** | Chooses your road when MyWhoosh shows its direction tiles. |
-| **ERG intensity − / +** | Clicks the − or + button of MyWhoosh's *Intensity* bar during an ERG workout, 1 % to 10 % per press (set it under **MyWhoosh options** on the Riding app page). |
+| **ERG intensity − / +** | Clicks the − or + button of MyWhoosh's *Intensity* bar during an ERG workout, 1 % to 10 % per press (*ERG intensity step* on the **MyWhoosh** card of **Settings**). |
+
+The category also offers the other buttons the connected app announces (Brake, Pause, Next interval and more). With TrainingPeaks Virtual it is named **TPV** and has no junction or ERG intensity actions, which read MyWhoosh's screen.
 
 ![All MyWhoosh actions: gear up and down, move left and right, junction turns and ERG intensity, with coloured badges for the buttons already using them](docs/images/mywhoosh-actions.png)
 
@@ -74,7 +78,7 @@ Control what plays next to MyWhoosh without touching the keyboard:
 - **Left click** clicks wherever the pointer currently is.
 - **Click saved position** clicks a point you captured earlier (for example a *Skip ad* button), then returns the pointer where it was.
 
-To save a point, open **Actions → Mouse positions**, name it and choose **Capture position**: Swift Click hides for three seconds while you place the pointer. It records the window under the point, and refuses to click if that window isn't in front or the point is covered, so a click never lands in the wrong place.
+To save a point, open **My actions → Mouse positions**, name it and choose **Capture position**: Swift Click hides for three seconds while you place the pointer. It records the window under the point, and refuses to click if that window isn't in front or the point is covered, so a click never lands in the wrong place.
 
 ## Keyboard shortcuts
 
@@ -106,13 +110,13 @@ Recordings have no sound. Captures stay on your computer, in the folder you chos
 
 ## Applications and media targets
 
-Save the programs and websites you want to reach under **Actions → Applications and media**: MyWhoosh, any application, or a website (YouTube, Netflix, Deezer or your own address). Websites are matched by address, so a new video title doesn't break them, and the right tab is selected in Edge or Chrome (also Safari and Brave on a Mac). **Detect** finds MyWhoosh and the media players already open. Swift Click never minimizes or moves MyWhoosh.
+Save the programs and websites you want to reach under **My actions → Applications and media**: MyWhoosh, any application, or a website (YouTube, Netflix, Deezer or your own address). Websites are matched by address, so a new video title doesn't break them, and the right tab is selected in Edge or Chrome (also Safari and Brave on a Mac). **Detect** finds MyWhoosh and the media players already open. Swift Click never minimizes or moves MyWhoosh.
 
 ![Applications and media](docs/images/windows.png)
 
 ## Routines
 
-A routine chains several steps behind a single gesture. Build it visually under **Actions → Routines**: drag steps into the sequence, pick their target, reorder them with the mouse, then **Test** before saving.
+A routine chains several steps behind a single gesture. Build it visually under **My actions → Routines**: drag steps into the sequence, pick their target, reorder them with the mouse, then **Test** before saving.
 
 | Step | What it does |
 |---|---|
@@ -138,15 +142,16 @@ More detail in the [windows, clicks and routines guide](docs/ACTIONS.md).
 
 - **Appearance**: light, dark or follow the system.
 - **Language**: English or French, asked at first launch.
+- **Riding app** card, titled with the app you ride with. For MyWhoosh: *Directions sent by* (the network, the default, or the A / D keys), the *Direction key duration* and the *ERG intensity step*. For both apps: the **Local network** Swift Click uses for the riding app link.
 - **Screenshots and recordings**: the folder captures are saved to, what they show (MyWhoosh window or entire screen), and buttons to try a screenshot or a recording without a controller.
 - **Settings backup**: export everything to one local file and restore it later; a recovery copy is kept before every restore.
+- **Updates**: checked when you ask, or once a day if you accept when Swift Click asks. A new version shows a notice at the top of the Controller page with its release notes; download it, skip that version or be reminded at the next start. Nothing is downloaded or installed for you. Copies from the Microsoft Store are updated by the Store and don't show this card.
 
-Two groups of settings sit beside what they change. **Gesture timings** (double-press window, long-press and hold thresholds, repeat speed for volume and video) are under the button editor on **Buttons**. **MyWhoosh options** (lateral moves over the network, the default, or with the A / D keys; the key duration; the ERG intensity step) are on **Riding app**, and only appear with the MyWhoosh service.
+**Gesture timings** (double-press window, long-press and hold thresholds, repeat speed for volume and video) sit beside what they change, under the button editor on **Buttons**.
 
-**Help** holds the guides (controller, Di2, MyWhoosh, TrainingPeaks Virtual), connection trouble, the network and activity log, and:
+**Help** holds the guides (controller, Di2, and the one for your riding app), **Connection trouble?**, the **Activity log**, **About Swift Click**, and:
 
-- **Updates**: checked when you ask, or once a day if you accept when Swift Click asks. A new version shows a notice at the top of the Controller page with its release notes; download it, skip that version or be reminded at the next start. Nothing is downloaded or installed for you.
-- **Feedback**: report a problem or suggest an improvement; *Copy technical details* adds versions and connection states without any personal data. The same page links to the community and to Ko-fi if you'd like to support the project.
+- **Feedback and support**: report a problem or suggest an improvement; *Copy technical details* adds versions and connection states without any personal data. The same page links to the community and to Ko-fi if you'd like to support the project.
 
 ## Install
 
@@ -154,10 +159,10 @@ Two groups of settings sit beside what they change. **Gesture timings** (double-
    - **Windows**: the file ending in **Setup.exe**, then run it. Python is included. Or install it from the [Microsoft Store](https://apps.microsoft.com/detail/9P98HKQ8D164), which keeps it up to date without the unsigned-installer warning (a separate installation: move your settings with *Export settings* / *Restore settings*).
    - **Mac** (Apple Silicon): the file ending in **macOS-arm64.dmg**, then drag Swift Click to Applications. The first time, open it from System Settings → Privacy & Security → **Open Anyway**, then allow Bluetooth, Local Network, Accessibility, Screen Recording and browser Automation when asked.
 2. On **Controller**, choose your controller, wake it and choose **Connect**.
-3. On **Riding app**, choose **Connect**, then in MyWhoosh click the **OpenBikeControl** handlebar icon and accept with **YES**.
+3. On **Riding app**, choose your app and **Connect**. In MyWhoosh, click the **OpenBikeControl** handlebar icon and accept with **YES**; in TrainingPeaks Virtual, open the pairing screen and choose **Swift Click**.
 4. Assign your buttons on **Buttons**.
 
-Requires Windows 10 22H2 or Windows 11 (x64), or a Mac with Apple Silicon (M1 and later, macOS 13 or newer), with Bluetooth, and MyWhoosh on the same computer or local network. The Windows installer is unsigned and the Mac app is not notarized: the system may warn before opening them. Check the SHA-256 checksums attached to the release.
+Requires Windows 10 22H2 or Windows 11 (x64), or a Mac with Apple Silicon (M1 and later, macOS 13 or newer), with Bluetooth, and MyWhoosh or TrainingPeaks Virtual on the same computer or local network. The Windows installer is unsigned and the Mac app is not notarized: the system may warn before opening them. Check the SHA-256 checksums attached to the release.
 
 **Upgrading from 3.5:** close Swift Click and run the new installer over it. Every assignment, position, application and routine is kept, and your 3.5 settings are saved as `controller.pre-v6.json`. The [installation guide](docs/INSTALLATION.md) explains how to go back if needed.
 
@@ -189,14 +194,14 @@ The same card is in the app under **Help**:
 
 ## Open source
 
-Swift Click is free and open-source software, released under the [GNU General Public License v3.0](LICENSE). This repository holds all of it: the Bluetooth engine, the MyWhoosh link, the interface, the tests and the build scripts. To run it from source or build the installers, see the [development guide](docs/DEVELOPMENT.md); the [codebase map](#codebase) below shows where everything lives. Bug reports, ideas and pull requests are welcome.
+Swift Click is free and open-source software, released under the [GNU General Public License v3.0](LICENSE). This repository holds all of it: the Bluetooth engine, the riding app link, the interface, the tests and the build scripts. To run it from source or build the installers, see the [development guide](docs/DEVELOPMENT.md); the [codebase map](#codebase) below shows where everything lives. Bug reports, ideas and pull requests are welcome.
 
-Swift Click talks to MyWhoosh through [OpenBikeControl](https://github.com/OpenBikeControl/openbikecontrol-protocol), an open protocol published under the MIT licence.
+Swift Click talks to riding apps through [OpenBikeControl](https://github.com/OpenBikeControl/openbikecontrol-protocol), an open protocol published under the MIT licence.
 
 ## Codebase
 
 Python 3.12 with PySide6 for the interface, [Bleak](https://github.com/hbldh/bleak) for Bluetooth and
-python-zeroconf for the MyWhoosh link. Qt and Bluetooth share one asyncio loop through qasync.
+python-zeroconf for the riding app link. Qt and Bluetooth share one asyncio loop through qasync.
 
 ```text
 swift_click/                    the application · run it with  python -m swift_click
@@ -204,12 +209,17 @@ swift_click/                    the application · run it with  python -m swift_
 ├── app.py                      main window, startup and shutdown, the shared Qt/asyncio loop
 ├── core/                       shared logic, no interface
 │   ├── settings.py             configuration (schema 7): defaults, validation, migrations, actions
+│   ├── profiles.py             saved button configurations, each tied to one riding app
+│   ├── riding_app.py           the riding app in use (MyWhoosh or TPV), its window and its own actions
 │   ├── destinations.py         saved applications and websites, matched by identity or address
 │   ├── i18n.py                 English source text, French applied at run time
 │   └── paths.py                bundled resources, VERSION, per-user settings and log folders
 ├── ble/                        the Bluetooth engine
 │   ├── controller.py           Zwift Click V1 / right V2: scan, connect, decode buttons,
 │   │                           gestures (simple, double, long, hold), reconnection
+│   ├── di2.py                  Shimano Di2 link: finds the derailleur, button mode or D-Fly, routes presses
+│   ├── etube.py                Di2 protocol: E-TUBE login, button and D-Fly frames, write guard (no Bleak)
+│   ├── pairing.py              Bluetooth pairing with the Di2 passkey (Windows)
 │   └── oad.py                  optional keep-awake session for the right Click V2 1.2.0
 ├── obc/                        the riding app link (OpenBikeControl)
 │   ├── server.py               network service announced by mDNS; sends each app the buttons it takes
@@ -232,6 +242,10 @@ swift_click/                    the application · run it with  python -m swift_
 │   └── mac_native.py, mac_browser.py   macOS backends (Quartz, AppKit, Accessibility)
 ├── ui/                         the interface
 │   ├── desktop.py              pages, button editor, and the Controller, Riding app and Buttons pages
+│   ├── rail.py                 side rail: navigation, connection state, session button
+│   ├── devices_view.py         controller choice and the Di2 card on the Controller page
+│   ├── di2_diagram.py          picture of the Di2 levers with a badge on each switch
+│   ├── profiles_view.py        Configuration bar of the Buttons page
 │   ├── controls.py · theme.py · icons.py   shared widgets, light/dark colours, painted icons
 │   ├── about_view.py · app_support.py      Settings and Help pages, update check
 │   ├── updates.py              opt-in daily update check and the new-version notice
@@ -261,4 +275,4 @@ gesture, then looks up its action in the settings. Gears, steering and other rid
 the connected app through `obc/server.py`; media keys, shortcuts, clicks and routines go through `system/`. Start with
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) to run it from source, test and build it.
 
-Swift Click is an independent project by [benoitzelsmann](https://github.com/benoitzelsmann), not affiliated with Zwift or MyWhoosh. Product names and logos belong to their owners. Website: [swiftclick.org](https://swiftclick.org/). Feedback: [Facebook community](https://www.facebook.com/groups/1113287361465366/), [GitHub Issues](https://github.com/benoitzelsmann/swift-click/issues) or **Help** in the app.
+Swift Click is an independent project by [benoitzelsmann](https://github.com/benoitzelsmann), not affiliated with Zwift, MyWhoosh, TrainingPeaks or Shimano. Product names and logos belong to their owners. Website: [swiftclick.org](https://swiftclick.org/). Feedback: [Facebook community](https://www.facebook.com/groups/1113287361465366/), [GitHub Issues](https://github.com/benoitzelsmann/swift-click/issues) or **Help** in the app.

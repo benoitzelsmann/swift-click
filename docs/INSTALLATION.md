@@ -1,7 +1,8 @@
 # Installing Swift Click
 
 Swift Click 4.1 runs on Windows and on Macs with Apple Silicon. You need Bluetooth for
-the controller and MyWhoosh on the same computer or on the same local network.
+the controller and MyWhoosh, or TrainingPeaks Virtual (new, being tested), on the same
+computer or on the same local network.
 Supported controllers are the right-hand Zwift Click V2 (Y/A/B/Z/+) and the Zwift
 Click V1 (+ and −, firmware 1.1.0 or later).
 
@@ -23,6 +24,12 @@ folder is `%LOCALAPPDATA%\Programs\Swift Click`. Settings, backups and logs are
 stored separately in `%LOCALAPPDATA%\SwiftClick`. Each Windows account has its own
 settings.
 
+Swift Click is also in the [Microsoft Store](https://apps.microsoft.com/detail/9P98HKQ8D164),
+listed as **Swift Click Controller**. The Store copy shows no unsigned-installer warning
+and the Store keeps it up to date. It is a separate installation with its own settings,
+removed when you uninstall it: move your settings with **Export settings** / **Restore
+settings** (**Settings → Settings backup**).
+
 ## Mac (Apple Silicon)
 
 **SwiftClick-<version>-macOS-arm64.dmg** runs on Macs with M1 or later and macOS 13
@@ -31,15 +38,15 @@ or newer. Intel Macs are not supported.
 1. Open the .dmg and drag Swift Click to Applications.
 2. Open Swift Click. The app is not notarized by Apple, so macOS refuses the first
    launch: go to System Settings → Privacy & Security and click **Open Anyway**.
-3. Allow what Swift Click asks for: Bluetooth (controller), Local Network (MyWhoosh),
+3. Allow what Swift Click asks for: Bluetooth (controller), Local Network (riding app),
    Accessibility (keys, clicks, windows) and Automation for your browser (tabs).
 4. For junction and ERG intensity detection, screenshots and recordings, and window
    titles, Swift Click asks for
    **Screen Recording** the first time it needs it: turn it on in System Settings →
    Privacy & Security → Screen Recording (add Swift Click with **+** if it is not
    listed), then quit and reopen Swift Click. If the macOS firewall asks
-   whether Swift Click may accept incoming connections, choose **Allow**: MyWhoosh
-   connects to it.
+   whether Swift Click may accept incoming connections, choose **Allow**: your riding
+   app connects to it.
 
 After each update, macOS may ask for Accessibility and Screen Recording again: remove
 the old Swift Click entry from the list, then allow the new one. Settings are stored
@@ -48,14 +55,16 @@ To uninstall, quit Swift Click and move it from Applications to the Trash.
 
 ## First steps
 
-1. A new installation asks for English or French. You can change it later under
-   **Settings**.
+1. A new installation asks for English or French, then which app you ride with,
+   MyWhoosh or TrainingPeaks Virtual. Change the language later under **Settings**
+   and the app on the **Riding app** page.
 2. On **Controller**, choose your controller (*Zwift Click*, *Shimano Di2* or *Both*; under
    **Advanced**, *Auto-detect*, *Zwift Click V1* or *Zwift Click V2 · right side*), wake it and
    choose **Connect**.
-3. On **Riding app**, choose your app and **Connect**, then in MyWhoosh click the **OpenBikeControl**
+3. On **Riding app**, choose your app and **Connect**. In MyWhoosh, click the **OpenBikeControl**
    handlebar icon and accept with **YES**. If MyWhoosh reports *Dircon Service
    Unavailable*, accept the service installation, restart MyWhoosh and connect again.
+   In TrainingPeaks Virtual, open the pairing screen and choose **Swift Click**.
 4. Assign your buttons on **Buttons**.
 
 The left-hand Click V2 is not supported: it stays locked until the Zwift app has it
@@ -99,6 +108,19 @@ Going back from 4.1 to 4.0 keeps your settings, except that 4.0 does not know th
 Capture actions: if a gesture uses one, 4.0 reports that the settings could not be read
 and starts with the defaults. Set those gestures to another action (or **None**) in 4.1
 first, then install 4.0 again.
+
+Versions after 4.1 save settings in a new format (schema 7) for saved button
+configurations and the Shimano Di2. 4.1 and 4.0 cannot read it: opened as they are,
+they report that the settings could not be read and start with the defaults. The first
+start of the newer version saves the 4.0 or 4.1 file as `controller.pre-v7.json` in the
+settings folder. To go back to 4.1:
+
+1. Close Swift Click and copy the whole settings folder somewhere safe.
+2. In the settings folder, copy `controller.pre-v7.json` over `controller.json`.
+3. Install 4.1 again and start it.
+
+Changes made after the upgrade, such as configurations and the Di2, are not in
+`controller.pre-v7.json`.
 
 ## Removal
 

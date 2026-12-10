@@ -152,22 +152,33 @@ saved settings. Timings do not change which actions support Continuous hold.
 
 ## Riding app actions
 
-The **Riding app** category holds gears, steering and the app's own buttons: Brake, Pause, Resume,
+The first category of the action picker is named after the app you ride with, **MyWhoosh** or
+**TPV**. It holds gears, steering and the app's own buttons: Brake, Pause, Resume,
 Next interval, Difficulty + and −, U-turn, Camera view, HUD, Map, Power-ups 1 to 3 and Cruise
 control. Swift Click offers only the buttons the connected app announces; with no app connected
 it uses the list the last app sent. Brake and steering can stay down on a continuous hold.
-Junctions and ERG intensity are in the **MyWhoosh** category, shown only when Swift Click
-announces the MyWhoosh, Incyclist and others service.
+Junctions and ERG intensity read MyWhoosh's window: they are offered only with MyWhoosh.
 
-Choose the service on the **Riding app** page:
+Choose the app on the **Riding app** page, under *Which app do you ride with?*:
 
-- **MyWhoosh, Incyclist and others**: the OpenBikeControl network service.
-- **TrainingPeaks Virtual**: start the connection, then pair **Swift Click** in TrainingPeaks
+- **MyWhoosh**: the OpenBikeControl network service, also for Incyclist and the other
+  OpenBikeControl apps.
+- **TrainingPeaks Virtual** (new, being tested): start the connection, then pair **Swift Click** in TrainingPeaks
   Virtual's pairing screen.
+
+## Configurations
+
+The **Configuration** bar at the top of the **Buttons** page keeps several named sets of button
+assignments, each tied to MyWhoosh or TrainingPeaks Virtual. **New** starts one for the app you
+ride with, from the current assignments; **Rename** and **Delete** change the selected one (the
+last one cannot be deleted). Choosing a configuration of the other app switches the riding app
+too, and choosing another app on the **Riding app** page brings back the last configuration used
+with it, or starts one. Junction and ERG intensity actions are cleared in a TPV configuration.
 
 ## Di2 buttons
 
-*Experimental, not yet verified on a bike.* A connected Shimano Di2 appears beside the Click on the
+*Experimental. On an Ultegra RD-R8150 the D-Fly channels work; the button messages of button mode
+are not yet confirmed on a bike.* A connected Shimano Di2 appears beside the Click on the
 **Buttons** page, with chips to switch between the two. Every Di2 key takes the same gestures and actions as a Click button. In
 button mode there are up to eight keys (left and right: outer paddle, inner paddle, hood button,
 satellite button); in D-Fly mode four (Channel 1 to 4), where the Di2 itself reports simple, double and long presses. Keep real shifting in mind: in button mode the

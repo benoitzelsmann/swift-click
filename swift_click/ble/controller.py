@@ -3,16 +3,16 @@
 The Shimano Di2 has its own link (swift_click/ble/di2.py) and its own PressRouter;
 both routers deliver through Controller.emit, so actions behave the same.
 
-Wire format references: OpenBikeControl/bikecontrol prop_public/lib/protocol/
-zwift.pb.dart and zwift.pbenum.dart (active-low buttonMap, field 1).
+Wire format references: the Zwift protobuf definitions (zwift.pb.dart and
+zwift.pbenum.dart) published by OpenBikeControl contributors (active-low buttonMap, field 1).
 The left Click V2 minus mask is 0x100, verified against the actual 1.2.0
 controller's packet 23 08 ff fd ff ff 0f; Ride enum names differ.
 Only the right Click V2 pod (0x0A) is supported: the left pod (0x0B) stays
 locked until Zwift's server signs its daily challenge, so it is reported, not used.
 Click V1 (manufacturer byte 0x09) uses the same GATT service and RideOn handshake
 but reports 0x37 + ClickKeyPadStatus: field 1 plus, field 2 minus, ON (0) pressed,
-an absent field keeping the protobuf default ON. See bikecontrol
-lib/bluetooth/devices/zwift/zwift_click.dart and prop_public/lib/protocol/zwift.pb.dart.
+an absent field keeping the protobuf default ON. Same public sources: their Click V1
+device handler (zwift_click.dart) and zwift.pb.dart.
 """
 import asyncio
 import copy

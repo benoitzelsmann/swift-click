@@ -88,7 +88,7 @@ def send_video_key(action, stop=None):
         raise RuntimeError("Windows did not accept the arrow key")
 
 
-# Held keys: video arrows (extended scan codes) and MyWhoosh steering, which BikeControl maps to A/D.
+# Held keys: video arrows (extended scan codes) and MyWhoosh steering, on MyWhoosh's A/D keys.
 HELD_KEYS = {"seek_back": (0x25, 0x4B, True), "seek_forward": (0x27, 0x4D, True),
              "steer_left": (0x41, 0x1E, False), "steer_right": (0x44, 0x20, False)}
 

@@ -1,8 +1,8 @@
 # Microsoft Store package
 
-Swift Click is being published in the Microsoft Store as an **MSIX** package, under the name
-**Swift Click Controller** (Store ID `9P98HKQ8D164`). Version 4.1.0.0 was submitted for
-certification on 2026-12-08. The listing's privacy policy URL is
+Swift Click is published in the Microsoft Store as an **MSIX** package, under the name
+**Swift Click Controller** (Store ID `9P98HKQ8D164`, https://apps.microsoft.com/detail/9P98HKQ8D164).
+Version 4.1.0.0 was submitted for certification on 2026-12-08 and published on 2026-12-09. The listing's privacy policy URL is
 https://github.com/benoitzelsmann/swift-click/blob/main/docs/PRIVACY.md. The Store
 re-signs MSIX packages with Microsoft's certificate, so no code-signing certificate is
 needed, Store installs show no SmartScreen warning, and the Store installs updates.
@@ -40,7 +40,7 @@ submission needs a higher version than the last one, so a new Store package mean
 
 **4.1.0.0 is not the GitHub 4.1.0 code.** It was built locally from `main` after the `v4.1.0`
 tag (commits up to `92a3d85`: display-scale fix for junctions and ERG, Store detection, update
-notices). The next release (4.1.1 or 4.2.0) brings GitHub and the Store back to the same code;
+notices). The next release brings GitHub and the Store back to the same code;
 from then on, build the Store package from the tagged commit.
 
 ## Test locally

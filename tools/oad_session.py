@@ -1,6 +1,6 @@
 """One-shot OAD investigation, disabled without explicit erase acknowledgement.
 
-Recovered from BikeControl 7.4.0. Opening the session may erase the secondary
+Recovered from a public third-party controller app. Opening the session may erase the secondary
 firmware slot. It is NOT a normal BLE keepalive. No firmware blocks, enable,
 reboot, or repeated OAD sessions are sent. This module is not used by the app.
 """
