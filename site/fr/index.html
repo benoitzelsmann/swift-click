@@ -85,7 +85,7 @@
    "name": "Quelles applis vélo sont compatibles ?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "MyWhoosh est testé. TrainingPeaks Virtual est nouveau et pris en charge par Wahoo Direct Connect. Incyclist et d’autres applis OpenBikeControl devraient marcher. Les applis qui n’acceptent que des manettes Bluetooth, et Zwift, ne sont pas utilisables. Voir la liste complète."
+    "text": "MyWhoosh est testé. TrainingPeaks Virtual est nouveau et encore en test, par Wahoo Direct Connect. Incyclist et d’autres applis OpenBikeControl devraient marcher. Les applis qui n’acceptent que des manettes Bluetooth, et Zwift, ne sont pas utilisables. Voir la liste complète."
    }
   },
   {
@@ -138,10 +138,10 @@
   },
   {
    "@type": "Question",
-   "name": "Il manque des actions Appli vélo.",
+   "name": "Il manque des actions MyWhoosh ou TPV.",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Une appli vélo annonce les boutons qu’elle accepte, et Swift Click ne montre que ceux-là. Les intersections et l’intensité ERG lisent l’écran de MyWhoosh : elles n’apparaissent que lorsque Swift Click est réglé sur MyWhoosh, Incyclist et autres."
+    "text": "Une appli vélo annonce les boutons qu’elle accepte, et Swift Click ne montre que ceux-là. Les intersections et l’intensité ERG lisent l’écran de MyWhoosh : elles n’apparaissent que lorsque MyWhoosh est l’appli vélo choisie."
    }
   },
   {
@@ -258,7 +258,7 @@
       <div class="col r"><div class="call" id="call-a" data-k="A" style="--k:var(--a)"><h3><span class="key">A</span>Bouton A</h3><dl class="app-mw"><div><dt>Simple</dt><dd><img class="mw" src="../images/mywhoosh.png" alt="MyWhoosh" width="24" height="24">Intersection · droite</dd></div><div><dt>Long</dt><dd><span class="ic"><svg aria-hidden="true"><use href="#i-next"/></svg></span>Piste suivante</dd></div><div><dt>Maintien</dt><dd><img class="mw" src="../images/mywhoosh.png" alt="MyWhoosh" width="24" height="24">Tourner à droite</dd></div></dl><dl class="app-tpv"><div><dt>Simple</dt><dd><span class="ic"><svg aria-hidden="true"><use href="#i-bike"/></svg></span>Afficher / masquer le HUD</dd></div><div><dt>Long</dt><dd><span class="ic"><svg aria-hidden="true"><use href="#i-next"/></svg></span>Piste suivante</dd></div></dl></div><div class="call" id="call-plus" data-k="+" style="--k:var(--plus)"><h3><span class="key">+</span>Bouton +</h3><dl class="app-mw"><div><dt>Simple</dt><dd><span class="ic"><svg aria-hidden="true"><use href="#i-play"/></svg></span>Lecture / pause</dd></div><div><dt>Double</dt><dd><span class="ic"><svg aria-hidden="true"><use href="#i-camera"/></svg></span>Capture d’écran</dd></div><div><dt>Long</dt><dd><span class="ic"><svg aria-hidden="true"><use href="#i-replay"/></svg></span>Garder les 30 dernières secondes</dd></div></dl><dl class="app-tpv"><div><dt>Simple</dt><dd><span class="ic"><svg aria-hidden="true"><use href="#i-play"/></svg></span>Lecture / pause</dd></div><div><dt>Double</dt><dd><span class="ic"><svg aria-hidden="true"><use href="#i-camera"/></svg></span>Capture d’écran</dd></div><div><dt>Long</dt><dd><span class="ic"><svg aria-hidden="true"><use href="#i-replay"/></svg></span>Garder les 30 dernières secondes</dd></div></dl></div></div>
     </div>
     <p class="map-note app-mw"><span>Un exemple de réglage pour MyWhoosh. Chaque appui s’attribue sur la page Boutons.</span><span><img src="../images/mywhoosh.png" alt="" width="18" height="18"></span><span>action MyWhoosh</span></p>
-    <p class="map-note app-tpv"><span>Un exemple de réglage pour TrainingPeaks Virtual. Les actions Appli vélo proposées dépendent de ce que l’appli accepte.</span><span class="ic"><svg aria-hidden="true"><use href="#i-bike"/></svg></span><span>action Appli vélo</span></p>
+    <p class="map-note app-tpv"><span>Un exemple de réglage pour TrainingPeaks Virtual. Les actions TPV proposées dépendent de ce que l’appli accepte.</span><span class="ic"><svg aria-hidden="true"><use href="#i-bike"/></svg></span><span>action TPV</span></p>
   </div>
   </div>
 </section>
@@ -267,14 +267,14 @@
   <div class="in two">
     <div>
       <h2>Compatible avec les applis que vous utilisez</h2>
-      <p class="muted">Swift Click dialogue avec votre appli vélo sur le réseau local grâce à OpenBikeControl, un protocole ouvert pour manettes de guidon. Vous choisissez l’appli au premier lancement et pouvez en changer à tout moment sur la page Appli vélo.</p>
+      <p class="muted">Swift Click dialogue avec votre appli vélo sur le réseau local grâce à OpenBikeControl, un protocole ouvert pour manettes de guidon. Vous choisissez l’appli au premier lancement et pouvez en changer à tout moment sur la page Appli vélo. Choisissez aussi MyWhoosh pour Incyclist et les autres applis OpenBikeControl.</p>
     </div>
     <div>
       <ul class="apps" aria-label="Compatible avec les applis que vous utilisez">
-        <li><b><img class="lg" src="../images/mywhoosh.png" alt="" width="28" height="28">MyWhoosh</b><span class="how">MyWhoosh, Incyclist et autres</span><span class="tag ok">Testé</span></li>
+        <li><b><img class="lg" src="../images/mywhoosh.png" alt="" width="28" height="28">MyWhoosh</b><span class="how">MyWhoosh, par OpenBikeControl</span><span class="tag ok">Testé</span></li>
         <li><b><span class="lg"><svg aria-hidden="true"><use href="#i-bike"/></svg></span>TrainingPeaks Virtual</b><span class="how">TrainingPeaks Virtual, par Wahoo Direct Connect</span><span class="tag new">Nouveau · en test</span></li>
-        <li><b><span class="lg"></span>Incyclist</b><span class="how">MyWhoosh, Incyclist et autres</span><span class="tag soft">Devrait marcher</span></li>
-        <li><b><span class="lg"></span>VoxVelo, Vieta, Sueur, Velotoss, Strappo</b><span class="how">MyWhoosh, Incyclist et autres</span><span class="tag soft">Devraient marcher</span></li>
+        <li><b><span class="lg"></span>Incyclist</b><span class="how">Choisir MyWhoosh dans Swift Click</span><span class="tag soft">Devrait marcher</span></li>
+        <li><b><span class="lg"></span>VoxVelo, Vieta, Sueur, Velotoss, Strappo</b><span class="how">Choisir MyWhoosh dans Swift Click</span><span class="tag soft">Devraient marcher</span></li>
       </ul>
       <p class="fine">« Devrait marcher » veut dire que l’appli annonce prendre en charge OpenBikeControl et n’a pas encore été essayée. Les applis qui n’acceptent que des manettes Bluetooth (icTrainer, Biketerra, Ride Cave, Grimpa, Auuki) ne sont pas utilisables, ni Zwift. <a href="guides/riding-apps-zwift-click-openbikecontrol/">La liste complète</a>, avec des notes.</p>
     </div>
@@ -329,7 +329,7 @@
     <div class="row">
       <div>
         <h2>Votre manette, votre configuration</h2>
-        <p>Sur la page <strong>Boutons</strong>, cliquez sur un appui dans le schéma de votre manette et choisissez son action. Chaque bouton affiche ses appuis actifs côte à côte : toute la configuration tient sur un écran.</p>
+        <p>Sur la page <strong>Boutons</strong>, cliquez sur un appui dans le schéma de votre manette et choisissez son action. Chaque bouton affiche ses appuis actifs côte à côte : tout tient sur un écran. La barre <strong>Configuration</strong> garde plusieurs configurations, chacune liée à MyWhoosh ou à TPV : changer d’appli vélo ramène la dernière utilisée avec elle.</p>
       </div>
       <img class="shot" src="../images/app-buttons.png" alt="Page Boutons de Swift Click : chaque appui de Y, A, B, Z et + attribué à des actions de l’appli vélo, multimédia et de routine" width="1060" height="800" loading="lazy">
     </div>
@@ -341,7 +341,7 @@
     <div class="row flip">
       <div>
         <h2>Les actions de l’appli vélo, selon ce qu’elle permet</h2>
-        <p>Quand une appli vélo se connecte, elle annonce les boutons qu’elle accepte. Sous <strong>Appli vélo</strong>, Swift Click liste ceux-là et masque les autres. Sans appli connectée, il reprend la liste de la dernière fois.</p>
+        <p>Quand une appli vélo se connecte, elle annonce les boutons qu’elle accepte. Dans la catégorie qui porte le nom de votre appli, MyWhoosh ou TPV, Swift Click liste ceux-là et masque les autres. Sans appli connectée, il reprend la liste de la dernière fois.</p>
         <ul>
           <li><strong>Vitesses, direction et frein</strong>, par le réseau (frein et direction restent enfoncés pendant le maintien)</li>
           <li><strong>Pause, reprise, intervalle suivant</strong>, difficulté + / −, demi-tour</li>
@@ -359,10 +359,10 @@
       </div>
       <ol class="pages">
         <li><b>Manette</b><span>Connectez votre Zwift Click. Le modèle et « Oublier cette manette » sont sous Avancé.</span></li>
-        <li><b>Appli vélo</b><span>Choisissez MyWhoosh, Incyclist et autres, ou TrainingPeaks Virtual, et connectez.</span></li>
+        <li><b>Appli vélo</b><span>Choisissez MyWhoosh ou TrainingPeaks Virtual, et connectez. MyWhoosh sert aussi pour Incyclist et les autres applis OpenBikeControl.</span></li>
         <li><b>Boutons</b><span>Attribuez une action à chaque appui et réglez la durée des gestes.</span></li>
-        <li><b>Réglages</b><span>Apparence, langue, dossier des captures et vidéos, sauvegarde de vos réglages.</span></li>
-        <li><b>Aide</b><span>Guides, solutions de connexion, réseau et journal, à propos.</span></li>
+        <li><b>Paramètres</b><span>Apparence, langue, options de l’appli vélo et réseau local, dossier des captures et vidéos, sauvegarde de vos réglages, mises à jour.</span></li>
+        <li><b>Aide</b><span>Guides, solutions de connexion, journal d’activité, à propos et remarques.</span></li>
       </ol>
     </div>
   </div>
@@ -401,7 +401,7 @@
         <h2>Filmez votre sortie depuis le guidon</h2>
         <p>Nouveau dans la 4.1 : les actions Capture. Placez-les sur un appui Simple, Double ou Long, comme n’importe quelle autre action.</p>
         <ul>
-          <li><strong>Capture d’écran</strong> de la fenêtre MyWhoosh ou de l’écran entier</li>
+          <li><strong>Capture d’écran</strong> de la fenêtre de votre appli vélo ou de l’écran entier</li>
           <li><strong>Démarrer / arrêter l’enregistrement</strong> : une vidéo MP4 en pleine résolution, enregistrée au second appui</li>
           <li><strong>Garder les 30 dernières secondes</strong> : conservez le sprint ou l’arrivée que vous venez de faire</li>
         </ul>
@@ -412,10 +412,10 @@
     <div class="row flip">
       <div>
         <h2>Enregistré là où vous voulez</h2>
-        <p>La première fois que vous attribuez une action Capture, Swift Click demande quel dossier utiliser. Vous pouvez le changer à tout moment dans <strong>Réglages → Captures et enregistrements</strong>, choisir la fenêtre MyWhoosh ou l’écran entier, et essayer avec <strong>Prendre une capture</strong> et <strong>Démarrer l’enregistrement</strong>.</p>
+        <p>La première fois que vous attribuez une action Capture, Swift Click demande quel dossier utiliser. Vous pouvez le changer à tout moment dans <strong>Paramètres → Captures et enregistrements</strong>, choisir la fenêtre de votre appli vélo ou l’écran entier, et essayer avec <strong>Prendre une capture</strong> et <strong>Démarrer l’enregistrement</strong>.</p>
         <p>Ni Game Bar ni autre logiciel nécessaire, et rien n’est envoyé en ligne : les captures sont des fichiers dans votre dossier, et les 30 dernières secondes restent uniquement en mémoire pendant la session de la manette.</p>
       </div>
-      <img class="shot" src="../images/app-settings.png" alt="Page Réglages, carte Captures et enregistrements : dossier, que capturer, 30 dernières secondes et boutons d’essai" width="900" height="620" loading="lazy">
+      <img class="shot" src="../images/app-settings.png" alt="Page Paramètres, carte Captures et enregistrements : dossier, que capturer, 30 dernières secondes et boutons d’essai" width="900" height="620" loading="lazy">
     </div>
   </div>
 </section>
@@ -458,14 +458,14 @@
     </div>
     <div class="faq-list">
       <details><summary>Swift Click est-il vraiment gratuit ?</summary><p>Oui, et il est open source. Pas de compte, pas d’abonnement, pas de télémétrie. Les réglages, positions et journaux restent sur votre PC. Si vos sorties s’en trouvent meilleures, vous pouvez <a href="https://ko-fi.com/E0R52AQP7G">m’offrir un café sur Ko-fi</a>.</p></details>
-      <details><summary>Quelles applis vélo sont compatibles ?</summary><p>MyWhoosh est testé. TrainingPeaks Virtual est nouveau et pris en charge par Wahoo Direct Connect. Incyclist et d’autres applis OpenBikeControl devraient marcher. Les applis qui n’acceptent que des manettes Bluetooth, et Zwift, ne sont pas utilisables. Voir la <a href="guides/riding-apps-zwift-click-openbikecontrol/">liste complète</a>.</p></details>
+      <details><summary>Quelles applis vélo sont compatibles ?</summary><p>MyWhoosh est testé. TrainingPeaks Virtual est nouveau et encore en test, par Wahoo Direct Connect. Incyclist et d’autres applis OpenBikeControl devraient marcher. Les applis qui n’acceptent que des manettes Bluetooth, et Zwift, ne sont pas utilisables. Voir la <a href="guides/riding-apps-zwift-click-openbikecontrol/">liste complète</a>.</p></details>
       <details><summary>Comment l’utiliser avec TrainingPeaks Virtual ?</summary><p>Sur la page Appli vélo, choisissez TrainingPeaks Virtual et connectez, puis appairez Swift Click sur l’écran d’appairage de TPV. Le <a href="guides/zwift-click-trainingpeaks-virtual/">guide TrainingPeaks Virtual</a> l’explique pas à pas.</p></details>
       <details><summary>Quelles manettes sont prises en charge ?</summary><p>La Zwift Click V2 droite (boutons Y, A, B, Z et +) et la Zwift Click V1 (+ et −). Zwift Play et Zwift Ride ne sont pas pris en charge.</p></details>
       <details><summary>Pourquoi la Click V2 gauche n’est-elle pas prise en charge ?</summary><p>La Click V2 gauche reste verrouillée tant que l’application Zwift ne l’a pas fait déverrouiller par les serveurs de Zwift avec votre compte Zwift, environ une fois par jour. Ce déverrouillage est signé par Zwift et ne peut pas être reproduit hors ligne : Swift Click utilise donc le côté droit, qui n’est jamais verrouillé.</p></details>
       <details><summary>Est-ce que ça marche sur Mac, iPad, Android ou Apple TV ?</summary><p>Swift Click tourne sous Windows et, depuis la 4.0, sur les Mac Apple Silicon (M1 ou plus récent, macOS 13 ou plus récent). Il ne tourne pas sur Mac Intel, iPad, Android ni Apple TV. Votre appli vélo peut tourner sur le même ordinateur ou sur un autre appareil du même réseau, si l’appli le permet.</p></details>
       <details><summary>J’utilise Swift Click 4.0 ou 3.5. Comment mettre à jour ?</summary><p>Fermez Swift Click, puis lancez l’<a href="https://github.com/benoitzelsmann/swift-click/releases/download/v4.1.0/SwiftClick-4.1.0-Setup.exe">installateur 4.1.0</a> par-dessus votre version actuelle. Sur Mac, remplacez l’application dans Applications par l’<a href="https://github.com/benoitzelsmann/swift-click/releases/download/v4.1.0/SwiftClick-4.1.0-macOS-arm64.dmg">image disque 4.1.0</a>. Tout ce que vous avez réglé est conservé. Depuis la 3.5, vos anciens réglages sont aussi enregistrés sous <code>controller.pre-v6.json</code> au cas où vous voudriez revenir en arrière. Pour revenir à la 3.5, voir le <a href="https://github.com/benoitzelsmann/swift-click/blob/main/docs/INSTALLATION.md">guide d’installation</a> (en anglais).</p></details>
       <details><summary>Mon appli vélo ne se connecte pas.</summary><p>Vérifiez que les deux sont sur le même réseau, et que la page Appli vélo indique le service que votre appli utilise. Pour MyWhoosh, choisissez Connecter, puis cliquez sur l’icône OpenBikeControl dans MyWhoosh et acceptez avec YES. Pour TrainingPeaks Virtual, appairez Swift Click sur l’écran d’appairage de TPV. Si Windows le demande, autorisez Swift Click sur les réseaux privés. Toujours rien ? Redémarrez l’appli et reconnectez.</p></details>
-      <details><summary>Il manque des actions Appli vélo.</summary><p>Une appli vélo annonce les boutons qu’elle accepte, et Swift Click ne montre que ceux-là. Les intersections et l’intensité ERG lisent l’écran de MyWhoosh : elles n’apparaissent que lorsque Swift Click est réglé sur MyWhoosh, Incyclist et autres.</p></details>
+      <details><summary>Il manque des actions MyWhoosh ou TPV.</summary><p>Une appli vélo annonce les boutons qu’elle accepte, et Swift Click ne montre que ceux-là. Les intersections et l’intensité ERG lisent l’écran de MyWhoosh : elles n’apparaissent que lorsque MyWhoosh est l’appli vélo choisie.</p></details>
       <details><summary>Je ne peux mettre qu’une action par bouton.</summary><p>Seul Simple est actif par défaut. Allez dans Boutons → Gérer les appuis, cochez Double, Long ou Maintien, choisissez Terminer, puis attribuez des actions aux nouveaux emplacements.</p></details>
       <details><summary>Les boutons d’intersection ne font rien.</summary><p>MyWhoosh doit être visible à l’écran quand les vignettes de direction apparaissent. Si la direction demandée n’est pas proposée, rien n’est cliqué, volontairement.</p></details>
       <details><summary>Puis-je enregistrer ma sortie ?</summary><p>Oui, depuis la 4.1. Sur la page Boutons, donnez à un appui l’une des actions Capture : Capture d’écran, Démarrer / arrêter l’enregistrement ou Garder les 30 dernières secondes. Les vidéos sont des fichiers MP4 sans son, enregistrés dans le dossier de votre choix ; rien n’est envoyé en ligne. Le <a href="guides/record-mywhoosh-rides-zwift-click/">guide de l’enregistrement</a> l’explique pas à pas.</p></details>
