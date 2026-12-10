@@ -29,6 +29,12 @@ NAME_PREFIXES = ("RDR", "EWWU")
 EXCLUDED_PREFIXES = ("FCR",)
 REPLY_TIMEOUT_S = 3
 HEALTH_INTERVAL_S = 15
+# Time a login verdict may still arrive after the link dropped.
+DROP_GRACE_S = .2
+# Login writes rejected this many times in a row: stop and say so instead of searching forever.
+MAX_LOGIN_REFUSALS = 3
+LOGIN_REFUSED = ("The Di2 refused the login · press the button on the rear derailleur, "
+                 "check the passkey set in E-TUBE PROJECT, then click Connect")
 SIDE_LABELS = {"left": "Left", "right": "Right"}
 SWITCH_LABELS = {"outer": "outer paddle", "inner": "inner paddle", "hood": "hood button", "sat": "satellite"}
 
@@ -126,11 +132,13 @@ class Di2Link:
             self.state = "Disconnected"
 
     async def run(self):
+        refusals = 0
         try:
             while True:
                 delay = 1
                 try:
                     await self.connect_once()
+                    refusals = 0
                     self.event(f"disconnected after {int(time.time() - (self.connected_at or time.time()))} s · "
                                "reconnecting")
                 except asyncio.CancelledError:
@@ -140,6 +148,12 @@ class Di2Link:
                 except etube.LoginError as exc:
                     self.state = str(exc)
                     self.event(str(exc))
+                    refusals = refusals + 1 if exc.refused else 0
+                    if refusals >= MAX_LOGIN_REFUSALS:
+                        self.problem = "refused"
+                        self.state = LOGIN_REFUSED
+                        self.event(LOGIN_REFUSED)
+                        return
                     if exc.wrong_passkey:
                         self.problem = "passkey"
                         return  # Retrying the same passkey would only be refused again.
@@ -180,6 +194,8 @@ class Di2Link:
         async with BleakClient(device, timeout=15, disconnected_callback=lambda _: disconnected.set()) as client:
             self.firmware = await self.read_text(client, etube.FIRMWARE_CHAR)
             self.battery = await self.read_battery(client)
+            LOG.info("Di2 %s firmware %s, mode %s", self.settings["name"] or "?", self.firmware or "unknown",
+                     self.settings["input"])
             mode = self.settings["input"]
             if mode == "buttons" and wired_unit(self.firmware, self.settings["name"]):
                 mode = "dfly"
@@ -233,14 +249,23 @@ class Di2Link:
 
     async def open_button_mode(self, client, disconnected):
         replies = asyncio.Queue()
-        await client.start_notify(etube.AUTH_CONTROL, lambda _, data: replies.put_nowait(bytes(data)))
+        # E-TUBE PROJECT's order: read the challenge, subscribe to the verdicts, then write.
         nonce = bytes(await client.read_gatt_char(etube.AUTH_NONCE))
+        await client.start_notify(etube.AUTH_CONTROL, lambda _, data: replies.put_nowait(bytes(data)))
         first, second = etube.login_frames(nonce, self.settings["passkey"])
         self.state = "Logging in to the Di2…"
-        await self.write(client, etube.AUTH_CONTROL, first)
-        await self.login_reply(replies, 1, disconnected)
-        await self.write(client, etube.AUTH_CONTROL, second)
-        await self.login_reply(replies, 2, disconnected)
+        for step, frame in ((1, first), (2, second)):
+            nak = None
+            try:
+                await self.write(client, etube.AUTH_CONTROL, frame)
+            except Exception as exc:
+                if is_auth_error(exc):
+                    raise
+                # An RD-R8150 (firmware 4.1.0.0) answers every login write with ATT error 0x80, E-TUBE
+                # PROJECT's writes too, yet checks it and sends the verdict by indication: wait for it.
+                LOG.info("Di2 login step %d write answered with %s; waiting for the verdict", step, exc)
+                nak = exc
+            await self.login_reply(replies, step, disconnected, nak)
         await self.write(client, *etube.COMMAND_MODE)
         for characteristic in etube.RESPONSES:
             await client.start_notify(characteristic, self.notification(characteristic))
@@ -249,19 +274,30 @@ class Di2Link:
             # E-TUBE leaves each command time to answer before the next one.
             await asyncio.sleep(.1)
 
-    async def login_reply(self, replies, step, disconnected):
+    async def login_reply(self, replies, step, disconnected, nak=None):
+        """Wait for the 10 0s 0r verdict of login step `step`. `nak` is the error the write itself got."""
         deadline = time.monotonic() + REPLY_TIMEOUT_S
         while True:
             remaining = deadline - time.monotonic()
             if disconnected.is_set():
-                # Only an explicit refusal (below) proves a wrong passkey: a link that drops before any
-                # reply can be a weak signal or a sleeping Di2, so it is retried.
-                raise etube.LoginError("The Di2 disconnected during the login · retrying")
-            if remaining <= 0:
-                raise etube.LoginError("The Di2 did not answer the login · press a shifter and try again")
+                # After a wrong passkey the Di2 sends 10 01 02 and closes the link a few tens of
+                # milliseconds later: a verdict already on its way still counts.
+                remaining = min(remaining, DROP_GRACE_S)
+            elif remaining <= 0:
+                remaining = 0
             try:
-                frame = await asyncio.wait_for(replies.get(), min(remaining, .25))
+                frame = await asyncio.wait_for(replies.get(), max(min(remaining, .25), 0))
             except TimeoutError:
+                frame = None
+            if frame is None:
+                if nak is not None and (disconnected.is_set() or time.monotonic() >= deadline):
+                    raise etube.LoginError(f"The Di2 refused login step {step}", refused=True) from nak
+                if disconnected.is_set():
+                    # Only an explicit refusal (below) proves a wrong passkey: a link that drops before any
+                    # reply can be a weak signal or a sleeping Di2, so it is retried.
+                    raise etube.LoginError("The Di2 disconnected during the login · retrying")
+                if time.monotonic() >= deadline:
+                    raise etube.LoginError("The Di2 did not answer the login · press a shifter and try again")
                 continue
             reply = etube.login_reply(frame)
             if reply is None or reply[0] != step:

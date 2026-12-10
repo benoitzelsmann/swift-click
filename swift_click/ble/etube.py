@@ -8,6 +8,11 @@ bytes spell "SHIMANO_BLE". Sources, protocol facts only, no code reused:
   4.1.0.0: characteristic map of service 0x18FF, the two-step AES-128-ECB login
   on 0x2AF3/0x2AF4 and its replies 10 01 01 / 10 01 02 / 10 02 01, the session
   E-TUBE PROJECT opens after login, and the D-Fly frame on 0x2AC2.
+- Bike test on an Ultegra RD-R8150, firmware 4.1.0.0 (2026-12-10): D-Fly frames
+  on 0x2AC2 decode as below, with no login. The login writes to
+  0x2AF3 get ATT error 0x80, E-TUBE PROJECT's as well (Android log), but the
+  derailleur still checks them and sends 10 01 01 / 10 01 02 by indication;
+  after 10 01 02 it closes the link.
 - OpenBikeControl/bikecontrol issue #108 (public captures, Nov 2025): E-TUBE's
   write order after login, ending with 00 03 00 and 00 04 on 0x2AFA.
 - Shimano dealer's manual DM-RARD010: the rear derailleur does not shift while a
@@ -81,9 +86,11 @@ class WriteRefused(ValueError):
 
 
 class LoginError(RuntimeError):
-    def __init__(self, message, wrong_passkey=False):
+    def __init__(self, message, wrong_passkey=False, refused=False):
         super().__init__(message)
         self.wrong_passkey = wrong_passkey
+        # The login write got an ATT error and no verdict followed.
+        self.refused = refused
 
 
 # --- AES-128 encryption of one block (FIPS-197), enough for the login. ---

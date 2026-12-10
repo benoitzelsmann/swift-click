@@ -159,7 +159,8 @@ def refresh_devices(w, status):
     stopping = w.controller.di2.shutdown_lock.locked()
     state = ("Connected" if link["connected"] else "Searching…" if link["running"] or connecting
              else "Check the passkey" if link["problem"] == "passkey"
-             else "Pairing needed" if link["problem"] == "pairing" else "Not connected")
+             else "Pairing needed" if link["problem"] == "pairing"
+             else "Login refused" if link["problem"] == "refused" else "Not connected")
     w.di2_status.setText(state)
     w.di2_status.setToolTip(link["state"])
     set_live(w.di2_card, link["connected"])

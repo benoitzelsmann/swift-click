@@ -1,12 +1,13 @@
 # Shimano Di2
 
-> **Experimental, not yet verified on a bike.** The Di2 support follows what Shimano's protocol is
-> known to do, but the exact button messages are inferred and have not been confirmed on a real
-> Ultegra R8100 yet. Use it to help us check, and expect rough edges. The Zwift Click is unaffected.
+> **Experimental.** Checked on an Ultegra Di2 rear derailleur (RD-R8150, firmware 4.1.0.0): the
+> D-Fly channels work, and button mode's login reaches the passkey check. The button messages of
+> button mode are still inferred and have not been confirmed on a bike yet. Use it to help us check,
+> and expect rough edges. The Zwift Click is unaffected.
 
 Swift Click can use a Shimano Di2 as a second controller: the paddles, hood buttons and satellite
 buttons of your levers become buttons you assign actions to, exactly like the Click's buttons. A press
-goes to every connected riding app the same way a Click press does.
+goes to your riding app the same way a Click press does.
 
 ## What is supported
 
@@ -25,7 +26,8 @@ on your phone first. Swift Click never writes a setting to the Di2.
 | What you get | Every switch of both levers: outer paddle, inner paddle, hood button and satellite button, left and right (up to 8 keys) | Four keys, **Channel 1 to 4** |
 | Setup in E-TUBE | None | Assign the switches you want to D-Fly Ch1 to Ch4 first |
 | Real shifting | **Stops while Swift Click is connected**; comes back when it disconnects | Stays on |
-| Passkey and pairing | Needed | Needed |
+| Passkey | Needed | Not needed |
+| Pairing | Only if the system asks for it | Only if the system asks for it |
 | Gestures | Swift Click works out simple, double, long and hold from the switch states | The Di2 reports simple, double and long presses itself |
 
 Button mode opens the same session as E-TUBE PROJECT. While it is open the rear derailleur does
@@ -61,6 +63,9 @@ Bluetooth & devices, choose the Di2 and **Remove device** (on a Mac, forget it i
   If several Di2 systems are nearby, move the other bikes away.
 - **Wrong Di2 passkey / Check the passkey**: enter the one set in E-TUBE PROJECT, six digits. Swift Click
   stops trying so the Di2 does not lock you out.
+- **Login refused**: the Di2 rejected the login three times in a row without saying whether the passkey is right. Press the button on
+  the rear derailleur to wake it, check the passkey set in E-TUBE PROJECT, then click **Connect**. If it
+  keeps happening, use D-Fly, which needs no login.
 - **Pairing needed**: pair the Di2 in the system's Bluetooth settings with its passkey, then connect again.
 - **Connected but no button input**: you are probably on a wired 11-speed system, or your firmware
   sends a different message. Try D-Fly, and run the diagnostic below.

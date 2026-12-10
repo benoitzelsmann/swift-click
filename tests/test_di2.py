@@ -51,6 +51,22 @@ class FakeDi2:
             asyncio.get_running_loop().call_soon(self.callbacks[etube.AUTH_CONTROL], None, bytearray(reply))
 
 
+class NakDi2(FakeDi2):
+    """A derailleur that answers each login write with ATT error 0x80, then its verdict by indication,
+    and drops the link right after a wrong passkey, as an RD-R8150 on firmware 4.1.0.0 does."""
+
+    def __init__(self, *args, disconnected=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.disconnected = disconnected
+
+    async def write_gatt_char(self, characteristic, data, response=True):
+        await super().write_gatt_char(characteristic, data, response)
+        if characteristic == etube.AUTH_CONTROL:
+            if self.disconnected is not None and data != etube.login_frames(NONCE, self.passkey)[0]:
+                self.disconnected.set()  # the drop is seen before the verdict is read
+            raise OSError("Could not write value to characteristic handle 22: Protocol Error 0x80: Unknown")
+
+
 def owner(config=None):
     config = validate(config or copy.deepcopy(DEFAULT))
     events = []
@@ -134,6 +150,43 @@ class ButtonModeTests(unittest.IsolatedAsyncioTestCase):
                 await link.run()
         self.assertEqual(link.connect_once.await_count, 2)
         self.assertIsNone(link.problem)
+
+    async def test_login_write_nak_still_waits_for_the_verdict(self):
+        # RD-R8150 firmware 4.1.0.0: every login write gets ATT error 0x80, the verdict comes by indication.
+        link = Di2Link(owner()[0], Mock())
+        client = NakDi2()
+        await link.open_button_mode(client, asyncio.Event())
+        first, second = etube.login_frames(NONCE, "000000")
+        self.assertEqual(client.writes[:3], [(etube.AUTH_CONTROL, first), (etube.AUTH_CONTROL, second),
+                                             etube.COMMAND_MODE])
+
+    async def test_wrong_passkey_verdict_wins_over_the_drop_that_follows(self):
+        config = copy.deepcopy(DEFAULT)
+        config["di2"]["passkey"] = "123456"
+        link = Di2Link(owner(config)[0], Mock())
+        disconnected = asyncio.Event()
+        client = NakDi2(passkey="000000", disconnected=disconnected)
+        with self.assertRaises(etube.LoginError) as raised:
+            await link.open_button_mode(client, disconnected)
+        self.assertTrue(raised.exception.wrong_passkey)
+
+    async def test_rejected_login_write_without_verdict_is_a_refusal(self):
+        link = Di2Link(owner()[0], Mock())
+        client = FakeDi2()
+        client.write_gatt_char = AsyncMock(side_effect=OSError("Protocol Error 0x80: Unknown"))
+        with patch.object(di2_module, "REPLY_TIMEOUT_S", .05):
+            with self.assertRaises(etube.LoginError) as raised:
+                await link.open_button_mode(client, asyncio.Event())
+        self.assertTrue(raised.exception.refused)
+        self.assertFalse(raised.exception.wrong_passkey)
+
+    async def test_run_stops_after_repeated_login_refusals(self):
+        link = Di2Link(owner()[0], Mock())
+        link.connect_once = AsyncMock(side_effect=etube.LoginError("The Di2 refused login step 1", refused=True))
+        with patch.object(di2_module.asyncio, "sleep", AsyncMock()):
+            await asyncio.wait_for(link.run(), 1)
+        self.assertEqual(link.problem, "refused")
+        self.assertEqual(link.connect_once.await_count, di2_module.MAX_LOGIN_REFUSALS)
 
     async def test_run_stops_retrying_on_wrong_passkey(self):
         link = Di2Link(owner()[0], Mock())
