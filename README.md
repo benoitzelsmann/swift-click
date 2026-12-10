@@ -2,7 +2,7 @@
 
 Ride **MyWhoosh on Windows or Mac with a right-hand Zwift Click V2 or a Zwift Click V1**. Swift Click turns its buttons into gear changes, lateral moves, junction choices, media controls, keyboard shortcuts, mouse clicks, screenshots and screen recordings, and complete routines, so you never have to leave the saddle to reach the keyboard or the mouse.
 
-[Download for Windows and Mac](https://github.com/benoitzelsmann/swift-click/releases/latest) · [Website](https://swiftclick.org/) · [Community](https://www.facebook.com/groups/1113287361465366/) · [Report an issue](https://github.com/benoitzelsmann/swift-click/issues) · [Installation](docs/INSTALLATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Privacy](docs/PRIVACY.md) · [Open source (GPL-3.0)](#open-source)
+[Download for Windows and Mac](https://github.com/benoitzelsmann/swift-click/releases/latest) · [Microsoft Store](https://apps.microsoft.com/detail/9P98HKQ8D164) · [Website](https://swiftclick.org/) · [Community](https://www.facebook.com/groups/1113287361465366/) · [Report an issue](https://github.com/benoitzelsmann/swift-click/issues) · [Installation](docs/INSTALLATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Privacy](docs/PRIVACY.md) · [Open source (GPL-3.0)](#open-source)
 
 <a href="https://ko-fi.com/E0R52AQP7G"><img height="36" style="border:0px;height:36px;" src="https://storage.ko-fi.com/cdn/kofi6.png?v=6" border="0" alt="Buy Me a Coffee at ko-fi.com" /></a>
 
@@ -143,7 +143,7 @@ More detail in the [windows, clicks and routines guide](docs/ACTIONS.md).
 ## Install
 
 1. Download from [Releases](https://github.com/benoitzelsmann/swift-click/releases/latest):
-   - **Windows**: the file ending in **Setup.exe**, then run it. Python is included.
+   - **Windows**: the file ending in **Setup.exe**, then run it. Python is included. Or install it from the [Microsoft Store](https://apps.microsoft.com/detail/9P98HKQ8D164), which keeps it up to date without the unsigned-installer warning (a separate installation: move your settings with *Export settings* / *Restore settings*).
    - **Mac** (Apple Silicon): the file ending in **macOS-arm64.dmg**, then drag Swift Click to Applications. The first time, open it from System Settings → Privacy & Security → **Open Anyway**, then allow Bluetooth, Local Network, Accessibility, Screen Recording and browser Automation when asked.
 2. In **Connections**, choose your controller (or leave *Auto-detect*), wake it and choose **Connect**.
 3. Choose **Connect** for MyWhoosh, then in MyWhoosh click the **OpenBikeControl** handlebar icon and accept with **YES**.
