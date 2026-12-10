@@ -70,6 +70,8 @@ AROUND_PLACES = {
 AROUND_STRETCH = {"click_v2_right": (4, 3, 3, 3, 3, 4), "click_v1": (4, 3, 3, 3, 3, 4), "di2": (5, 5, 6, 6, 5, 5)}
 # Every card has the same width, within these bounds, and leans towards the picture.
 CARD_WIDTH = (200, 300)
+# The narrowest the Di2 levers are drawn beside their cards.
+DI2_PICTURE_MIN = 180
 MODEL_TITLES = {"click_v2_right": "Zwift Click V2 · Right", "click_v1": "Zwift Click V1"}
 
 
@@ -372,7 +374,7 @@ class ControllerEditor(QWidget):
         self.photo.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
         grid.addWidget(self.photo, 1, 2, 1, 2, Qt.AlignmentFlag.AlignCenter)
         self.di2_image = Di2Image()
-        self.di2_image.setMinimumSize(180, 151)
+        self.di2_image.setMinimumSize(DI2_PICTURE_MIN, 151)
         self.di2_image.setMaximumSize(400, 323)
         self.di2_image.hide()
         grid.addWidget(self.di2_image, 1, 2, 3, 2, Qt.AlignmentFlag.AlignCenter)
@@ -946,12 +948,26 @@ class ControllerEditor(QWidget):
         self.arrange()
         self.size_cards()
 
+    def available_width(self):
+        """The width the page can really give: a page wider than its scroll area is cut on the right."""
+        scroll = self.parentWidget()
+        while scroll is not None and not isinstance(scroll, QScrollArea):
+            scroll = scroll.parentWidget()
+        if scroll is None or scroll.widget() is None:
+            return self.width()
+        return self.width() - max(0, scroll.widget().width() - scroll.viewport().width())
+
     def size_cards(self):
         """One width for every card: what is left beside the picture, split between both sides."""
-        picture = 300 if getattr(self, "device", "click") == "di2" else 230
+        di2 = getattr(self, "device", "click") == "di2"
+        picture = 300 if di2 else 230
         spacing = self.grid.horizontalSpacing() * 4
+        available = self.available_width()
         low, high = CARD_WIDTH
-        width = max(low, min(high, (self.width() - picture - spacing) // 2))
+        if di2:
+            # A narrow window narrows the cards rather than push the levers out of sight.
+            low = max(150, min(low, (available - DI2_PICTURE_MIN - spacing) // 2))
+        width = max(low, min(high, (available - picture - spacing) // 2))
         if getattr(self, "card_width", None) != width:
             self.card_width = width
             for frame in self.cards.values():
@@ -973,16 +989,19 @@ class ControllerEditor(QWidget):
         kind = "di2" if di2 else self.model
         for column, weight in enumerate(AROUND_STRETCH[kind]):
             grid.setColumnStretch(column, weight)
+        # The levers span the rows that hold cards: an empty row would squeeze the others.
+        rows = max([AROUND_PLACES[kind][key][0] for key in self.keys if key in AROUND_PLACES[kind]] or [1])
         if di2:
-            picture.setMinimumWidth(200)
+            picture.setMinimumWidth(DI2_PICTURE_MIN)
             picture.setMaximumSize(560, 400)
-            grid.addWidget(picture, 1, 2, 4, 2)
+            grid.addWidget(picture, 1, 2, rows, 2)
         else:
             picture.setMinimumSize(100, 100)
             picture.setMaximumSize(300, 300)
             grid.addWidget(picture, 2, 2, 1, 2, align)
         for key, frame in self.cards.items():
-            if key in AROUND_PLACES[kind]:
+            # Only the cards shown: a hidden one would still bend the grid's row spacing.
+            if key in AROUND_PLACES[kind] and key in self.keys:
                 row, first, last = AROUND_PLACES[kind][key]
                 # Cards lean towards the picture: left ones to the right of their cell, and so on.
                 side = (Qt.AlignmentFlag.AlignRight if last <= 2 else Qt.AlignmentFlag.AlignLeft if first >= 3
@@ -990,7 +1009,7 @@ class ControllerEditor(QWidget):
                 # Re-add before showing: a parentless card would open as its own window.
                 grid.addWidget(frame, row, first, 1, last - first + 1, side | Qt.AlignmentFlag.AlignVCenter)
         # The Click photo takes the free height; Di2 cards spread along the levers' height.
-        for row in ((1, 2, 3, 4) if di2 else (2,)):
+        for row in (range(1, rows + 1) if di2 else (2,)):
             grid.setRowStretch(row, 1)
         # Show after placing: re-adding a visible widget to the grid hides it.
         for key, frame in self.cards.items():
@@ -1056,12 +1075,33 @@ RAIL_GROUPS = (
 )
 
 
+class PageScroll(QScrollArea):
+    """A page that scrolls; its content keeps the same right edge with or without the scroll bar,
+    so the header buttons do not shift from one page to the next."""
+
+    def __init__(self, page):
+        super().__init__()
+        self.setWidgetResizable(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setWidget(page)
+        layout = page.layout()
+        self.right = layout.contentsMargins().right() if layout is not None else 0
+        self.verticalScrollBar().rangeChanged.connect(lambda *_: self.balance())
+
+    def balance(self):
+        layout = self.widget().layout()
+        if layout is None:
+            return
+        bar = self.verticalScrollBar()
+        right = max(0, self.right - bar.sizeHint().width()) if bar.maximum() > 0 else self.right
+        margins = layout.contentsMargins()
+        if margins.right() != right:
+            margins.setRight(right)
+            layout.setContentsMargins(margins)
+
+
 def scroll_page(page):
-    scroll = QScrollArea()
-    scroll.setWidgetResizable(True)
-    scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-    scroll.setWidget(page)
-    return scroll
+    return PageScroll(page)
 
 
 class PhotoTile(QLabel):
@@ -1331,7 +1371,7 @@ def build_buttons_page(w):
     surface, content = card()
     content.setContentsMargins(20, 20, 20, 20)
     content.setSpacing(16)
-    box.addWidget(surface, 1)
+    box.addWidget(surface)
     # With both controllers, these tabs head the editor: which controller's buttons are shown.
     w.buttons_device = ChoiceGroup(translate=True)
     w.buttons_device.setAccessibleName("Controller shown")
@@ -1357,6 +1397,8 @@ def build_buttons_page(w):
     w.timing_settings = TimingSettings(w)
     w.timing_disclosure.body.addWidget(w.timing_settings)
     box.addWidget(w.timing_disclosure)
+    # The editor hugs its cards; a tall window leaves the free space below, not inside the card.
+    box.addStretch(1)
     return scroll_page(page)
 
 

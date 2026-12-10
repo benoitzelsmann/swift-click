@@ -70,6 +70,8 @@ def build_di2_card(w):
     info.addWidget(w.di2_status)
     w.di2_details = label("", "muted")
     info.addWidget(w.di2_details)
+    # Name and state at the top, as on the Click card, not spread down the picture's height.
+    info.addStretch()
     line.addLayout(info, 1)
     w.di2_connect = push("Connect", lambda: toggle_di2(w), True)
     w.di2_connect.setToolTip("Press a shifter to wake the Di2.")

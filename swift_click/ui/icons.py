@@ -554,9 +554,29 @@ def recording_icon(base):
 
 
 def app_logo(app=None):
-    """The logo of the riding app in use (MyWhoosh or TPV), or of the one named."""
+    """The logo of the riding app in use (MyWhoosh or TPV), or of the one named.
+
+    Drawn with rounded corners and a small margin, like the line icons: beside a label, a
+    full-bleed square would touch the text."""
     from swift_click.core import riding_app
-    return QIcon(str(resource("assets", riding_app.LOGOS[app or riding_app.current()])))
+    name = riding_app.LOGOS[app or riding_app.current()]
+    key = ("logo", name)
+    if key not in _CACHE:
+        source = QPixmap(str(resource("assets", name)))
+        side, inset = 144, 14
+        canvas = QPixmap(side, side)
+        canvas.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(canvas)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        target = QRectF(inset, inset, side - 2 * inset, side - 2 * inset)
+        outline = QPainterPath()
+        outline.addRoundedRect(target, 24, 24)
+        painter.setClipPath(outline)
+        painter.drawPixmap(target, source, QRectF(source.rect()))
+        painter.end()
+        _CACHE[key] = QIcon(canvas)
+    return _CACHE[key]
 
 
 def action_icon(action):

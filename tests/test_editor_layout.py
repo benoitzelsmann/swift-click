@@ -131,5 +131,22 @@ class EditorLayoutTests(unittest.TestCase):
             if key in w.editor.keys and field.isVisibleTo(w.editor) and field.text().replace("\n", " ") != field.full_text:
                 self.assertEqual(field.toolTip(), field.full_text)
 
+    def test_the_narrowest_window_shows_every_view_whole(self):
+        w = self.window
+        scroll = w.pages.widget(PAGE_BUTTONS)
+        for view in VIEWS:
+            for language in ("en", "fr"):
+                with self.subTest(view=view, language=language):
+                    self.show_view(view, language, 760)
+                    self.settle()
+                    # A page wider than its scroll area would be cut on the right, with no scroll bar.
+                    self.assertLessEqual(scroll.widget().width(), scroll.viewport().width())
+                    # Cards a row apart never touch.
+                    shown = sorted((w.editor.cards[key].geometry() for key in w.editor.keys), key=lambda r: (r.x(), r.y()))
+                    for upper, lower in zip(shown, shown[1:]):
+                        if upper.x() == lower.x():
+                            self.assertGreater(lower.top(), upper.bottom() + 1, view)
+
+
 if __name__ == "__main__":
     unittest.main()
