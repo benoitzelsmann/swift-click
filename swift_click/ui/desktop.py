@@ -893,37 +893,37 @@ class ControllerEditor(QWidget):
             frame.setAccessibleName(tr(key_label(key)))
         ink = "white" if key in ("plus", "minus") or key in DI2_KEYS else "#101822"
         badge.setStyleSheet(f"background:{COLORS[key]};color:{ink};border-radius:8px;font-weight:700")
-        # The badge heads the card, so the actions below get its whole width.
-        head = QHBoxLayout()
-        head.setSpacing(8)
-        head.addWidget(badge)
+        # The badge sits on the left of the card, beside the actions it starts.
+        # A Di2 card has a first row for its switch's name; a Click card starts with its actions.
+        first = 1 if key in DI2_KEYS else 0
+        grid.addWidget(badge, 0, 0, len(GESTURES) + first, 1, Qt.AlignmentFlag.AlignVCenter)
+        grid.setColumnMinimumWidth(0, badge.width())
+        grid.setHorizontalSpacing(8)
         if key in DI2_KEYS:
+            # The Di2 switch's name heads its actions, aligned with them.
             switch = label(key_label(key), "muted")
             switch.setStyleSheet("font-size:12px")
             switch.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-            head.addWidget(switch, 1)
-        else:
-            head.addStretch(1)
-        grid.addLayout(head, 0, 0, 1, 3)
+            grid.addWidget(switch, 0, 3)
         for index, kind in enumerate(GESTURES):
-            row = index + 1
+            row = index + first
             title = GESTURE_NAMES[kind]
             toggle = GestureCheck(f"{name} · {title}")
             toggle.clicked.connect(lambda checked, k=key, g=kind: self.enable_gesture(k, g, checked))
             self.enable_switches[key, kind] = toggle
-            grid.addWidget(toggle, row, 0)
+            grid.addWidget(toggle, row, 1)
             caption = label("Hold" if kind == "hold" else title, "muted")
             caption.setStyleSheet("font-size:12px")
-            grid.addWidget(caption, row, 1)
+            grid.addWidget(caption, row, 2)
             field = AssignmentButton(f"{name} · {title}")
             field.gesture = kind
             field.editor = self
             field.clicked.connect(lambda checked=False, select=field: self.edit_action(select))
             bindings[key, kind] = field
             field.setMinimumHeight(26)
-            grid.addWidget(field, row, 2)
+            grid.addWidget(field, row, 3)
             self.gesture_rows[key,kind] = (caption,field)
-        grid.setColumnStretch(2, 1)
+        grid.setColumnStretch(3, 1)
         self.cards[key] = frame
         return frame
 
@@ -985,7 +985,8 @@ class ControllerEditor(QWidget):
     def size_cards(self):
         """One width for every card: what is left beside the picture, split between both sides."""
         di2 = getattr(self, "device", "click") == "di2"
-        picture = 300 if di2 else 230
+        # The room kept for the picture in a narrow window: the cards need it for their badge on the left.
+        picture = 190 if di2 else 200
         spacing = self.grid.horizontalSpacing() * 4
         available = self.available_width()
         low, high = CARD_WIDTH
@@ -1098,7 +1099,7 @@ def make_page(title, subtitle="", action=None):
     from swift_click.ui.about_view import donate_link
     if donate_link():
         from swift_click.ui.rail import support_button
-        heading.addWidget(support_button(donate_link()), 0, Qt.AlignmentFlag.AlignTop)
+        heading.addWidget(support_button(donate_link()), 0, Qt.AlignmentFlag.AlignVCenter)
     layout.addLayout(heading)
     if subtitle:
         layout.addWidget(label(subtitle, "muted"))
@@ -1404,7 +1405,6 @@ def build_buttons_page(w):
     from swift_click.ui.connection_help import Disclosure
     from swift_click.ui.controls import ChoiceGroup
     from swift_click.ui.timing_view import TimingSettings
-    from swift_click.ui.icons import icon
     from swift_click.ui.profiles_view import ProfileBar
     page, box = make_page("Controller buttons", "")
     # Saved sets of assignments, each for one riding app.
@@ -1417,15 +1417,17 @@ def build_buttons_page(w):
     # With both controllers, these tabs head the editor: which controller's buttons are shown.
     w.buttons_device = ChoiceGroup(translate=True)
     w.buttons_device.setAccessibleName("Controller shown")
-    for text, value, symbol in (("Zwift Click", "click", "controller"), ("Shimano Di2", "di2", "levers")):
+    for text, value in (("Zwift Click", "click"), ("Shimano Di2", "di2")):
         w.buttons_device.addItem(text, value)
         tab = w.buttons_device.buttons[-1]
         tab.setObjectName("deviceTab")
-        tab.setIcon(icon(symbol))
         tab.setIconSize(QSize(22, 22))
-        tab.setMinimumWidth(190)
+    # The tabs show the devices themselves: the Click's photo and the Di2 lever drawing.
+    from swift_click.ui.rail import lever_pixmap
+    w.buttons_device.buttons[1].setIcon(QIcon(lever_pixmap(22, w.devicePixelRatioF())))
     w.buttons_device.currentIndexChanged.connect(lambda _: w.refresh())
-    content.addWidget(w.buttons_device)
+    # Configurations and controller tabs share one line.
+    w.profile_bar.add_trailing(w.buttons_device)
     w.buttons_note = label("", "muted")
     w.buttons_note.setWordWrap(True)
     w.buttons_note.hide()

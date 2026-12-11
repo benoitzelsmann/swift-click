@@ -6,9 +6,11 @@ build_di2_guide() and refresh_devices().
 import copy
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QHBoxLayout, QInputDialog, QLabel, QLineEdit, QVBoxLayout
 
 from swift_click.core.i18n import tr
+from swift_click.core.paths import resource
 from swift_click.core.settings import uses_click, uses_di2
 from swift_click.ui.rail import set_live
 from swift_click.ui.theme import color
@@ -197,7 +199,16 @@ def refresh_devices(w, status):
     if w.di2_status.property("statusColor") != status_color:
         w.di2_status.setStyleSheet(f"color:{status_color};font-weight:500")
         w.di2_status.setProperty("statusColor", status_color)
-    w.buttons_device.setVisible(click and di2 and w.editor.settings.currentIndex() == 0)
+    tabs = click and di2 and w.editor.settings.currentIndex() == 0
+    w.buttons_device.setVisible(tabs)
+    w.profile_bar.trailing[0].setVisible(tabs)
+    model = config.get("model", "click_v2_right")
+    if w.buttons_device.property("model") != model:
+        # The Click tab shows the photo of the model in use.
+        from swift_click.ui.desktop import CONTROLLER_PHOTOS
+        w.buttons_device.setProperty("model", model)
+        photo = CONTROLLER_PHOTOS.get(model, CONTROLLER_PHOTOS["click_v2_right"])[0]
+        w.buttons_device.buttons[0].setIcon(QIcon(str(resource("assets", photo))))
     shown = w.buttons_device.currentData() if click and di2 else ("di2" if di2 else "click")
     # The editor follows what the Di2 really sends: a wired unit answers on D-Fly channels even
     # when the setting says buttons.

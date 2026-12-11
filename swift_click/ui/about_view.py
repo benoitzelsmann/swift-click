@@ -7,7 +7,7 @@ from urllib.parse import quote
 
 from PySide6.QtCore import QSize, Qt, QUrl
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from swift_click.core.i18n import language
 from swift_click.core.paths import install_root, resource
@@ -103,31 +103,51 @@ def build_updates_card(w, box):
     w.update_url = ""
     w.update_release = None
     update_surface, update_content = card()
-    update_content.addWidget(label("Updates", size=18))
+    update_content.setContentsMargins(26, 18, 26, 18)
+    update_content.setSpacing(8)
+    # One line: the title and its hint, then the switch and the buttons.
+    update_line = QHBoxLayout()
+    update_line.setSpacing(16)
+    titles = QVBoxLayout()
+    titles.setSpacing(2)
+    titles.addWidget(label("Updates", size=18))
     automatic = automatic_choice(w) is True
     w.update_hint = label(HINTS[automatic], "muted")
-    update_content.addWidget(w.update_hint)
+    titles.addWidget(w.update_hint)
+    update_line.addLayout(titles, 1)
     w.automatic_updates = ToggleSwitch("Check automatically")
     w.automatic_updates.setChecked(automatic)
     w.automatic_updates.toggled.connect(lambda checked: set_automatic(w, checked))
-    update_content.addWidget(w.automatic_updates)
-    update_actions = ButtonRow()
+    update_line.addWidget(w.automatic_updates)
     w.update_button = push("Check for updates", lambda: w.launch(check_for_updates(w)))
     w.update_notes_button = push("What's new", lambda: show_release_notes(w, w.update_release))
     w.update_notes_button.hide()
     w.update_link = push("View release", lambda: open_link(w.update_url))
     w.update_link.hide()
-    update_actions.addWidget(w.update_button)
-    update_actions.addWidget(w.update_notes_button)
-    update_actions.addWidget(w.update_link)
-    update_actions.addStretch()
-    update_content.addWidget(update_actions)
-    w.update_status = label("", "muted")
+    for button in (w.update_button, w.update_notes_button, w.update_link):
+        update_line.addWidget(button)
+    update_content.addLayout(update_line)
+    # The result line only takes room once there is a result to show.
+    w.update_status = StatusLabel()
     update_content.addWidget(w.update_status)
     box.addWidget(update_surface)
     # The Microsoft Store updates its copies itself: GitHub downloads would add a second installation.
     from swift_click.core.paths import store_package
     update_surface.setVisible(not store_package())
+
+
+class StatusLabel(QLabel):
+    """A muted line that hides itself while it has nothing to say."""
+
+    def __init__(self):
+        super().__init__()
+        self.setObjectName("muted")
+        self.setWordWrap(True)
+        self.hide()
+
+    def setText(self, text):
+        super().setText(text)
+        self.setVisible(bool(text))
 
 
 class ButtonRow(QWidget):
@@ -218,7 +238,8 @@ def build_help_page(w):
     from swift_click.ui.app_support import copy_support_report
     notices = notices_dir()
     licenses = push("Third-party licenses", lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(notices))))
-    licenses.setEnabled(notices.is_dir())
+    # Only the installed app carries the licence folder: from source the button is left out.
+    licenses.setVisible(notices.is_dir())
     links.addWidget(licenses)
 
     surface, content = card()

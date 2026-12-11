@@ -41,6 +41,18 @@ class ProfileBar(QFrame):
             row.addWidget(button, 0, Qt.AlignmentFlag.AlignVCenter)
             self.actions[name] = button
         self.shown = None
+        self.row = row
+
+    def add_trailing(self, widget):
+        """A widget at the end of the bar, after a thin separator (the controller tabs)."""
+        from PySide6.QtWidgets import QFrame as Frame
+        line = Frame()
+        line.setObjectName("separator")
+        line.setFixedSize(1, 26)
+        self.row.addWidget(line, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.row.addWidget(widget, 0, Qt.AlignmentFlag.AlignVCenter)
+        # The separator goes with the widget it introduces.
+        self.trailing = (line, widget)
 
     def reload(self):
         """Rebuild the chips when the configurations or their names change."""

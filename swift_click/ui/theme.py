@@ -80,7 +80,7 @@ QLabel#brand { font-size:17px; font-weight:700; }
 QLabel#version { color:@muted; font-size:11px; font-weight:600; background:@subtle; border-radius:8px; padding:2px 8px; }
 QLabel#railCaption { color:@muted; font-size:12px; font-weight:600; padding:2px 6px 0 6px; }
 QFrame#railGroup { background:@nav; border:1px solid @border; border-radius:12px; }
-QPushButton#railItem { border:1px solid transparent; border-radius:9px; background:transparent; color:@muted; padding:6px 10px; font-weight:500; min-height:20px; text-align:left; }
+QPushButton#railItem { border:1px solid transparent; border-radius:10px; background:transparent; color:@muted; padding:6px 10px; font-weight:500; min-height:20px; text-align:left; }
 QPushButton#railItem:hover { color:@text; background:@hover; border-color:transparent; }
 QPushButton#railItem:checked { color:@text; background:@surface; border-color:@border; }
 QPushButton#railItem:focus { border-color:@accent; }
@@ -101,9 +101,9 @@ QFrame#card[live="true"] { background:@live; border-color:@live_line; }
 QFrame#binding { background:@surface; border:1px solid @border; border-radius:12px; }
 QFrame#binding[selected="true"] { background:@selection; border-color:@accent; }
 QFrame#profileBar { background:@surface; border:1px solid @border; border-radius:14px; }
-QPushButton#deviceTab { background:@subtle; border:1px solid @border; border-radius:12px; padding:10px 22px; font-size:15px; font-weight:600; color:@muted; }
+QPushButton#deviceTab { background:@subtle; border:1px solid @border; border-radius:10px; padding:8px 16px; min-height:20px; font-weight:600; color:@muted; }
 QPushButton#deviceTab:hover { border-color:@strong_border; color:@text; }
-QPushButton#deviceTab:checked { background:@selection; border:2px solid @accent; color:@text; }
+QPushButton#deviceTab:checked { background:@selection; border:1px solid @accent; color:@text; }
 QFrame#separator { background:@border; border:0; }
 QFrame#recoveryNotice { background:@selection; border-bottom:1px solid @accent; }
 QFrame#updateNotice { background:@selection; border:1px solid @accent; border-radius:16px; }
@@ -124,8 +124,8 @@ QPushButton#link { border:0; background:transparent; color:@accent; padding:6px 
 QPushButton#link:hover { background:transparent; text-decoration:underline; }
 QFrame#disclosure { border-top:1px solid @border; }
 QLabel#question { font-size:15px; font-weight:600; }
-QToolButton#support { background:@nav; color:@muted; border:1px solid @border; border-radius:9px; padding:5px 12px; font-size:13px; font-weight:500; min-height:18px; }
-QToolButton#support:hover { color:@text; background:@hover; }
+QToolButton#support { background:@surface; color:@text; border:1px solid @border; border-radius:10px; padding:0 16px; font-weight:500; }
+QToolButton#support:hover { color:@text; background:@hover; border-color:@strong_border; }
 QToolButton#support:focus { border-color:@accent; }
 QPushButton#danger:hover { border-color:@danger; background:@surface; }
 QPushButton#danger:disabled { color:@disabled; background:@disabled_surface; border-color:@border; }
@@ -133,7 +133,7 @@ QPushButton#quiet { border:1px solid transparent; background:transparent; color:
 QPushButton#quiet:hover { background:@hover; color:@text; }
 QPushButton#assignment { background:@subtle; border:1px solid transparent; border-radius:9px; padding:5px 9px; font-weight:500; min-height:16px; }
 QPushButton#assignment:hover { border-color:@accent; background:@surface; }
-QPushButton#choice, QPushButton#chip { background:@subtle; border:1px solid transparent; border-radius:10px; padding:8px 14px; }
+QPushButton#choice, QPushButton#chip { background:@subtle; border:1px solid transparent; border-radius:10px; padding:8px 16px; }
 QPushButton#choice:hover, QPushButton#chip:hover { border-color:@strong_border; background:@subtle; }
 QPushButton#choice:checked, QPushButton#chip:checked { background:@selection; border-color:@accent; color:@text; }
 QPushButton#chip:disabled { background:@disabled_surface; color:@disabled; }
@@ -141,9 +141,9 @@ QPushButton#option { background:@subtle; border:1px solid transparent; border-ra
 QPushButton#option:hover { border-color:@strong_border; background:@hover; }
 QPushButton#option:checked { background:@selection; border-color:@accent; color:@text; font-weight:600; }
 QLabel#pill { color:@text; font-size:12px; background:@subtle; border-radius:11px; padding:4px 10px; }
-QPushButton#category { background:@subtle; border:1px solid transparent; border-radius:12px; text-align:left; padding:13px 16px; }
+QPushButton#category { background:@subtle; border:1px solid transparent; border-radius:10px; text-align:left; padding:13px 16px; }
 QPushButton#category:hover { background:@hover; border-color:@strong_border; }
-QPushButton#languageChoice { text-align:left; padding:12px 16px 12px 76px; border-radius:12px; background:@subtle; border:1px solid transparent; }
+QPushButton#languageChoice { text-align:left; padding:12px 16px 12px 76px; border-radius:10px; background:@subtle; border:1px solid transparent; }
 QPushButton#languageChoice:hover { border-color:@strong_border; }
 QPushButton#languageChoice:checked { background:@selection; border:1px solid @accent; }
 

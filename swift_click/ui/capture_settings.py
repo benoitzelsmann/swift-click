@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QFileDialog, QFrame, QHBoxLayout, QMessageBox, QVB
 
 from swift_click.core import riding_app
 from swift_click.core.i18n import tr
-from swift_click.system.screen_capture import capture_folder, ready_folder, replay_assigned
+from swift_click.system.screen_capture import capture_folder, ready_folder
 
 
 def save_capture(owner, **changes):
@@ -65,48 +65,34 @@ class CaptureSettings(QFrame):
         box = QVBoxLayout(self)
         box.setContentsMargins(26, 20, 26, 20)
         box.setSpacing(10)
+        box.setSpacing(12)
         box.addWidget(label("Screenshots and recordings", size=18))
-        box.addWidget(label("Assign Screenshot, Start / stop recording or Save last 30 seconds "
-                            "to a button, in the Capture actions.", "muted"))
-        box.addWidget(label("Save to", size=16))
-        self.folder = label("", None)
-        self.folder.setProperty("i18nUserText", True)
-        self.folder.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        box.addWidget(self.folder)
+        # Where: the folder on the left, its buttons on the right.
         row = QHBoxLayout()
         row.setSpacing(10)
+        row.addWidget(label("Save to", size=15))
+        self.folder = label("", "muted")
+        self.folder.setProperty("i18nUserText", True)
+        self.folder.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        row.addWidget(self.folder, 1)
         row.addWidget(push("Change folder", self.choose_folder))
         row.addWidget(push("Open folder", self.open_folder))
         self.reset = push("Default folder", self.default_folder)
         row.addWidget(self.reset)
-        row.addStretch()
         box.addLayout(row)
-        box.addWidget(label("What to capture", size=16))
+        # What: the riding app's window or the whole screen.
+        choice = QHBoxLayout()
+        choice.setSpacing(10)
+        choice.addWidget(label("What to capture", size=15))
+        choice.addStretch(1)
         self.source = ChoiceGroup(translate=True)
         self.source.setAccessibleName("What to capture")
         # The riding app's window: its name follows the app chosen on the Riding app page.
         self.source.addItem("{app} window".format(app=riding_app.name()), "mywhoosh")
         self.source.addItem("Entire screen", "screen")
         self.source.currentIndexChanged.connect(self.choose_source)
-        box.addWidget(self.source)
-        self.source_note = label("The {app} window is recorded even behind other windows. ".format(app=riding_app.name())
-                                 + "A red REC badge shows while recording; it does not appear in the video.", "muted")
-        box.addWidget(self.source_note)
-        self.replay = label("", "muted")
-        self.replay_source = None
-        box.addWidget(self.replay)
-        # Try the settings without a controller: same actions as the buttons.
-        trials = QHBoxLayout()
-        trials.setSpacing(10)
-        self.shot = push("Take a screenshot", lambda: owner.launch(self.trial("capture_screenshot")))
-        self.record = push("Start recording", lambda: owner.launch(self.trial("capture_record")))
-        trials.addWidget(self.shot)
-        trials.addWidget(self.record)
-        trials.addStretch()
-        box.addLayout(trials)
-        self.result = label("", "muted")
-        self.result.hide()
-        box.addWidget(self.result)
+        choice.addWidget(self.source)
+        box.addLayout(choice)
         self.load()
 
     def settings(self):
@@ -121,36 +107,12 @@ class CaptureSettings(QFrame):
         self.source.blockSignals(blocked)
         self.refresh()
 
-    async def trial(self, action):
-        text = await self.owner.capture.run(action, self.owner.controller.config)
-        self.result.setText(text)
-        self.result.show()
-        self.owner.message(text)
-
     def refresh(self):
-        config = self.owner.controller.config
         app = riding_app.name()
         if getattr(self, "source_app", None) != app:
-            # English sources: the window translates them right after this refresh.
+            # English source: the window translates it right after this refresh.
             self.source_app = app
             self.source.setItemText(0, "{app} window".format(app=app))
-            self.source_note.setText("The {app} window is recorded even behind other windows. ".format(app=app)
-                                     + "A red REC badge shows while recording; it does not appear in the video.")
-        capture = getattr(self.owner, "capture", None)
-        recording = capture is not None and capture.recording_since is not None
-        wanted = "Stop recording" if recording else "Start recording"
-        if self.record.property("i18nSource_text") != wanted:
-            self.record.setText(wanted)
-        if not replay_assigned(config):
-            text = "Last 30 seconds: assign Save last 30 seconds to a button to keep them, at 720p (about 120 MB of memory)."
-        elif capture is not None and capture.replay_status:
-            text = "Last 30 seconds: " + capture.replay_status
-        else:
-            text = "Last 30 seconds: kept while the controller session runs."
-        # English source text; the window translates it on its next refresh.
-        if text != self.replay_source:
-            self.replay_source = text
-            self.replay.setText(tr(text))
 
     def save(self, **changes):
         try:

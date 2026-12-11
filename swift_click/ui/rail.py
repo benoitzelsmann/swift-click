@@ -36,6 +36,8 @@ def paint_levers(painter, rect, live):
     painter.restore()
 
 
+# The height of every push button under the theme (min-height 20, padding 8 + 8, border 1 + 1).
+BUTTON_HEIGHT = 38
 RAIL_WIDTH = 232
 COMPACT_WIDTH = 76
 COMPACT_BELOW = 900
@@ -53,6 +55,17 @@ def set_live(widget, live):
     if widget.property("live") != live:
         widget.setProperty("live", live)
         repolish(widget)
+
+
+def lever_pixmap(height, density=1.):
+    """The right lever of the Di2 drawing, reduced to height pixels (for the current theme)."""
+    from swift_click.ui.di2_diagram import HEIGHT, WIDTH, reduced
+    from swift_click.ui.theme import current_mode
+    start = 660  # Where the right lever's drawing begins, in the picture's grid.
+    width = round(height * (WIDTH - start) / HEIGHT)
+    pixmap = QPixmap(reduced(current_mode(), start, WIDTH, round(width * density), round(height * density)))
+    pixmap.setDevicePixelRatio(density)
+    return pixmap
 
 
 class RailButton(KeyboardButton):
@@ -138,16 +151,7 @@ class StatusRow(QFrame):
         self.show_picture(self.property("live") is True)
 
     def lever_picture(self):
-        """The right lever of the Di2 drawing, reduced to the row's picture size."""
-        from swift_click.ui.di2_diagram import HEIGHT, WIDTH, reduced
-        from swift_click.ui.theme import current_mode
-        start = 660  # Where the right lever's drawing begins, in the picture's grid.
-        density = self.picture.devicePixelRatioF()
-        height = self.picture.height()
-        width = round(height * (WIDTH - start) / HEIGHT)
-        pixmap = QPixmap(reduced(current_mode(), start, WIDTH, round(width * density), round(height * density)))
-        pixmap.setDevicePixelRatio(density)
-        return pixmap
+        return lever_pixmap(self.picture.height(), self.picture.devicePixelRatioF())
 
     def show_picture(self, live):
         logo = getattr(self, "logo", None)
@@ -346,8 +350,10 @@ def support_button(link):
     button.setToolTip("Support Swift Click on Ko-fi")
     button.setAccessibleName("Support Swift Click on Ko-fi")
     button.setIcon(coffee_icon())
-    button.setIconSize(QSize(18, 18))
+    button.setIconSize(QSize(16, 16))
     button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+    # As tall as every other button: 20 px of content, 8 px of padding above and below, the border.
+    button.setFixedHeight(BUTTON_HEIGHT)
     button.setCursor(Qt.CursorShape.PointingHandCursor)
     button.clicked.connect(lambda: about_view.open_link(link))
     return button
