@@ -345,6 +345,31 @@ class LeversImage(QWidget):
         paint_levers(painter, QRectF(self.rect()), not self.dim)
 
 
+class BindingCard(QFrame):
+    """A button's card. Pressing it with the mouse acts as pressing that button, to try
+    the assigned actions without the controller; its own fields keep their clicks."""
+    def __init__(self, key, editor):
+        super().__init__()
+        self.key, self.editor, self.down = key, editor, False
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.down = True
+            self.editor.simulate(self.key, True)
+            event.accept()
+        else:
+            super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton and self.down:
+            self.down = False
+            self.editor.simulate(self.key, False)
+            event.accept()
+        else:
+            super().mouseReleaseEvent(event)
+
+
 class ControllerEditor(QWidget):
     def __init__(self, bindings, window):
         super().__init__()
@@ -850,7 +875,7 @@ class ControllerEditor(QWidget):
 
 
     def binding_card(self, key, bindings):
-        frame = QFrame()
+        frame = BindingCard(key, self)
         frame.setObjectName("binding")
         grid = QGridLayout(frame)
         grid.setContentsMargins(10, 9, 10, 9)
@@ -1026,14 +1051,31 @@ class ControllerEditor(QWidget):
         # Only the keys of the view shown: resetting the lever switches keeps the D-Fly channels.
         return DI2_CHANNEL_KEYS if self.di2_input == "dfly" else DI2_BUTTON_KEYS
 
+    def simulate(self, key, down):
+        """Press or release a button from its card, through the same path as the controller."""
+        controller = self.window_owner.controller
+        router = controller.di2_router if key in DI2_KEYS else controller.router
+        held = set(router.held)
+        held = held | {key} if down else held - {key}
+        self.window_owner.launch(router.update(held))
+
     def set_pressed(self, pressed):
+        """Tint the cards of the buttons pressed, in the button's own colour."""
         pressed = set(pressed)
         for key in pressed ^ self.pressed:
             frame = self.cards.get(key)
-            if frame is not None:
-                frame.setProperty("selected", key in pressed)
-                frame.style().unpolish(frame)
-                frame.style().polish(frame)
+            if frame is None:
+                continue
+            frame.setProperty("selected", key in pressed)
+            if key in pressed:
+                tint = QColor(COLORS[key])
+                if tint.lightness() < 110:  # The dark badges (+, −, Di2) light up in the accent blue.
+                    tint = QColor(color("accent"))
+                frame.setStyleSheet(
+                    f"QFrame#binding {{ background: rgba({tint.red()},{tint.green()},{tint.blue()},60);"
+                    f" border: 1px solid {tint.name()}; }}")
+            else:
+                frame.setStyleSheet("")
         self.pressed = pressed
         self.di2_image.set_pressed(pressed)
 
@@ -1580,7 +1622,7 @@ def refresh_ui(w):
         "Stop session" if active else "Start session", active,
         not (w.stopping or stopping) if active else
         not (w.stopping or stopping or w.connecting_ble or getattr(w, "connecting_di2", False)))
-    w.editor.set_pressed(set(status["pressed"]) | set(status["di2"]["pressed"]))
+    w.editor.set_pressed(w.controller.router.lit() | w.controller.di2_router.lit())
     if w.editor.settings.currentIndex() == 1 and w.editor.rendered_language != language():
         w.editor.refresh_usage()
         w.editor.update_pending()

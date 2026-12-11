@@ -522,7 +522,7 @@ class MainWindow(QMainWindow):
     def refresh_token(self):
         """Live state shown by the interface; a change refreshes it without delay."""
         controller = self.controller
-        return (tuple(controller.router.held), controller.state, controller.connected, controller.battery,
+        return (tuple(sorted(controller.router.lit())), controller.state, controller.connected, controller.battery,
                 controller.events[0] if controller.events else None, controller.last_command,
                 controller.oad_status, controller.windows.result, controller.windows.pending_choice is not None,
                 self.capture.recording_since is not None, self.capture.replay_status,
@@ -530,7 +530,7 @@ class MainWindow(QMainWindow):
                 self.is_ready, self.link_failures,
                 bool(self.service_task and not self.service_task.done()),
                 bool(controller.task and not controller.task.done()), controller.shutdown_lock.locked(),
-                tuple(controller.di2_router.held), controller.di2.state, controller.di2.connected,
+                tuple(sorted(controller.di2_router.lit())), controller.di2.state, controller.di2.connected,
                 controller.di2.battery, controller.di2.running, getattr(self, "connecting_di2", False))
 
     def tick(self):

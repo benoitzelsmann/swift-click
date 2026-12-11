@@ -136,6 +136,8 @@ class PressRouter:
         self.blocked = set()
         self.jobs = set()
         self.stops = set()
+        # When each key was last pressed, so the interface can light its card even for a quick tap.
+        self.pressed_at = {}
 
     def launch(self, coroutine):
         task = asyncio.create_task(coroutine)
@@ -177,6 +179,7 @@ class PressRouter:
                     self.send(key,kind,state)
         for key in pressed - self.blocked:
             if key not in self.held:
+                self.pressed_at[key] = self.clock()
                 if key not in self.config["buttons"]:
                     continue
                 first = self.pending.pop(key,None)
@@ -234,6 +237,11 @@ class PressRouter:
             if action in ("whoosh_left","whoosh_right"):
                 return  # The focus service owns key-down until this press is released.
             await asyncio.sleep(interval)
+
+    def lit(self, now=None, linger=.45):
+        """Keys held, or pressed a moment ago: a tap stays visible long enough to see."""
+        now = self.clock() if now is None else now
+        return set(self.held) | {key for key, at in self.pressed_at.items() if now - at < linger}
 
     def reset(self, *, suppress=False):
         self.blocked = set(self.held) if suppress else set()
