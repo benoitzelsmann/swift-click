@@ -29,6 +29,20 @@ DI2_GUIDE = (
 )
 
 
+# Assigning D-Fly channels happens once, in Shimano's own app; Swift Click never writes a Di2 setting.
+DFLY_GUIDE = (
+    "D-Fly channels keep real shifting: the paddles still shift, and only the switches you set to a "
+    "channel reach Swift Click. Up to four channels, each with a simple, double and long press.",
+    "<b>1. Open E-TUBE PROJECT Cyclist</b> on your phone and connect to the bike.",
+    "<b>2. Go to Customize, then Switch function</b>, and pick a switch that does not shift: "
+    "the hood buttons or the satellite buttons are the usual choice.",
+    "<b>3. Set it to D-FLY Ch.1</b> (then the next switch to Ch.2, and so on up to Ch.4), and tap <b>Apply</b>.",
+    "<b>4. Close E-TUBE PROJECT</b>, choose <b>D-Fly channels</b> above, and click <b>Connect</b>.",
+    "<b>5. Press each switch:</b> Button input shows Ch1 to Ch4. Assign them on the Buttons page.",
+    "A wired 11-speed system with the EW-WU111 unit is set up the same way in E-TUBE PROJECT.",
+)
+
+
 def _widgets():
     from swift_click.ui.desktop import card, label, push
     return card, label, push
@@ -119,6 +133,17 @@ def build_di2_guide(w):
     return w.di2_guide
 
 
+def build_dfly_guide(w):
+    from swift_click.ui.connection_help import Disclosure
+    _, label, _ = _widgets()
+    w.dfly_guide = Disclosure("Set up the D-Fly channels")
+    for step in DFLY_GUIDE:
+        text = label(step)
+        text.setTextFormat(Qt.TextFormat.RichText)
+        w.dfly_guide.body.addWidget(text)
+    return w.dfly_guide
+
+
 def _di2_name(config):
     name = config["di2"]["name"]
     return "Shimano Di2" + (f" · {name}" if name else "")
@@ -150,7 +175,7 @@ def refresh_devices(w, status):
         w.devices_choice.blockSignals(blocked)
     for widget in (w.click_card, w.click_advanced, w.controller_guide, w.rail.rows["click"]):
         widget.setVisible(click)
-    for widget in (w.di2_card, w.di2_guide, w.rail.rows["di2"]):
+    for widget in (w.di2_card, w.di2_guide, w.dfly_guide, w.rail.rows["di2"]):
         widget.setVisible(di2)
     links = getattr(w, "guide_links", {})
     if links:
@@ -182,7 +207,8 @@ def refresh_devices(w, status):
     w.di2_details.setVisible(bool(details))
     buttons_mode = (link["mode"] or config["di2"]["input"]) == "buttons"
     w.di2_note.setText("While connected, the paddles act as buttons and the derailleur does not shift."
-                       if buttons_mode else "Real shifting stays on; only switches set to D-Fly channels reach Swift Click.")
+                       if buttons_mode else "Real shifting stays on; only switches set to D-Fly channels reach Swift Click. "
+                       "See Set up the D-Fly channels below.")
     busy = link["running"] or link["connected"]
     action_button(w.di2_connect, "Searching…" if connecting else "Disconnect" if busy else "Connect",
                   not busy and not connecting, not (connecting or stopping))
@@ -269,6 +295,8 @@ def choose_di2_input(w, value):
         blocked = w.di2_input.blockSignals(True)
         w.di2_input.setCurrentIndex(w.di2_input.findData(w.controller.config["di2"]["input"]))
         w.di2_input.blockSignals(blocked)
+    elif value == "dfly":
+        w.dfly_guide.toggle.setChecked(True)  # the channels need setting up once in E-TUBE
     w.refresh()
 
 

@@ -69,7 +69,7 @@ AROUND_PLACES = {
             "di2_ch1": (1, 0, 1), "di2_ch2": (2, 0, 1), "di2_ch3": (1, 4, 5), "di2_ch4": (2, 4, 5)}}
 AROUND_STRETCH = {"click_v2_right": (4, 3, 3, 3, 3, 4), "click_v1": (4, 3, 3, 3, 3, 4), "di2": (5, 5, 6, 6, 5, 5)}
 # Every card has the same width, within these bounds, and leans towards the picture.
-CARD_WIDTH = (200, 300)
+CARD_WIDTH = (200, 340)
 # The narrowest the Di2 levers are drawn beside their cards.
 DI2_PICTURE_MIN = 180
 MODEL_TITLES = {"click_v2_right": "Zwift Click V2 · Right", "click_v1": "Zwift Click V1"}
@@ -986,7 +986,7 @@ class ControllerEditor(QWidget):
         """One width for every card: what is left beside the picture, split between both sides."""
         di2 = getattr(self, "device", "click") == "di2"
         # The room kept for the picture in a narrow window: the cards need it for their badge on the left.
-        picture = 190 if di2 else 200
+        picture = 190 if di2 else 150
         spacing = self.grid.horizontalSpacing() * 4
         available = self.available_width()
         low, high = CARD_WIDTH
@@ -1190,7 +1190,7 @@ def action_button(button, text, primary, enabled=True):
 def build_controller_page(w):
     from swift_click.ui.connection_help import CONTROLLER_STEPS, Disclosure, GuidePanel
     from swift_click.ui.controls import ChoiceGroup
-    from swift_click.ui.devices_view import build_devices, build_di2_card, build_di2_guide
+    from swift_click.ui.devices_view import build_devices, build_di2_card, build_di2_guide, build_dfly_guide
     page, box = make_page("Controller")
     box.setSpacing(14)
     # The landing page carries the new-version notices: the question asked once, then the offer.
@@ -1252,6 +1252,7 @@ def build_controller_page(w):
     # Both guides after both cards, so the Di2 card sits right below the Click card.
     box.addWidget(w.controller_guide)
     box.addWidget(build_di2_guide(w))
+    box.addWidget(build_dfly_guide(w))
     box.addStretch(1)
     return scroll_page(page)
 

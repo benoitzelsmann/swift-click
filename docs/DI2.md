@@ -35,6 +35,21 @@ Button mode opens the same session as E-TUBE PROJECT. While it is open the rear 
 indoor riding with a trainer where the Di2 only drives the app, that is the point: the paddles become
 free buttons. Pick D-Fly if you want to keep shifting.
 
+## Set up the D-Fly channels
+
+Do this once, in Shimano's app. Swift Click never writes a setting to the Di2.
+
+1. Open **E-TUBE PROJECT Cyclist** on your phone and connect to the bike.
+2. Go to **Customize**, then **Switch function**, and pick a switch that does not shift. The hood
+   buttons and the satellite buttons are the usual choice; the paddles keep shifting.
+3. Set it to **D-FLY Ch.1**, the next switch to **Ch.2**, and so on up to **Ch.4**, then tap **Apply**.
+4. Close E-TUBE PROJECT, choose **D-Fly channels** on the Di2 card, and click **Connect**.
+5. Press each switch: **Button input** shows **Ch1** to **Ch4**. Assign them on **Buttons**; each
+   channel has a simple, double and long press.
+
+On the Ultegra RD-R8150 we tested, the two hood buttons came already set to Ch1 and Ch2. A wired
+11-speed system with the EW-WU111 unit is set up the same way in E-TUBE PROJECT.
+
 ## Connect
 
 1. Close E-TUBE PROJECT on your phone.
