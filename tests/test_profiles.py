@@ -21,15 +21,28 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(config["buttons"]["a"]["short"], "shift_up")
         self.assertIs(profiles.ensure(config, "tpv", "TPV"), config)
 
-    def test_another_app_starts_without_the_actions_only_the_first_understands(self):
+    def test_a_fresh_setup_starts_with_the_app_defaults(self):
+        config = fresh()
+        self.assertEqual(config["buttons"]["plus"]["short"], "shift_up")
+        self.assertEqual(config["buttons"]["b"]["short"], "shift_down")
+        self.assertEqual(config["buttons"]["z"]["short"], "junction_left")
+        self.assertEqual(config["buttons"]["di2_right_outer"]["short"], "shift_down")
+        # Single presses only: a double press would delay every single one.
+        self.assertFalse(any(flags[kind] for flags in config["enabled"].values() for kind in ("double", "long", "hold")))
+        self.assertEqual(validate(config)["buttons"], config["buttons"])
+        for app in ("mywhoosh", "tpv"):
+            validate(dict(copy.deepcopy(config), **profiles.defaults(app)))
+
+    def test_another_app_starts_from_its_own_defaults(self):
         config = fresh()
         config["buttons"]["a"]["short"] = "junction_left"
         config["buttons"]["y"]["short"] = "intensity_up"
         config["buttons"]["z"]["short"] = "shift_down"
         config = profiles.for_app(validate(config), "tpv", "TPV")
         self.assertEqual(profiles.active(config)["app"], "tpv")
-        self.assertEqual((config["buttons"]["a"]["short"], config["buttons"]["y"]["short"]), ("none", "none"))
-        self.assertEqual(config["buttons"]["z"]["short"], "shift_down")
+        self.assertEqual((config["buttons"]["a"]["short"], config["buttons"]["y"]["short"]),
+                         ("whoosh_right", "obc_camera"))
+        self.assertEqual(config["buttons"]["z"]["short"], "whoosh_left")
         # Back to MyWhoosh: its own configuration returns whole.
         config = profiles.for_app(validate(config), "mywhoosh", "MyWhoosh")
         self.assertEqual(config["buttons"]["a"]["short"], "junction_left")
@@ -53,7 +66,7 @@ class ProfileTests(unittest.TestCase):
         config["buttons"]["b"]["short"] = "volume_up"
         config = profiles.delete(validate(config), erg)
         self.assertEqual(config["profile"], first)
-        self.assertEqual(config["buttons"]["b"]["short"], "none")
+        self.assertEqual(config["buttons"]["b"]["short"], "shift_down")
         self.assertEqual(list(config["profiles"]), [first])
 
     def test_saved_configurations_are_repaired_rather_than_refused(self):

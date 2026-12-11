@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
 from qasync import QEventLoop
 
 from swift_click.core.paths import config_dir, log_dir, resource, version
-from swift_click.ble.controller import DEFAULT, Controller
+from swift_click.ble.controller import Controller
 from swift_click.obc.server import DEFAULT_PORTS, Shifter, local_ip
 from swift_click.obc.server import main as run_server
 
@@ -363,11 +363,13 @@ class MainWindow(QMainWindow):
             self.refresh()
 
     def restore_assignments(self):
+        from swift_click.core import profiles, riding_app
         config = copy.deepcopy(self.controller.config)
-        # Reset only the controller shown on the Buttons page.
+        # Reset only the controller shown on the Buttons page, to the riding app's defaults.
+        start = profiles.defaults(riding_app.current())
         for key in self.editor.device_keys():
-            config["buttons"][key] = DEFAULT["buttons"][key].copy()
-            config["enabled"][key] = DEFAULT["enabled"][key].copy()
+            config["buttons"][key] = start["buttons"][key]
+            config["enabled"][key] = start["enabled"][key]
         try:
             self.controller.save(config)
         except (OSError, ValueError) as error:

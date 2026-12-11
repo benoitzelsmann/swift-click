@@ -154,9 +154,9 @@ class RidingAppWindowTests(unittest.TestCase):
         w.service_choice.choose(w.service_choice.findData(DIRECT_CONNECT))
         config = w.controller.config
         self.assertEqual(sorted(p["name"] for p in config["profiles"].values()), ["MyWhoosh", "TPV"])
-        # TPV has no junction buttons: that assignment stays with the MyWhoosh configuration.
-        self.assertEqual(w.bindings["a", "short"].action, "none")
-        self.assertEqual(w.bindings["y", "short"].action, "shift_up")
+        # TPV starts from its own defaults; the junction button stays with the MyWhoosh configuration.
+        self.assertEqual(w.bindings["a", "short"].action, "whoosh_right")
+        self.assertEqual(w.bindings["y", "short"].action, "obc_camera")
         self.assertEqual(w.profile_bar.choice.currentText(), "TPV")
         w.service_choice.choose(w.service_choice.findData(OPENBIKECONTROL))
         self.assertEqual(w.bindings["a", "short"].action, "junction_left")

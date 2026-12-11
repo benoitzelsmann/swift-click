@@ -194,7 +194,7 @@ class DesktopTests(unittest.TestCase):
         self.window.change_appearance("light")
 
     def test_right_button_settings_survive_reopening(self):
-        for key, kind, action in (("y","long","volume_down"), ("b","short","mouse_click"), ("plus","short","shift_up")):
+        for key, kind, action in (("y","long","volume_down"), ("b","short","mouse_click"), ("plus","short","shift_down")):
             select = self.window.bindings[key, kind]
             select.click()
             editor = self.window.editor
@@ -836,7 +836,7 @@ class DesktopTests(unittest.TestCase):
         controller.save(config)
         w.restore_assignments()
         self.assertEqual(controller.config["buttons"]["y"]["short"], "shift_up")
-        self.assertEqual(controller.config["buttons"]["di2_ch1"]["short"], "none")
+        self.assertEqual(controller.config["buttons"]["di2_ch1"]["short"], "junction_left")  # MyWhoosh default
         w.devices_choice.choose(w.devices_choice.findData("both"))
         self.assertTrue(visible(w.buttons_device))
         self.assertFalse(w.click_card.isHidden() or w.di2_card.isHidden())
@@ -1232,7 +1232,7 @@ class DesktopTests(unittest.TestCase):
         page.save_name.click()
         self.assertEqual(self.window.pages.currentIndex(),PAGE_BUTTONS)
         self.assertEqual(self.window.editor.settings.currentIndex(),1)
-        self.assertEqual(self.window.controller.config["buttons"]["a"]["short"],"none")
+        self.assertEqual(self.window.controller.config["buttons"]["a"]["short"],"junction_right")  # still the default
         self.assertTrue(self.window.editor.save_button.isEnabled())
         self.window.editor.save_button.click()
         self.assertEqual(self.window.editor.settings.currentIndex(),0)

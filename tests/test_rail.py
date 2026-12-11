@@ -371,8 +371,9 @@ class RailTests(unittest.TestCase):
         self.assertIsNone(w.controller.di2.mode)
         self.assertEqual(set(w.editor.keys), set(DI2_BUTTON_KEYS) - {"di2_left_sat", "di2_right_sat"})
 
-    def test_reset_only_clears_the_view_shown(self):
-        from swift_click.core.settings import DEFAULT as DEFAULTS
+    def test_reset_only_restores_the_view_shown(self):
+        from swift_click.core import profiles, riding_app
+        DEFAULTS = profiles.defaults(riding_app.current())
         w = self.window
         config = copy.deepcopy(w.controller.config)
         config["devices"] = "di2"

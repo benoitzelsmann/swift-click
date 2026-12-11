@@ -11,6 +11,37 @@ from swift_click.core import riding_app
 from swift_click.core.settings import action_id
 
 
+# Ready-to-ride assignments, single presses only: a double press would delay every single one.
+# Click V2: + and B shift; Z, Y, A sit left, top, right. Click V1: + and −. Di2 levers keep
+# Shimano's sense: on the right, R1 goes to a larger sprocket (easier), on the left L1 to the big ring.
+# The hood buttons and the D-Fly channels 1 and 2 (left and right hood tops) turn left and right.
+COMMON_DEFAULTS = {"plus": "shift_up", "b": "shift_down", "minus": "shift_down",
+                   "di2_right_outer": "shift_down", "di2_right_inner": "shift_up",
+                   "di2_left_outer": "shift_up", "di2_left_inner": "shift_down"}
+APP_DEFAULTS = {
+    riding_app.MYWHOOSH: {"z": "junction_left", "y": "junction_straight", "a": "junction_right",
+                          "di2_left_hood": "junction_left", "di2_right_hood": "junction_right",
+                          "di2_ch1": "junction_left", "di2_ch2": "junction_right"},
+    riding_app.TPV: {"z": "whoosh_left", "y": "obc_camera", "a": "whoosh_right",
+                     "di2_left_hood": "whoosh_left", "di2_right_hood": "whoosh_right",
+                     "di2_ch1": "whoosh_left", "di2_ch2": "whoosh_right"},
+}
+
+
+def defaults(app):
+    """The assignments a new rider starts with for app."""
+    from swift_click.core.settings import DEFAULT
+    result = {"buttons": copy.deepcopy(DEFAULT["buttons"]), "enabled": copy.deepcopy(DEFAULT["enabled"])}
+    for key, action in {**COMMON_DEFAULTS, **APP_DEFAULTS.get(app, {})}.items():
+        result["buttons"][key]["short"] = action
+    return result
+
+
+def unassigned(config):
+    """True while no button does anything: a fresh setup."""
+    return all(action_id(binding) == "none" for gestures in config["buttons"].values() for binding in gestures.values())
+
+
 def assignments(config):
     return {"buttons": copy.deepcopy(config["buttons"]), "enabled": copy.deepcopy(config["enabled"])}
 
@@ -50,12 +81,15 @@ def latest(config, app):
     return max(candidates)[1] if candidates else None
 
 
-def create(config, name, app):
-    """A new configuration made active, starting from the current assignments usable with app."""
+def create(config, name, app, start=None):
+    """A new configuration made active, starting from start, or the current assignments usable with app.
+
+    A setup where no button does anything yet starts from the app's defaults."""
     result = copy.deepcopy(config)
     _store_active(result)
     ident = str(uuid.uuid4())
-    start = adapted(assignments(result), app)
+    if start is None:
+        start = defaults(app) if unassigned(result) else adapted(assignments(result), app)
     result["profiles"][ident] = {"name": name.strip(), "app": app, "used": _next_use(result), **copy.deepcopy(start)}
     result.update(start)
     result["profile"] = ident
@@ -85,7 +119,8 @@ def for_app(config, app, name):
     """The configuration to ride app with: the last one used with it, or a new one named name."""
     ident = latest(config, app)
     if ident is None:
-        return create(config, name, app)[0]
+        # A first configuration for this app starts ready to ride with it.
+        return create(config, name, app, defaults(app))[0]
     return config if ident == config["profile"] else activate(config, ident)
 
 
