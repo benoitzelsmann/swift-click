@@ -267,8 +267,11 @@ class SideRail(QFrame):
         self.session_button = push("Start session", window.toggle_session, True)
         self.session_button.setIconSize(QSize(16, 16))
         inside.addWidget(self.session_button)
-        self.command = label("No command sent yet", "muted")
+        # Shown only when the last command failed: a routine stopped, a tab is missing.
+        self.command = label("", "muted")
         self.command.setStyleSheet("font-size:12px")
+        self.command.hide()
+        self.command_error = False
         inside.addWidget(self.command)
         self.session = session
         outer.addWidget(session)
@@ -335,7 +338,7 @@ class SideRail(QFrame):
         for row in self.rows.values():
             row.set_compact(compact)
         self.state.setVisible(not compact)
-        self.command.setVisible(not compact)
+        self.command.setVisible(not compact and self.command_error)
         self.session_button.setStyleSheet("padding:8px 0" if compact else "")
         self.updateGeometry()
 

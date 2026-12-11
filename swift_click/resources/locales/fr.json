@@ -934,5 +934,13 @@
   "<b>4. Close E-TUBE PROJECT</b>, choose <b>D-Fly channels</b> above, and click <b>Connect</b>.": "<b>4. Fermez E-TUBE PROJECT</b>, choisissez <b>Canaux D-Fly</b> plus haut et cliquez sur <b>Connecter</b>.",
   "A wired 11-speed system with the EW-WU111 unit is set up the same way in E-TUBE PROJECT.": "Un système 11 vitesses filaire avec le boîtier EW-WU111 se règle de la même façon dans E-TUBE PROJECT.",
   "Real shifting stays on; only switches set to D-Fly channels reach Swift Click. See Set up the D-Fly channels below.": "Le passage de vitesses reste actif ; seuls les boutons réglés sur un canal D-Fly arrivent à Swift Click. Voir Configurer les canaux D-Fly plus bas.",
-  "<b>5. Press each switch:</b> Button input shows Ch1 to Ch4. Assign them on the Buttons page.": "<b>5. Appuyez sur chaque bouton :</b> Boutons reçus affiche Ch1 à Ch4. Attribuez-les sur la page Boutons."
+  "<b>5. Press each switch:</b> Button input shows Ch1 to Ch4. Assign them on the Buttons page.": "<b>5. Appuyez sur chaque bouton :</b> Boutons reçus affiche Ch1 à Ch4. Attribuez-les sur la page Boutons.",
+  "Choose an open window": "Choisir une fenêtre ouverte",
+  "Set up a website": "Configurer un site",
+  "How to add the destination": "Comment ajouter la destination",
+  "Browser": "Navigateur",
+  "Which tab?": "Quel onglet ?",
+  "Pick a service or type its address, then the browser that opens it. Swift Click finds the tab by its address, even after the browser restarts.": "Choisissez un service ou tapez son adresse, puis le navigateur qui l’ouvre. Swift Click retrouve l’onglet par son adresse, même après un redémarrage du navigateur.",
+  "Click the window to use. For a browser, then pick the tab.": "Cliquez sur la fenêtre à utiliser. Pour un navigateur, choisissez ensuite l’onglet.",
+  "Type this site's address so Swift Click can find its tab again": "Tapez l’adresse de ce site pour que Swift Click retrouve son onglet"
 }

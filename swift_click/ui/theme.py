@@ -96,7 +96,7 @@ QLabel#title { font-size:26px; font-weight:700; }
 QLabel#eyebrow { color:@muted; font-size:12px; font-weight:600; }
 QLabel#muted { color:@muted; }
 QLabel#warning { color:@danger; background:@subtle; border-radius:10px; padding:8px 12px; }
-QFrame#gameCard { background:@selection; border:1px solid @accent; border-radius:12px; }
+QFrame#gameCard { background:@surface; border:1px solid @border; border-left:4px solid @accent; border-radius:12px; }
 
 QFrame#card { background:@surface; border:1px solid @border; border-radius:16px; }
 QFrame#card[live="true"] { background:@live; border-color:@live_line; }

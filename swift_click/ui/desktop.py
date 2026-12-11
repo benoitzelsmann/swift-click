@@ -1550,7 +1550,10 @@ def refresh_ui(w):
     # Keep-awake was qualified on the right Click V2 only.
     w.maintenance.setVisible(model == "click_v2_right")
     w.destination_choice.setVisible(w.controller.windows.pending_choice is not None)
-    w.command_status.setText(w.controller.last_command or "No command sent yet")
+    failed = bool(w.controller.last_command and w.controller.last_command_error)
+    w.rail.command_error = failed
+    w.command_status.setVisible(failed and not w.rail.compact)
+    w.command_status.setText(w.controller.last_command or "")
     w.command_status.setToolTip(w.controller.last_command or "")
     w.command_status.setStyleSheet("font-size:12px;color:" + color("danger" if w.controller.last_command_error else "muted"))
     w.rail.announce(w.controller.last_command, w.controller.last_command_error)

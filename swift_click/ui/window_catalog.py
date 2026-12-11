@@ -100,6 +100,18 @@ class WindowsPage(QWidget):
         edit = QVBoxLayout(editor)
         edit.setContentsMargins(0,0,0,0)
         edit.setSpacing(10)
+        # Two ways to add a destination: pick a window that is open now, or set up a website.
+        self.source = ChoiceGroup(translate=True)
+        self.source.addItem("Choose an open window", "open")
+        self.source.addItem("Set up a website", "website")
+        self.source.setAccessibleName("How to add the destination")
+        self.source.buttons[0].setIcon(icon("window"))
+        self.source.buttons[1].setIcon(icon("globe"))
+        self.source.currentIndexChanged.connect(self.update_source)
+        edit.addWidget(self.source)
+        self.source_hint = label("", "muted")
+        self.source_hint.setProperty("i18nUserText", True)
+        edit.addWidget(self.source_hint)
         self.name = QLineEdit()
         self.name.setPlaceholderText("Window name")
         self.name.setAccessibleName("Window name")
@@ -111,6 +123,8 @@ class WindowsPage(QWidget):
         self.kind.addItem("Browser tab", "website")
         self.kind.setAccessibleName("Destination type")
         self.kind.currentIndexChanged.connect(self.update_kind)
+        # Worked out from the choices: a window, or a website found by its address.
+        self.kind.hide()
         edit.addWidget(self.kind)
         self.site_fields = QWidget()
         site_row = QVBoxLayout(self.site_fields)
@@ -135,7 +149,8 @@ class WindowsPage(QWidget):
         columns.setSpacing(14)
         open_windows = QVBoxLayout()
         heading = QHBoxLayout()
-        heading.addWidget(label("Open windows",size=16),1)
+        self.list_heading = label("Open windows",size=16)
+        heading.addWidget(self.list_heading,1)
         heading.addWidget(push("Refresh",self.refresh_choices))
         open_windows.addLayout(heading)
         self.list = CatalogList()
@@ -147,7 +162,7 @@ class WindowsPage(QWidget):
         self.tab_panel = QWidget()
         tabs = QVBoxLayout(self.tab_panel)
         tabs.setContentsMargins(0,0,0,0)
-        tab_heading = label("Browser tabs",size=16)
+        tab_heading = label("Which tab?",size=16)
         tab_heading.setMinimumHeight(36)
         tabs.addWidget(tab_heading)
         self.tab_choices = CatalogList()
@@ -163,6 +178,7 @@ class WindowsPage(QWidget):
         self.tab_match.setAccessibleName("Tab title contains")
         self.tab_match.setMaxLength(300)
         self.tab_match.textChanged.connect(self.sync_tab_selection)
+        self.tab_match.hide()
         tabs.addWidget(self.tab_match)
         columns.addWidget(self.tab_panel,1)
         edit.addLayout(columns,1)
@@ -187,20 +203,30 @@ class WindowsPage(QWidget):
         self.result.setVisible(bool(message))
 
     def update_kind(self, *_):
-        if not hasattr(self, 'site_fields'):
-            return
-        self.site_fields.setVisible(self.kind.currentData() == 'website')
-        self.show_browsers_only()
-        if hasattr(self, 'tab_panel'):
-            self.tab_panel.hide()
         if hasattr(self, 'select_button'):
             self.update_save()
+
+    def update_source(self, *_):
+        """Open window: every open window, a browser shows its tabs. Website: an address and a browser."""
+        if not hasattr(self, 'select_button'):
+            return
+        website = self.source.currentData() == 'website'
+        self.site_fields.setVisible(website)
+        self.list_heading.setText(tr("Browser" if website else "Open windows"))
+        self.source_hint.setText(tr(
+            "Pick a service or type its address, then the browser that opens it. Swift Click finds "
+            "the tab by its address, even after the browser restarts." if website else
+            "Click the window to use. For a browser, then pick the tab."))
+        self.kind.setCurrentIndex(self.kind.findData('website' if website else 'application'))
+        self.show_browsers_only()
+        self.show_tabs()
+        self.update_save()
 
     def show_browsers_only(self):
         """A browser tab lives in a browser: the other open windows step aside while one is chosen."""
         if not hasattr(self, 'list'):
             return
-        website = self.kind.currentData() == 'website'
+        website = hasattr(self, 'source') and self.source.currentData() == 'website'
         for row, window in enumerate(getattr(self, 'available', [])[:self.list.count()]):
             self.list.item(row).setHidden(website and not supported(window.path))
 
@@ -335,8 +361,9 @@ class WindowsPage(QWidget):
         self.url.clear()
         self.preset.setCurrentIndex(0)
         self.populate()
+        self.source.setCurrentIndex(0)
+        self.update_source()
         self.stack.setCurrentIndex(1)
-        self.show_tabs()
 
     def edit(self):
         if not self.ident or self.opening:
@@ -344,6 +371,9 @@ class WindowsPage(QWidget):
         self.editing = self.ident
         self.set_result("")
         target = self.owner.controller.config["windows"][self.ident]
+        self.kind.setCurrentIndex(1 if target.get('kind') in ('website', 'legacy') else 0)
+        self.source.setCurrentIndex(1 if target.get('kind') in ('website', 'legacy') else 0)
+        self.update_source()
         self.kind.setCurrentIndex(1 if target.get('kind') in ('website', 'legacy') else 0)
         self.url.setText(target.get('url', ''))
         self.preset.setCurrentIndex(0)
@@ -428,6 +458,11 @@ class WindowsPage(QWidget):
     def chosen(self, index):
         if index >= 0:
             self.tab_match.clear()
+            if self.source.currentData() == 'open':
+                # A new window starts as itself; picking one of its tabs may make it a website.
+                self.kind.setCurrentIndex(self.kind.findData('application'))
+                self.url.clear()
+                self.set_result("")
             if not self.name.text().strip() or (not self.editing and not self.name.isModified() and not self.role):
                 self.name.setText(self.list.item(index).text())
         self.show_tabs()
@@ -472,10 +507,12 @@ class WindowsPage(QWidget):
         window = self.available[index] if index >= 0 else None
         saved = self.owner.controller.config["windows"].get(self.editing, {})
         path = window.path if window else saved.get("path", "")
-        self.tab_panel.hide()  # Site identity is edited by address, never by a changing video title.
+        self.tab_panel.hide()
         self.tab_choices.clear()
-        if not supported(path):
+        # In "open window" mode a browser shows its tabs at once; a website is set by its address.
+        if not supported(path) or self.source.currentData() != 'open' or not (window and window.handle):
             return
+        self.tab_panel.show()
         self.tab_choices.addItem(tr("Entire window"))
         self.tab_choices.item(0).setIcon(icon("window"))
         self.tab_choices.item(0).setData(Qt.ItemDataRole.UserRole, "")
@@ -496,7 +533,7 @@ class WindowsPage(QWidget):
             item.setData(Qt.ItemDataRole.AccessibleDescriptionRole, title)
         self.tab_status.setText(tr(error))
         self.tab_status.setVisible(bool(error))
-        self.tab_match.setVisible(bool(self.tab_match.text()))
+        self.tab_match.hide()  # internal: the chosen tab is shown selected in the list
         self.sync_tab_selection()
 
     def sync_tab_selection(self, *_):
@@ -513,6 +550,9 @@ class WindowsPage(QWidget):
         if not title:
             self.tab_match.clear()
             self.tab_match.hide()
+            self.kind.setCurrentIndex(self.kind.findData('application'))
+            self.url.clear()
+            self.set_result("")
             index = self.list.currentRow()
             if index >= 0 and not self.editing and not self.name.isModified() and not self.role:
                 self.name.setText(self.list.item(index).text())
@@ -523,7 +563,6 @@ class WindowsPage(QWidget):
         if len(matching_tabs(choices, needle)) != 1:
             needle = title
         self.tab_match.setText(needle)
-        self.tab_match.show()
         if not self.editing and not self.name.isModified():
             self.name.setText(item.text()[:60])
         # A tab of a known service becomes a website destination: found by address later,
@@ -533,7 +572,15 @@ class WindowsPage(QWidget):
             self.kind.setCurrentIndex(self.kind.findData('website'))
             self.preset.setCurrentIndex(max(0, self.preset.findData(url)))
             self.url.setText(url)
-            self.update_save()
+            self.set_result("")
+        else:
+            # An unknown site: its address is needed to find the tab again later.
+            self.kind.setCurrentIndex(self.kind.findData('website'))
+            self.url.clear()
+            self.site_fields.show()
+            self.url.setFocus()
+            self.set_result("Type this site's address so Swift Click can find its tab again")
+        self.update_save()
 
     def update_save(self, *_):
         self.select_button.setEnabled(bool(self.name.text().strip()) and (self.list.currentRow() >= 0 or self.editing is not None)
@@ -547,9 +594,7 @@ class WindowsPage(QWidget):
         path = window.path if window else cfg["windows"].get(self.editing, {}).get("path", "")
         if riding_app.is_app_path(path):
             return "mywhoosh"
-        if role_ref(cfg, "video") not in cfg["windows"]:
-            return "video"
-        return None
+        return None  # the media window is found when an action needs it
 
     def select(self):
         cfg = copy.deepcopy(self.owner.controller.config)

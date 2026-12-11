@@ -331,8 +331,8 @@ class DesktopTests(unittest.TestCase):
                 page.select()
         config = self.window.controller.config
         roles = {role: config["windows"][ref]["name"] for role, ref in config["window_roles"].items() if ref}
-        # MyWhoosh is the game target and the first other destination the media target.
-        self.assertEqual(roles, {"mywhoosh": "Game", "video": "Player"})
+        # MyWhoosh is the game target; the media window is found when an action needs it.
+        self.assertEqual(roles, {"mywhoosh": "Game"})
 
     def test_double_click_opens_the_window_and_routine_editors(self):
         from swift_click.ui.desktop import PAGE_ROUTINES, PAGE_WINDOWS
