@@ -1603,6 +1603,12 @@ def refresh_ui(w):
     w.forget_button.setEnabled(idle and bool(w.controller.config["address"]))
     set_live(w.click_card, status["connected"])
     w.click_photo.show_model(model, status["connected"])
+    click_row = w.rail.rows["click"]
+    if getattr(click_row, "model", None) != status["model"]:
+        # The row shows the photo of the Click model in use, like the Buttons page.
+        click_row.model = status["model"]
+        photo = CONTROLLER_PHOTOS.get(status["model"], CONTROLLER_PHOTOS["click_v2_right"])[0]
+        click_row.set_logo(QIcon(str(resource("assets", photo))))
     w.rail.rows["click"].set_row("Zwift Click", ble, status["connected"])
     for field, active in ((w.game_status, connected), (w.ble_status, status["connected"])):
         status_color = color("success" if active else "muted")

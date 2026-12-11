@@ -100,7 +100,8 @@ class StatusRow(QFrame):
         self.grid.setHorizontalSpacing(8)
         self.grid.setVerticalSpacing(0)
         self.picture = QLabel()
-        self.picture.setFixedSize(20, 20)
+        # The controller rows show the device itself: a little larger than a symbol to stay readable.
+        self.picture.setFixedSize(*{"levers": (24, 30), "controller": (28, 28)}.get(symbol, (20, 20)))
         self.picture.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.show_picture(False)
         self.grid.addWidget(self.picture, 0, 0, 2, 1, Qt.AlignmentFlag.AlignVCenter)
@@ -136,10 +137,23 @@ class StatusRow(QFrame):
         self.logo = logo
         self.show_picture(self.property("live") is True)
 
+    def lever_picture(self):
+        """The right lever of the Di2 drawing, reduced to the row's picture size."""
+        from swift_click.ui.di2_diagram import HEIGHT, WIDTH, reduced
+        from swift_click.ui.theme import current_mode
+        start = 660  # Where the right lever's drawing begins, in the picture's grid.
+        density = self.picture.devicePixelRatioF()
+        height = self.picture.height()
+        width = round(height * (WIDTH - start) / HEIGHT)
+        pixmap = QPixmap(reduced(current_mode(), start, WIDTH, round(width * density), round(height * density)))
+        pixmap.setDevicePixelRatio(density)
+        return pixmap
+
     def show_picture(self, live):
         logo = getattr(self, "logo", None)
-        if logo is not None:
-            pixmap = logo.pixmap(18, 18)
+        if logo is not None or self.symbol == "levers":
+            side = min(self.picture.width(), self.picture.height()) - 2
+            pixmap = logo.pixmap(side, side) if logo is not None else self.lever_picture()
             if not live:
                 from PySide6.QtGui import QPainter as Painter
                 faded = QPixmap(pixmap.size())
