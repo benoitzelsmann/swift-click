@@ -99,12 +99,56 @@ def capture(name):
     raise RuntimeError("The pointer is outside the available displays")
 
 
-def resolve(point):
+# Set by the window service: finds the client rectangle (left, top, width, height) of the window
+# a position was captured on, or None when that window is not open, minimized or ambiguous.
+window_locator = None
+
+
+def anchored(point):
+    """Where a position captured on a window lands now that the window may have moved or resized."""
+    anchor, window = point.get("anchor"), point.get("window")
+    if not anchor or not window or window_locator is None:
+        return None
+    try:
+        rect = window_locator(window)
+    except (OSError, RuntimeError):
+        return None
+    if not rect or rect[2] <= 0 or rect[3] <= 0:
+        return None
+    left, top, width, height = rect
+    if (width, height) == (anchor["w"], anchor["h"]):
+        # Same size: the same pixel inside the window.
+        return left + anchor["dx"], top + anchor["dy"]
+    # Resized: the same place in proportion, as the riding apps scale their interface with the window.
+    return left + min(width - 1, int(anchor["fx"] * width)), top + min(height - 1, int(anchor["fy"] * height))
+
+
+def on_screen(point, available):
+    """The position on its display, found again after Windows renumbers or rescales the displays."""
     expected = point["screen"]
-    for screen in screens():
+    for screen in available:
         if all(screen.get(k) == v for k,v in expected.items()):
             return screen["left"]+point["x"],screen["top"]+point["y"]
+    # The same monitor under another name (\\.\DISPLAY2 after a dock or a wake), or at another
+    # resolution or scale: the same place in proportion.
+    same = [screen for screen in available if screen.get("identity") == expected["identity"]]
+    if len(same) != 1:
+        # Without a hardware identity, the same name and size is the same display.
+        same = [screen for screen in available if screen.get("device") == expected["device"]
+                and (screen.get("width"), screen.get("height")) == (expected["width"], expected["height"])]
+    if len(same) == 1:
+        screen = same[0]
+        x = min(screen["width"] - 1, point["x"] * screen["width"] // expected["width"])
+        y = min(screen["height"] - 1, point["y"] * screen["height"] // expected["height"])
+        return screen["left"] + x, screen["top"] + y
     raise RuntimeError("Position needs updating")
+
+
+def resolve(point):
+    found = anchored(point)
+    if found is not None:
+        return found
+    return on_screen(point, screens())
 
 
 def is_valid(point):

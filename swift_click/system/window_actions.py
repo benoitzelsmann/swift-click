@@ -278,6 +278,20 @@ class WindowActions:
         self.held_target = None
         # Held keys whose release Windows refused (secure desktop): retried later.
         self.unreleased = set()
+        if point is resolve:
+            # Positions captured on a window follow that window when it moves or resizes.
+            from swift_click.system import mouse_controls
+            mouse_controls.window_locator = self.window_rect
+
+    def window_rect(self, identity):
+        """Client rectangle of the one open window matching identity, or None."""
+        path = identity["path"].casefold()
+        live = [window for window in self.native.list() if window.path.casefold() == path]
+        titled = [window for window in live if window.title == identity["title"]]
+        chosen = titled if len(titled) == 1 else live if len(live) == 1 else []
+        if len(chosen) != 1 or self.native.minimized(chosen[0].handle):
+            return None
+        return self.native.client_rect(chosen[0].handle)
 
     @property
     def native(self):

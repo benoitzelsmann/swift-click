@@ -63,12 +63,42 @@ class PositionTests(unittest.TestCase):
             captured = mouse.capture("YouTube")
             self.assertEqual((captured["x"],captured["y"]),(80,60))
             self.assertEqual(mouse.resolve(captured),(-1840,-140))
+            # Another scale on the same monitor: the position stays where it was.
             screen["dpi_x"] = 96
+            self.assertEqual(mouse.resolve(captured),(-1840,-140))
+            # Another monitor altogether: the position must be captured again.
+            screen.update(identity="other-monitor", device="screen-9")
             with self.assertRaisesRegex(RuntimeError,"needs updating"):
                 mouse.resolve(captured)
         with patch("swift_click.system.mouse_controls.screens",return_value=[]):
             with self.assertRaisesRegex(RuntimeError,"needs updating"):
                 mouse.resolve(point())
+
+    def test_renamed_or_resized_display_keeps_the_position_in_proportion(self):
+        saved = point()  # 80, 60 on a 1920 x 1080 display named screen-2
+        renamed = dict(saved["screen"], device="screen-1", left=0, top=0)
+        self.assertEqual(mouse.on_screen(saved, [renamed]), (80, 60))
+        larger = dict(renamed, width=3840, height=2160, dpi_x=192, dpi_y=192, left=100, top=0)
+        self.assertEqual(mouse.on_screen(saved, [larger]), (260, 120))
+        # Two displays with the same identity cannot be told apart: no guess.
+        with self.assertRaisesRegex(RuntimeError, "needs updating"):
+            mouse.on_screen(saved, [renamed, dict(renamed, device="screen-3", left=1920)])
+
+    def test_position_follows_the_window_it_was_captured_on(self):
+        saved = dict(point(), window={"path": "C:/Games/TPVirtual.exe", "title": "TPV"},
+                     anchor={"dx": 200, "dy": 100, "w": 1000, "h": 500, "fx": .2, "fy": .2})
+        validate(dict(copy.deepcopy(DEFAULT), positions={str(uuid.uuid4()): saved}))
+        with patch.object(mouse, "window_locator", return_value=(300, 50, 1000, 500)):
+            self.assertEqual(mouse.resolve(saved), (500, 150))  # moved: same pixel inside it
+        with patch.object(mouse, "window_locator", return_value=(0, 0, 2000, 1000)):
+            self.assertEqual(mouse.resolve(saved), (400, 200))  # resized: same place in proportion
+        screen = dict(saved["screen"], left=0, top=0)
+        with patch.object(mouse, "window_locator", return_value=None), \
+                patch("swift_click.system.mouse_controls.screens", return_value=[screen]):
+            self.assertEqual(mouse.resolve(saved), (80, 60))  # window closed: back to the display
+        broken = dict(saved, anchor=dict(saved["anchor"], fx=1.5))
+        with self.assertRaises(ValueError):
+            validate(dict(copy.deepcopy(DEFAULT), positions={str(uuid.uuid4()): broken}))
 
     @patch("swift_click.system.mouse_controls.sys.platform", "win32")
     def test_cursor_restored_but_physical_movement_respected(self):

@@ -375,6 +375,18 @@ class MousePage(QWidget):
             pass
         if self.captured_window:
             self.draft["window"] = self.captured_window.identity()
+            self.draft.pop("anchor", None)
+            try:
+                left, top, width, height = self.window.controller.windows.native.client_rect(
+                    self.captured_window.handle)
+            except (OSError, RuntimeError):
+                pass
+            else:
+                x, y = physical
+                if width > 0 and height > 0 and left <= x < left + width and top <= y < top + height:
+                    # Where the pointer sits inside the window: the position follows it when it moves.
+                    self.draft["anchor"] = {"dx": x - left, "dy": y - top, "w": width, "h": height,
+                                            "fx": (x - left) / width, "fy": (y - top) / height}
         preview = capture_preview(self.draft, physical)
         if preview:
             self.draft["preview"] = preview

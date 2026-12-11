@@ -172,6 +172,14 @@ def validate_position(point):
         if (not isinstance(window, dict) or set(window) != {"path", "title"}
                 or any(not isinstance(value, str) or not value for value in window.values())):
             raise ValueError("Invalid captured window")
+    if "anchor" in point:
+        anchor = point["anchor"]
+        if (not isinstance(anchor, dict) or set(anchor) != {"dx", "dy", "w", "h", "fx", "fy"} or "window" not in point
+                or any(type(anchor[k]) is not int for k in ("dx", "dy", "w", "h"))
+                or any(type(anchor[k]) is not float or not 0 <= anchor[k] < 1 for k in ("fx", "fy"))
+                or anchor["w"] <= 0 or anchor["h"] <= 0
+                or not 0 <= anchor["dx"] < anchor["w"] or not 0 <= anchor["dy"] < anchor["h"]):
+            raise ValueError("Invalid captured window")
     if "window_id" in point and not isinstance(point["window_id"], str):
         raise ValueError("Invalid captured window")
     if "preview" in point:
