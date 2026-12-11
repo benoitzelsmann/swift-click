@@ -118,7 +118,11 @@ class RidingAppWindowTests(unittest.TestCase):
         self.connect_app("trainingpeaks", "0.4.41", (1, 2, 0x18, 0x19, 0x33, 0x40))
         editor = self.open_picker()
         shown = self.visible(editor, "Riding app")
-        self.assertEqual(shown, {"shift_up", "shift_down", "whoosh_left", "whoosh_right", "obc_pause", "obc_camera"})
+        # What the app accepts, plus the actions already assigned (the TPV defaults).
+        assigned = {action for gestures in self.window.controller.config["buttons"].values() for action in gestures.values()}
+        accepted = {"shift_up", "shift_down", "whoosh_left", "whoosh_right", "obc_pause", "obc_camera"}
+        self.assertEqual(shown, accepted | (assigned & shown))
+        self.assertTrue(accepted <= shown)
         # Once the app is closed, the last list it sent still applies.
         self.window.shifter.app_info.clear()
         self.window.refresh()
@@ -155,8 +159,8 @@ class RidingAppWindowTests(unittest.TestCase):
         config = w.controller.config
         self.assertEqual(sorted(p["name"] for p in config["profiles"].values()), ["MyWhoosh", "TPV"])
         # TPV starts from its own defaults; the junction button stays with the MyWhoosh configuration.
-        self.assertEqual(w.bindings["a", "short"].action, "whoosh_right")
-        self.assertEqual(w.bindings["y", "short"].action, "obc_camera")
+        self.assertEqual(w.bindings["a", "short"].action, "obc_hud")
+        self.assertEqual(w.bindings["z", "short"].action, "obc_camera")
         self.assertEqual(w.profile_bar.choice.currentText(), "TPV")
         w.service_choice.choose(w.service_choice.findData(OPENBIKECONTROL))
         self.assertEqual(w.bindings["a", "short"].action, "junction_left")

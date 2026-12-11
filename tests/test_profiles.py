@@ -23,15 +23,28 @@ class ProfileTests(unittest.TestCase):
 
     def test_a_fresh_setup_starts_with_the_app_defaults(self):
         config = fresh()
-        self.assertEqual(config["buttons"]["plus"]["short"], "shift_up")
-        self.assertEqual(config["buttons"]["b"]["short"], "shift_down")
-        self.assertEqual(config["buttons"]["z"]["short"], "junction_left")
-        self.assertEqual(config["buttons"]["di2_right_outer"]["short"], "shift_down")
-        # Single presses only: a double press would delay every single one.
-        self.assertFalse(any(flags[kind] for flags in config["enabled"].values() for kind in ("double", "long", "hold")))
+        # The layout the website shows for MyWhoosh.
+        buttons = config["buttons"]
+        self.assertEqual((buttons["y"]["short"], buttons["y"]["double"], buttons["y"]["long"]),
+                         ("shift_up", "junction_straight", "intensity_up"))
+        self.assertEqual((buttons["z"]["short"], buttons["z"]["long"], buttons["z"]["hold"]),
+                         ("junction_left", "media_previous", "whoosh_left"))
+        self.assertEqual((buttons["b"]["short"], buttons["b"]["long"]), ("shift_down", "intensity_down"))
+        self.assertEqual((buttons["plus"]["short"], buttons["plus"]["double"], buttons["plus"]["long"]),
+                         ("media_play_pause", "capture_screenshot", "capture_replay"))
+        self.assertEqual(buttons["di2_right_outer"]["short"], "shift_down")
+        # Every assigned press is switched on, and nothing else.
+        for key, gestures in buttons.items():
+            for kind, action in gestures.items():
+                self.assertEqual(config["enabled"][key][kind], kind == "short" or action != "none", (key, kind))
         self.assertEqual(validate(config)["buttons"], config["buttons"])
         for app in ("mywhoosh", "tpv"):
             validate(dict(copy.deepcopy(config), **profiles.defaults(app)))
+
+    def test_a_click_v1_shifts_with_both_its_buttons(self):
+        start = profiles.defaults("mywhoosh", "click_v1")
+        self.assertEqual((start["buttons"]["plus"]["short"], start["buttons"]["minus"]["short"]), ("shift_up", "shift_down"))
+        self.assertFalse(any(start["enabled"]["plus"][kind] for kind in ("double", "long", "hold")))
 
     def test_another_app_starts_from_its_own_defaults(self):
         config = fresh()
@@ -41,8 +54,8 @@ class ProfileTests(unittest.TestCase):
         config = profiles.for_app(validate(config), "tpv", "TPV")
         self.assertEqual(profiles.active(config)["app"], "tpv")
         self.assertEqual((config["buttons"]["a"]["short"], config["buttons"]["y"]["short"]),
-                         ("whoosh_right", "obc_camera"))
-        self.assertEqual(config["buttons"]["z"]["short"], "whoosh_left")
+                         ("obc_hud", "shift_up"))
+        self.assertEqual((config["buttons"]["z"]["short"], config["buttons"]["z"]["hold"]), ("obc_camera", "obc_brake"))
         # Back to MyWhoosh: its own configuration returns whole.
         config = profiles.for_app(validate(config), "mywhoosh", "MyWhoosh")
         self.assertEqual(config["buttons"]["a"]["short"], "junction_left")

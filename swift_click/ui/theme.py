@@ -95,13 +95,15 @@ QLabel#photoTile[live="true"] { background:@surface; }
 QLabel#title { font-size:26px; font-weight:700; }
 QLabel#eyebrow { color:@muted; font-size:12px; font-weight:600; }
 QLabel#muted { color:@muted; }
+QLabel#warning { color:@danger; background:@subtle; border-radius:10px; padding:8px 12px; }
+QFrame#gameCard { background:@selection; border:1px solid @accent; border-radius:12px; }
 
 QFrame#card { background:@surface; border:1px solid @border; border-radius:16px; }
 QFrame#card[live="true"] { background:@live; border-color:@live_line; }
 QFrame#binding { background:@surface; border:1px solid @border; border-radius:12px; }
 QFrame#binding[selected="true"] { background:@selection; border-color:@accent; }
 QFrame#profileBar { background:@surface; border:1px solid @border; border-radius:14px; }
-QPushButton#deviceTab { background:@subtle; border:1px solid @border; border-radius:10px; padding:8px 16px; min-height:20px; font-weight:600; color:@muted; }
+QPushButton#deviceTab { background:@subtle; border:1px solid @border; border-radius:10px; padding:8px 12px; min-height:20px; font-weight:600; color:@muted; }
 QPushButton#deviceTab:hover { border-color:@strong_border; color:@text; }
 QPushButton#deviceTab:checked { background:@selection; border:1px solid @accent; color:@text; }
 QFrame#separator { background:@border; border:0; }

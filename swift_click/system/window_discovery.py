@@ -119,6 +119,29 @@ def mac_media(windows):
     return players + [handle for handle in browsers if handle not in players], warning
 
 
+def playing_windows(windows):
+    """Windows that play media, best first: the sessions Windows reports, then a browser
+    whose tab shows a known streaming site. Blocking: call it from a worker thread."""
+    import sys
+
+    from swift_click.core.destinations import SITES, WINDOWS_BROWSERS
+    if sys.platform == "darwin":
+        return mac_media(windows)[0]
+    found = []
+    if sys.platform == "win32":
+        windows = [replace(win, app_id=win.app_id or window_app_id(win.handle)) for win in windows]
+        try:
+            sources = sorted(_read_media(), key=lambda source: not source["current"])
+        except (OSError, TimeoutError, ImportError, RuntimeError):
+            sources = []
+        found = match_media(windows, sources)
+    for win in windows:
+        if (Path(win.path).name.casefold() in WINDOWS_BROWSERS and win.handle not in found
+                and any(name.casefold() in win.title.casefold() for name in SITES)):
+            found.append(win.handle)
+    return found
+
+
 async def discover(native):
     from swift_click.core import riding_app
     import sys

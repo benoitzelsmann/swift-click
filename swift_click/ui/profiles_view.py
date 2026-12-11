@@ -19,7 +19,7 @@ class ProfileBar(QFrame):
         self.setObjectName("profileBar")
         row = QHBoxLayout(self)
         row.setContentsMargins(16, 10, 12, 10)
-        row.setSpacing(10)
+        row.setSpacing(8)
         title = label("Configuration", size=15)
         title.setStyleSheet("font-weight:600")
         row.addWidget(title, 0, Qt.AlignmentFlag.AlignVCenter)
@@ -30,7 +30,7 @@ class ProfileBar(QFrame):
         self.actions = {}
         for name, text, callback in (("plus", "New", self.new), ("edit", "Rename", self.rename),
                                      ("trash", "Delete", self.delete)):
-            button = KeyboardButton("" if name != "plus" else text)
+            button = KeyboardButton("")
             button.setObjectName("quiet")
             button.setIcon(icon(name, role="muted"))
             button.setIconSize(QSize(16, 16))

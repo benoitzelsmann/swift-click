@@ -530,6 +530,12 @@ def coffee_icon(plate=False):
 def application_icon(path):
     key = ("app",path)
     if key not in _CACHE:
+        from swift_click.core import riding_app
+        # The riding apps install as Store packages, whose programs carry no icon Windows can read.
+        game = next((app for app in riding_app.LOGOS if riding_app.is_app_path(path, app)), None)
+        if game:
+            _CACHE[key] = app_logo(game)
+            return _CACHE[key]
         result = QFileIconProvider().icon(QFileInfo(path)) if path else QIcon()
         _CACHE[key] = result if not result.isNull() else icon("window")
     return _CACHE[key]

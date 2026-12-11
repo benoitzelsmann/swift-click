@@ -15,25 +15,51 @@ from swift_click.core.settings import action_id
 # Click V2: + and B shift; Z, Y, A sit left, top, right. Click V1: + and −. Di2 levers keep
 # Shimano's sense: on the right, R1 goes to a larger sprocket (easier), on the left L1 to the big ring.
 # The hood buttons and the D-Fly channels 1 and 2 (left and right hood tops) turn left and right.
-COMMON_DEFAULTS = {"plus": "shift_up", "b": "shift_down", "minus": "shift_down",
-                   "di2_right_outer": "shift_down", "di2_right_inner": "shift_up",
-                   "di2_left_outer": "shift_up", "di2_left_inner": "shift_down"}
+# The layout shown on swiftclick.org for each riding app (key: gesture: action).
+# Y and B shift on a single press; double and long presses add the app's extras.
+SHARED_DEFAULTS = {
+    "y": {"short": "shift_up"},
+    "b": {"short": "shift_down"},
+    "z": {"long": "media_previous"},
+    "a": {"long": "media_next"},
+    "plus": {"short": "media_play_pause", "double": "capture_screenshot", "long": "capture_replay"},
+    "minus": {"short": "shift_down"},
+    "di2_right_outer": {"short": "shift_down"}, "di2_right_inner": {"short": "shift_up"},
+    "di2_left_outer": {"short": "shift_up"}, "di2_left_inner": {"short": "shift_down"},
+}
 APP_DEFAULTS = {
-    riding_app.MYWHOOSH: {"z": "junction_left", "y": "junction_straight", "a": "junction_right",
-                          "di2_left_hood": "junction_left", "di2_right_hood": "junction_right",
-                          "di2_ch1": "junction_left", "di2_ch2": "junction_right"},
-    riding_app.TPV: {"z": "whoosh_left", "y": "obc_camera", "a": "whoosh_right",
-                     "di2_left_hood": "whoosh_left", "di2_right_hood": "whoosh_right",
-                     "di2_ch1": "whoosh_left", "di2_ch2": "whoosh_right"},
+    riding_app.MYWHOOSH: {
+        "y": {"double": "junction_straight", "long": "intensity_up"},
+        "z": {"short": "junction_left", "hold": "whoosh_left"},
+        "b": {"long": "intensity_down"},
+        "a": {"short": "junction_right", "hold": "whoosh_right"},
+        "di2_left_hood": {"short": "junction_left"}, "di2_right_hood": {"short": "junction_right"},
+        "di2_ch1": {"short": "junction_left"}, "di2_ch2": {"short": "junction_right"},
+    },
+    riding_app.TPV: {
+        "y": {"double": "obc_skip_interval", "long": "obc_difficulty_up"},
+        "z": {"short": "obc_camera", "hold": "obc_brake"},
+        "b": {"long": "obc_difficulty_down"},
+        "a": {"short": "obc_hud"},
+        "di2_left_hood": {"short": "whoosh_left"}, "di2_right_hood": {"short": "whoosh_right"},
+        "di2_ch1": {"short": "obc_camera"}, "di2_ch2": {"short": "obc_hud"},
+    },
 }
 
 
-def defaults(app):
+def defaults(app, model="click_v2_right"):
     """The assignments a new rider starts with for app."""
     from swift_click.core.settings import DEFAULT
     result = {"buttons": copy.deepcopy(DEFAULT["buttons"]), "enabled": copy.deepcopy(DEFAULT["enabled"])}
-    for key, action in {**COMMON_DEFAULTS, **APP_DEFAULTS.get(app, {})}.items():
-        result["buttons"][key]["short"] = action
+    for layer in (SHARED_DEFAULTS, APP_DEFAULTS.get(app, {})):
+        for key, gestures in layer.items():
+            for gesture, action in gestures.items():
+                result["buttons"][key][gesture] = action
+                result["enabled"][key][gesture] = True
+    if model == "click_v1":
+        # The Click V1 only has + and −: both shift, on a single press.
+        result["buttons"]["plus"] = copy.deepcopy(DEFAULT["buttons"]["plus"]) | {"short": "shift_up"}
+        result["enabled"]["plus"] = copy.deepcopy(DEFAULT["enabled"]["plus"])
     return result
 
 
@@ -89,7 +115,7 @@ def create(config, name, app, start=None):
     _store_active(result)
     ident = str(uuid.uuid4())
     if start is None:
-        start = defaults(app) if unassigned(result) else adapted(assignments(result), app)
+        start = defaults(app, result.get("model")) if unassigned(result) else adapted(assignments(result), app)
     result["profiles"][ident] = {"name": name.strip(), "app": app, "used": _next_use(result), **copy.deepcopy(start)}
     result.update(start)
     result["profile"] = ident
@@ -120,7 +146,7 @@ def for_app(config, app, name):
     ident = latest(config, app)
     if ident is None:
         # A first configuration for this app starts ready to ride with it.
-        return create(config, name, app, defaults(app))[0]
+        return create(config, name, app, defaults(app, config.get("model")))[0]
     return config if ident == config["profile"] else activate(config, ident)
 
 

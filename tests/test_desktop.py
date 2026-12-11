@@ -211,7 +211,7 @@ class DesktopTests(unittest.TestCase):
         self.window.bindings["a","short"].set_action("shift_up")
         self.assertTrue(self.window.save_bindings())
         show_page(self.window,PAGE_BUTTONS)
-        self.window.bindings["y","long"].click()
+        self.window.bindings["b","double"].click()
         editor = self.window.editor
         self.assertEqual(editor.pick_pages.currentIndex(),0)
         editor.category_buttons["Riding app"].click()
@@ -219,10 +219,10 @@ class DesktopTests(unittest.TestCase):
         self.assertIn("A · Simple",editor.usage_labels["shift_up"].text())
         self.assertIn("None",editor.current_assignment.text())
         next(opt for opt in editor.options.buttons() if opt.property("action") == "shift_up").click()
-        self.assertEqual(self.window.controller.config["buttons"]["y"]["long"],"none")
+        self.assertEqual(self.window.controller.config["buttons"]["b"]["double"],"none")
         self.assertEqual(editor.pending,"shift_up")
         editor.save_button.click()
-        self.assertEqual(self.window.controller.config["buttons"]["y"]["long"],"shift_up")
+        self.assertEqual(self.window.controller.config["buttons"]["b"]["double"],"shift_up")
         self.assertEqual(self.window.controller.config["buttons"]["a"]["short"],"shift_up")
 
     def test_hold_categories_expose_only_supported_action_types(self):
@@ -295,7 +295,6 @@ class DesktopTests(unittest.TestCase):
         from swift_click.ui.desktop import PAGE_WINDOWS
         from swift_click.system.window_actions import Window
         page=self.window.windows_page
-        page.detected_once = True
 
         async def select_tab():
             show_page(self.window, PAGE_WINDOWS)
@@ -322,7 +321,6 @@ class DesktopTests(unittest.TestCase):
     def test_destinations_take_their_default_role_without_asking(self):
         from swift_click.system.window_actions import Window
         page = self.window.windows_page
-        page.detected_once = True
         windows = [Window(30, 'C:/Games/MyWhoosh.exe', 'MyWhoosh'), Window(31, 'C:/Player.exe', 'Player'),
                    Window(32, 'C:/Other.exe', 'Other')]
         with patch.object(self.window.controller.windows.native, 'list', return_value=windows):
@@ -513,12 +511,12 @@ class DesktopTests(unittest.TestCase):
     def test_enabled_gestures_hide_rows_and_keep_disabled_assignments(self):
         show_page(self.window,PAGE_BUTTONS)
         config = copy.deepcopy(self.window.controller.config)
-        config["buttons"]["y"]["double"] = "media_next"
+        config["buttons"]["b"]["double"] = "media_next"
         self.window.controller.save(config)
         self.window.load_bindings()
-        field = self.window.bindings["y","double"]
+        field = self.window.bindings["b","double"]
         self.assertFalse(field.isVisible())
-        toggle = self.window.editor.enable_switches["y","double"]
+        toggle = self.window.editor.enable_switches["b","double"]
         self.assertFalse(toggle.isVisible())  # Checks stay hidden until Manage presses.
         self.window.editor.manage.click()
         self.assertTrue(toggle.isVisible())
@@ -531,8 +529,8 @@ class DesktopTests(unittest.TestCase):
         self.assertFalse(field.isVisible())
         self.window.editor.manage.click()
         self.assertFalse(toggle.isVisible())
-        self.assertFalse(self.window.editor.gesture_rows["y","double"][0].isVisible())
-        self.assertEqual(self.window.controller.config["buttons"]["y"]["double"],"media_next")
+        self.assertFalse(self.window.editor.gesture_rows["b","double"][0].isVisible())
+        self.assertEqual(self.window.controller.config["buttons"]["b"]["double"],"media_next")
 
     def test_buttons_page_has_no_hover_tooltips(self):
         from PySide6.QtWidgets import QWidget
@@ -661,17 +659,22 @@ class DesktopTests(unittest.TestCase):
         page.persist()
         self.assertEqual([s['seconds'] for s in self.window.controller.config['routines'][page.ident]['steps']],[2.0,3.0,1.0])
 
-    def test_detection_preserves_existing_target_and_ignores_ambiguity(self):
+    def test_the_video_window_is_found_by_itself_and_never_saved(self):
         from swift_click.system.window_actions import Window
+        actions = self.window.controller.windows
+        live = [Window(1,'C:/Games/MyWhoosh.exe','MyWhoosh'),Window(2,'C:/Edge/msedge.exe','Ride - YouTube - Edge')]
         cfg = copy.deepcopy(self.window.controller.config)
-        cfg['windows']['video'] = {'name':'My player','path':'player.exe','title':'Video'}
-        self.window.controller.save(cfg)
-        detected = {'windows':[Window(1,'game.exe','Game'),Window(2,'edge.exe','Video')],
-                    'mywhoosh':[1,2],'media':[2],'warning':''}
-        with patch('swift_click.system.window_discovery.discover',new_callable=AsyncMock,return_value=detected):
-            asyncio.run(self.window.windows_page.detect())
-        self.assertEqual(self.window.controller.config['windows']['video']['path'],'player.exe')
-        self.assertNotIn('mywhoosh',self.window.controller.config['windows'])
+        cfg['windows'].pop('video', None)
+        cfg['window_roles'].pop('video', None)
+        with patch('swift_click.system.window_discovery.playing_windows', return_value=[2]):
+            self.assertEqual(actions.target('video', cfg, live).handle, 2)
+        with patch('swift_click.system.window_discovery.playing_windows', return_value=[]):
+            self.assertEqual(actions.target('video', cfg, live).handle, 2)  # remembered for the session
+        actions.session.clear()
+        with patch('swift_click.system.window_discovery.playing_windows', return_value=[]), \
+             self.assertRaises(RuntimeError):
+            actions.target('video', cfg, live)
+        self.assertNotIn('video', self.window.controller.config['windows'])
 
     def test_saved_position_choice_waits_for_button_save(self):
         show_page(self.window,PAGE_BUTTONS)
@@ -754,7 +757,7 @@ class DesktopTests(unittest.TestCase):
         window.bindings["a", "long"].set_action("none")
         window.save_bindings()
         window.editor.restore.click()
-        self.assertEqual(Controller(Shifter()).config["buttons"]["a"]["long"], "none")
+        self.assertEqual(Controller(Shifter()).config["buttons"]["a"]["long"], "media_next")
 
     def test_unavailable_connections_and_unverified_actions(self):
         # One button per link, and it says what it does: Connect, then Disconnect.

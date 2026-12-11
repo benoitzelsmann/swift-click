@@ -1417,9 +1417,11 @@ def build_buttons_page(w):
     # With both controllers, these tabs head the editor: which controller's buttons are shown.
     w.buttons_device = ChoiceGroup(translate=True)
     w.buttons_device.setAccessibleName("Controller shown")
-    for text, value in (("Zwift Click", "click"), ("Shimano Di2", "di2")):
+    # Short names: the pictures say which device; the configurations need the room.
+    for text, value in (("Click", "click"), ("Di2", "di2")):
         w.buttons_device.addItem(text, value)
         tab = w.buttons_device.buttons[-1]
+        tab.setAccessibleName("Zwift Click" if value == "click" else "Shimano Di2")
         tab.setObjectName("deviceTab")
         tab.setIconSize(QSize(22, 22))
     # The tabs show the devices themselves: the Click's photo and the Di2 lever drawing.

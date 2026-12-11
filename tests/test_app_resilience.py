@@ -115,6 +115,7 @@ class ResilienceTests(unittest.TestCase):
 
     def test_timer_refreshes_at_once_on_change_and_once_a_second_otherwise(self):
         window = self.window
+        window.tick()  # the first tick settles the capture state (the defaults assign "last 30 seconds")
         window.refresh()
         with patch("swift_click.app.refresh_ui") as refresh, patch("swift_click.app.apply_widgets"):
             window.tick()

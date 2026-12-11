@@ -366,7 +366,7 @@ class MainWindow(QMainWindow):
         from swift_click.core import profiles, riding_app
         config = copy.deepcopy(self.controller.config)
         # Reset only the controller shown on the Buttons page, to the riding app's defaults.
-        start = profiles.defaults(riding_app.current())
+        start = profiles.defaults(riding_app.current(), self.controller.config.get("model"))
         for key in self.editor.device_keys():
             config["buttons"][key] = start["buttons"][key]
             config["enabled"][key] = start["enabled"][key]

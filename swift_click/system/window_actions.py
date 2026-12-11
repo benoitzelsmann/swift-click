@@ -463,6 +463,22 @@ class WindowActions:
         self.verify(window,stop)
         self.remember_target(ref,window,config)
 
+    def media_target(self, role, windows=None):
+        """The window playing video or music, found by itself when none was saved for it."""
+        live = windows if windows is not None else self.native.list()
+        cached = self.session.get(role)
+        if cached:
+            for win in live:
+                if win.handle == cached.handle and win.path.casefold() == cached.path.casefold():
+                    return win
+        from swift_click.system.window_discovery import playing_windows
+        handles = playing_windows(live)
+        found = next((win for handle in handles for win in live if win.handle == handle), None)
+        if found is None:
+            raise RuntimeError("No video or music found: start one in its app or browser")
+        self.session[role] = found
+        return found
+
     def game_target(self, role, windows=None, stop=None):
         """The riding app (MyWhoosh or TPV) found by its program name when no window was saved for it."""
         live = windows if windows is not None else self.native.list()
@@ -497,6 +513,8 @@ class WindowActions:
         if not identity:
             if role == "mywhoosh" or (role is not None and role == role_ref(config, "mywhoosh")):
                 return self.game_target(role, windows, stop)
+            if role == "video":
+                return self.media_target(role, windows)
             raise RuntimeError("Select the {target} window under Applications and media".format(target=riding_app.name() if role == "mywhoosh" else "Video"))
         if identity.get('needs_review'):
             raise RuntimeError("Review this destination in Applications and media")
@@ -634,7 +652,15 @@ class WindowActions:
                     owned = self.switch(ref,step["other_window_id"],config,stop,
                                         resume=resume_switch and index == 0).handle
                     continue
-                target = self.open_target(ref,config,stop) if action == "open" else self.target(ref,config,stop=stop)
+                try:
+                    target = self.open_target(ref,config,stop) if action == "open" else self.target(ref,config,stop=stop)
+                except DestinationChoiceRequired:
+                    raise
+                except RuntimeError as exc:
+                    # Say which step and destination stopped the routine.
+                    name = config["windows"].get(ref, {}).get("name") or ref
+                    kind = SiteMissing if isinstance(exc, SiteMissing) else RuntimeError
+                    raise kind(f"#{index+1} · {name} — {exc}") from exc
                 if action in ("minimize","close"):
                     current = self.native.describe(target.handle)
                     if not current or current.path.casefold() != target.path.casefold():

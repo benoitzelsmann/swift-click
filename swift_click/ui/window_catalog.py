@@ -10,6 +10,7 @@ from collections import Counter
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import (
     QHBoxLayout,
+    QLabel,
     QLineEdit,
     QStackedWidget,
     QVBoxLayout,
@@ -49,9 +50,7 @@ class WindowsPage(QWidget):
         self.available = []
         self.ident = None
         self.editing = None
-        self.detecting = False
         self.opening = False
-        self.detected_once = False
         self.role = None
         self.tab_cache = {}
         self.tab_requests = set()
@@ -61,9 +60,6 @@ class WindowsPage(QWidget):
         toolbar = QWidget()
         tools = QHBoxLayout(toolbar)
         tools.setContentsMargins(0,0,0,0)
-        self.detect_button = push("Detect",lambda:owner.launch(self.detect()))
-        self.detect_button.setIcon(icon("detect"))
-        tools.addWidget(self.detect_button)
         tools.addWidget(push("Add destination",self.new,True))
         page,body = make_page("Applications and media",action=toolbar)
         layout.addWidget(page)
@@ -84,8 +80,9 @@ class WindowsPage(QWidget):
         from swift_click.ui.controls import CatalogSearch
         self.search = CatalogSearch(self.saved, "Search applications and media")
         content.addWidget(self.search)
+        content.addWidget(self.game_card())
         content.addWidget(self.saved,1)
-        self.empty = label("Your riding app, an app or a website.","muted")
+        self.empty = label("Add an app or a website for your routines and media.","muted")
         self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.empty.setMinimumHeight(60)
         content.addWidget(self.empty,1)
@@ -224,12 +221,18 @@ class WindowsPage(QWidget):
         except (RuntimeError,OSError):
             live = []
         self.live = live
+        self.refresh_game(live)
+        from swift_click.core import riding_app
         for ident,target in cfg["windows"].items():
+            if riding_app.any_app_path(target.get("path", "")):
+                continue  # shown on its own card above the list
             try:
                 self.owner.controller.windows.target(ident,cfg,live)
                 state = tr("Available")
             except RuntimeError:
                 state = tr("Not open")
+            if target.get('kind') == 'website' and state == tr("Available"):
+                state = tr(self.site_state(target, live))
             detail = state
             match = target.get("tab_match")
             site = None
@@ -237,7 +240,8 @@ class WindowsPage(QWidget):
                 # A browser tab: the browser's logo, then the site's.
                 site = address_site(target['url']) if target.get('kind') == 'website' else tab_site(match)
                 where = site_host(target['url']) if target.get('kind') == 'website' else (site or match[:48])
-                detail = tr("{browser} tab").format(browser=tr(application_name(target["path"]))) + " · " + where
+                detail = (state + " · " + tr("{browser} tab").format(browser=tr(application_name(target["path"])))
+                          + " · " + where)
             if target.get('needs_review'):
                 detail = tr("Needs review: choose a website or application")
             name = target["name"]
@@ -255,21 +259,66 @@ class WindowsPage(QWidget):
         self.empty.setVisible(not self.saved.count())
         self.saved.setVisible(bool(self.saved.count()))
         self.selection(self.saved.currentItem())
-        if not self.detected_once and not self.detecting:
-            try:
-                asyncio.get_running_loop()
-            except RuntimeError:
-                return
-            self.owner.launch(self.detect())
+
+    def game_card(self):
+        """The riding app heads the page, apart from the list: it is always found by itself."""
+        from PySide6.QtWidgets import QFrame
+        frame = QFrame()
+        frame.setObjectName("gameCard")
+        row = QHBoxLayout(frame)
+        row.setContentsMargins(14, 10, 14, 10)
+        row.setSpacing(12)
+        self.game_logo = QLabel()
+        self.game_logo.setFixedSize(36, 36)
+        row.addWidget(self.game_logo)
+        text = QVBoxLayout()
+        text.setSpacing(2)
+        self.game_name = label("", size=15)
+        self.game_state = label("", "muted")
+        text.addWidget(self.game_name)
+        text.addWidget(self.game_state)
+        row.addLayout(text, 1)
+        self.game_open = push("Open", lambda: self.owner.launch(self.owner.open_riding_app()))
+        row.addWidget(self.game_open, 0, Qt.AlignmentFlag.AlignVCenter)
+        return frame
+
+    def refresh_game(self, live):
+        from swift_click.core import riding_app
+        from swift_click.ui.icons import app_logo
+        name = riding_app.name()
+        self.game_logo.setPixmap(app_logo().pixmap(QSize(36, 36)))
+        self.game_name.setText(name)
+        running = any(riding_app.is_app_path(win.path) for win in live)
+        self.game_state.setText(tr("Riding app") + " · " + tr("Available" if running else "Not open")
+                                + " · " + tr("Always found by itself"))
+        self.game_open.setText(tr("Open {app}").format(app=name))
+        self.game_open.setVisible(not running)
+
+    def site_state(self, target, live):
+        """Open only when a tab of the browser shows the site; the tabs are read in the background."""
+        from swift_click.system.destination_check import shows_site, site_words
+        browsers = [win for win in live if win.path.casefold() == target["path"].casefold() and win.handle]
+        words = site_words(target["url"])
+        unread = False
+        for win in browsers:
+            entry = self.tab_cache.get((win.handle, win.path))
+            if entry is None:
+                unread = True
+                continue
+            if any(shows_site(tab["title"], words) for tab in entry[1]):
+                return "Open in a tab"
+        return "Checking…" if unread else "Not open"
 
     def selection(self, item, _previous=None):
         self.ident = item.data(Qt.ItemDataRole.UserRole) if item else None
         for button in (self.edit_button,self.open_button,self.test_button,self.delete_button):
             button.setEnabled(bool(self.ident) and not self.opening)
-            button.setVisible(bool(self.owner.controller.config["windows"]))
+            button.setVisible(bool(self.saved.count()))
 
     def showEvent(self, event):
         super().showEvent(event)
+        self.tab_cache.clear()
+        self.reload()
         self.preload_tabs(getattr(self, "live", []))
 
     def edit_item(self, item):
@@ -409,6 +458,9 @@ class WindowsPage(QWidget):
         finally:
             self.tab_requests.discard(key)
         self.tab_cache[key] = (time.monotonic() + 20, tabs, error)
+        if self.stack.currentIndex() == 0 and any(target.get('kind') == 'website'
+                                                  for target in self.owner.controller.config["windows"].values()):
+            self.reload()
         index = self.list.currentRow()
         if self.stack.currentIndex() == 1 and index >= 0:
             window = self.available[index]
@@ -546,47 +598,6 @@ class WindowsPage(QWidget):
     def finish(self):
         self.stack.setCurrentIndex(0)
         self.reload(self.ident)
-
-    async def detect(self):
-        if self.detecting:
-            return
-        self.detecting = True
-        self.detected_once = True
-        self.detect_button.setEnabled(False)
-        self.detect_button.setText("Detecting…")
-        try:
-            from swift_click.system.window_discovery import discover
-            detected = await discover(self.owner.controller.windows.native)
-            available = detected["windows"]
-            self.preload_tabs(available)
-            cfg = copy.deepcopy(self.owner.controller.config)
-            selected = []
-            from swift_click.core import riding_app
-            for role,key,title in (("mywhoosh","mywhoosh",riding_app.name()),("video","media","Media")):
-                matches = detected[key]
-                if role_ref(cfg,role) in cfg["windows"] or len(matches) != 1:
-                    continue
-                win = next(win for win in available if win.handle == matches[0])
-                ident = next((ref for ref,target in cfg["windows"].items() if target["path"] == win.path and target["title"] == win.title),role)
-                if ident not in cfg["windows"]:
-                    cfg["windows"][ident] = dict(win.identity(),name=title)
-                    if win.app_id:
-                        cfg["windows"][ident]["app_id"] = win.app_id
-                cfg["window_roles"][role] = ident
-                selected.append((ident,win))
-            if selected:
-                self.owner.controller.save(cfg)
-                for ident,win in selected:
-                    self.owner.controller.windows.select(ident,win)
-            self.status.setText(tr(detected["warning"]) if detected["warning"] else "")
-            self.status.setVisible(bool(detected["warning"]))
-            self.reload()
-        except (RuntimeError,OSError,ValueError) as exc:
-            self.set_result(str(exc))
-        finally:
-            self.detecting = False
-            self.detect_button.setEnabled(True)
-            self.detect_button.setText("Detect")
 
     async def open_selected(self, *, test=False):
         if self.opening or not self.ident:

@@ -915,5 +915,15 @@
   "This configuration no longer exists.": "Cette configuration n’existe plus.",
   "Configuration name required (40 characters maximum)": "Nom de configuration requis (40 caractères maximum)",
   "Invalid configurations": "Configurations invalides",
-  "Invalid configuration": "Configuration invalide"
+  "Invalid configuration": "Configuration invalide",
+  "Open in a tab": "Ouvert dans un onglet",
+  "Checking…": "Vérification…",
+  "No video or music found: start one in its app or browser": "Aucune vidéo ni musique trouvée : lancez-en une dans son appli ou son navigateur",
+  "No tab shows this website, open it first or add an Open step": "Aucun onglet n’affiche ce site, ouvrez-le avant ou ajoutez une étape Ouvrir",
+  "Not open, open it first or add an Open step": "Pas ouverte, ouvrez-la avant ou ajoutez une étape Ouvrir",
+  "Routine warnings": "Avertissements de la routine",
+  "Always found by itself": "Toujours trouvée automatiquement",
+  "Shown in {count} tabs, Swift Click will ask which one": "Affiché dans {count} onglets, Swift Click demandera lequel utiliser",
+  "Open in {count} windows, Swift Click will ask which one": "Ouverte dans {count} fenêtres, Swift Click demandera laquelle utiliser",
+  "Add an app or a website for your routines and media.": "Ajoutez une appli ou un site pour vos routines et vos médias."
 }

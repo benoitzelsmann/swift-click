@@ -1,4 +1,5 @@
 """Linear visual routine editor using previously saved windows and positions."""
+import asyncio
 import copy
 import threading
 import uuid
@@ -194,6 +195,13 @@ class RoutinesPage(QWidget):
         pick.addWidget(push("Back",lambda:self.panels.setCurrentIndex(1)))
         self.panels.addWidget(picks)
         edit.addLayout(columns,1)
+        # Destinations missing or open more than once right now: the routine would stop or ask.
+        self.readiness = label("","warning")
+        self.readiness.setWordWrap(True)
+        self.readiness.setAccessibleName("Routine warnings")
+        self.readiness.hide()
+        self.readiness_key = None
+        edit.addWidget(self.readiness)
         footer = QHBoxLayout()
         self.return_previous = ToggleSwitch("Return to starting window")
         self.return_previous.toggled.connect(self.update_controls)
@@ -428,9 +436,56 @@ class RoutinesPage(QWidget):
             self.flow.takeItem(row)
             self.choose_action()
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.readiness_key = None  # tabs may have been opened or closed meanwhile
+        self.update_controls()
+
+    def schedule_readiness(self):
+        key = repr((self.flow.steps(), self.config()["windows"]))
+        if key == self.readiness_key or not hasattr(self, "readiness"):
+            return
+        self.readiness_key = key
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return
+        self.owner.launch(self.check_readiness(key))
+
+    async def check_readiness(self, key):
+        """Warn about steps whose tab or window is missing or shown several times."""
+        from swift_click.system.browser_tabs import list_tabs
+        from swift_click.system.destination_check import presence, routine_warnings
+        steps = self.flow.steps()
+        windows = copy.deepcopy(self.config()["windows"])
+        refs = {ref for step in steps for ref in (step.get("window_id"), step.get("other_window_id")) if ref in windows}
+        native = self.owner.controller.windows.native
+
+        def measure():
+            live = native.list()
+            cache = {}
+
+            def read(window):
+                if window.handle not in cache:
+                    cache[window.handle] = [tab["title"] for tab in list_tabs(window.handle)]
+                return cache[window.handle]
+            return {ref: presence(windows[ref], live, read) for ref in refs}
+        try:
+            counts = await asyncio.to_thread(measure) if refs else {}
+        except (RuntimeError, OSError):
+            counts = {}
+        if key != self.readiness_key:
+            return
+        self.show_warnings(routine_warnings(steps, windows, counts))
+
+    def show_warnings(self, warnings):
+        self.readiness.setText("\n".join("⚠ " + tr(text) for text in warnings))
+        self.readiness.setVisible(bool(warnings))
+
     def update_controls(self, *_):
         if not hasattr(self,"save"):
             return
+        self.schedule_readiness()
         steps = self.flow.steps()
         dirty = self.pending_step is not None and (self.editing_row is None or self.editing_row >= len(steps) or self.pending_step != steps[self.editing_row])
         valid = bool(self.name.text().strip()) and bool(steps) and not any(step_problem(step,self.config()) for step in steps)
