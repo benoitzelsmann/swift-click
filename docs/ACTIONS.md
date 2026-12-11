@@ -9,7 +9,7 @@
 2. In **My actions → Applications and media**, add and name any open application window.
    **Detect** looks for MyWhoosh and media sessions reported by the system. It fills
    unconfigured defaults only when a single target is found. Otherwise select the window
-   yourself. Selecting a browser (Edge or Chrome; Safari, Chrome, Edge or Brave on a Mac)
+   yourself. Selecting a browser (Edge, Chrome, Brave, Vivaldi or Opera; Safari, Chrome, Edge or Brave on a Mac)
    also shows its open tabs. Choose **Entire window** or select a tab. Tabs are matched by
    their address, not the video title; if several open tabs match, Swift Click asks which one.
 3. Assign the MyWhoosh and Media defaults for direct arrow commands. Other saved windows can be

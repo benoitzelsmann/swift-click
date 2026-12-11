@@ -20,11 +20,12 @@ def supported(path):
     if sys.platform == 'darwin':
         from swift_click.system import mac_browser
         return mac_browser.supported(path)
-    return Path(path).name.casefold() in ('msedge.exe','chrome.exe')
+    from swift_click.core.destinations import WINDOWS_BROWSERS
+    return Path(path).name.casefold() in WINDOWS_BROWSERS
 
 
 def unsupported_message():
-    return 'Select a Safari, Chrome or Edge window' if sys.platform == 'darwin' else 'Select an Edge or Chrome window'
+    return 'Select a Safari, Chrome or Edge window' if sys.platform == 'darwin' else 'Select an Edge, Chrome, Brave, Vivaldi or Opera window'
 
 
 def request(operation,handle,match='',stop=None,*,other='',token=None):

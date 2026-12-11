@@ -110,7 +110,7 @@ Recordings have no sound. Captures stay on your computer, in the folder you chos
 
 ## Applications and media targets
 
-Save the programs and websites you want to reach under **My actions → Applications and media**: MyWhoosh, any application, or a website (YouTube, Netflix, Deezer or your own address). Websites are matched by address, so a new video title doesn't break them, and the right tab is selected in Edge or Chrome (also Safari and Brave on a Mac). **Detect** finds MyWhoosh and the media players already open. Swift Click never minimizes or moves MyWhoosh.
+Save the programs and websites you want to reach under **My actions → Applications and media**: MyWhoosh, any application, or a website (YouTube, Netflix, Deezer or your own address). Websites are matched by address, so a new video title doesn't break them, and the right tab is selected in Edge, Chrome, Brave, Vivaldi or Opera (Safari, Chrome, Edge or Brave on a Mac). **Detect** finds MyWhoosh and the media players already open. Swift Click never minimizes or moves MyWhoosh.
 
 ![Applications and media](docs/images/windows.png)
 

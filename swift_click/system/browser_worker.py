@@ -9,7 +9,7 @@ import time
 from ctypes import wintypes as w
 from pathlib import PureWindowsPath
 
-from swift_click.core.destinations import same_site
+from swift_click.core.destinations import WINDOWS_BROWSERS, same_site
 
 
 def watch_cancel(cancelled, read=lambda: os.read(0, 256)):
@@ -53,9 +53,18 @@ def site_tabs(tabs, addresses, user, handle, request, U, cancelled=None):
     if request['operation'] == 'current-site':
         check()
         return {'matches': same_site(address(), request['match'])}
+    token = request.get('token')
+    if previous is not None and token in (None, list(previous[0].GetRuntimeId())):
+        # The tab in front is already on the site: take it without flicking through the others.
+        check()
+        try:
+            current = address()
+        except RuntimeError:
+            current = ''  # Read again tab by tab below.
+        if same_site(current, request['match']):
+            return {'matches': [{'title': previous[2], 'token': list(previous[0].GetRuntimeId())}]}
     matches = []
     chosen = None
-    token = request.get('token')
     ordered = sorted(tabs, key=lambda entry: list(entry[0].GetRuntimeId()) != token) if token else tabs
     try:
         for element, pattern, name in ordered:
@@ -131,8 +140,8 @@ def main():
         try:
             size=w.DWORD(32768)
             path=ctypes.create_unicode_buffer(size.value)
-            if not kernel.QueryFullProcessImageNameW(process,0,path,ctypes.byref(size)) or PureWindowsPath(path.value).name.casefold() not in ('msedge.exe','chrome.exe'):
-                raise RuntimeError('Select an Edge or Chrome window')
+            if not kernel.QueryFullProcessImageNameW(process,0,path,ctypes.byref(size)) or PureWindowsPath(path.value).name.casefold() not in WINDOWS_BROWSERS:
+                raise RuntimeError('Select an Edge, Chrome, Brave, Vivaldi or Opera window')
         finally: kernel.CloseHandle(process)
         root=automation.ElementFromHandle(handle)
         if request['operation']=='focus':

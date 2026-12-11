@@ -2,6 +2,9 @@
 from pathlib import PureWindowsPath
 from urllib.parse import urlsplit, urlunsplit
 
+# Windows browsers whose tabs are read through UI Automation: Edge, Chrome and the browsers built
+# on Chrome, which expose the same tab strip and address field.
+WINDOWS_BROWSERS = ("msedge.exe", "chrome.exe", "brave.exe", "vivaldi.exe", "opera.exe")
 SITES = {"YouTube": "https://www.youtube.com/", "Netflix": "https://www.netflix.com/",
          "Spotify": "https://open.spotify.com/", "Deezer": "https://www.deezer.com/",
          "Twitch": "https://www.twitch.tv/"}

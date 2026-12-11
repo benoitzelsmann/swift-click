@@ -431,7 +431,7 @@
   "Browser accessibility helper failed": "La liaison d’accessibilité du navigateur a échoué",
   "Browser request expired": "La commande du navigateur a expiré",
   "Browser window is closed": "La fenêtre du navigateur est fermée",
-  "Select an Edge or Chrome window": "Sélectionnez une fenêtre Edge ou Chrome",
+  "Select an Edge, Chrome, Brave, Vivaldi or Opera window": "Sélectionnez une fenêtre Edge, Chrome, Brave, Vivaldi ou Opera",
   "Browser tab list is too complex": "Impossible de lire toute la liste des onglets",
   "Browser tabs require Windows in this version": "La sélection des onglets est disponible sur Windows",
   "Choose an entire window for this action": "Choisissez une fenêtre entière pour cette action",

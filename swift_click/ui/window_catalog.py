@@ -325,7 +325,10 @@ class WindowsPage(QWidget):
             installed = [Path(base) / relative for base, relative in (
                 (os.environ.get('ProgramFiles(x86)', ''), 'Microsoft/Edge/Application/msedge.exe'),
                 (os.environ.get('ProgramFiles', ''), 'Google/Chrome/Application/chrome.exe'),
-                (os.environ.get('LOCALAPPDATA', ''), 'Google/Chrome/Application/chrome.exe'))]
+                (os.environ.get('LOCALAPPDATA', ''), 'Google/Chrome/Application/chrome.exe'),
+                (os.environ.get('ProgramFiles', ''), 'BraveSoftware/Brave-Browser/Application/brave.exe'),
+                (os.environ.get('LOCALAPPDATA', ''), 'Vivaldi/Application/vivaldi.exe'),
+                (os.environ.get('LOCALAPPDATA', ''), 'Programs/Opera/opera.exe'))]
         for path in installed:
             if path.exists() and not any(w.path.casefold() == str(path).casefold() for w in self.available):
                 self.available.append(Window(0, str(path), application_name(str(path))))

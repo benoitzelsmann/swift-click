@@ -19,7 +19,7 @@ progress.
 | Media | System volume, mute/unmute, play/pause and previous/next track, on Windows and macOS |
 | Video | Complete left/right key presses to the selected Media window; player needs keyboard focus |
 | Applications and media | Named applications and websites (YouTube, Netflix, Spotify or custom); MyWhoosh is never minimized or moved |
-| Websites | Existing Edge and Chrome tabs (Safari, Chrome, Edge and Brave on a Mac) identified by their address, not the video title; several matches ask for a choice |
+| Websites | Existing Edge, Chrome, Brave, Vivaldi and Opera tabs (Safari, Chrome, Edge and Brave on a Mac) identified by their address, not the video title; several matches ask for a choice |
 | Routines | Simple actions plus ordered open, activate, minimize, normal close, switch, click, seek and wait steps; routines cannot close or minimize MyWhoosh |
 | Steering | OpenBikeControl Steer Left/Right when the app announces them; with MyWhoosh only, A / D keys with MyWhoosh in front otherwise |
 | MyWhoosh junctions | Reads the on-screen direction tiles at press time and clicks the matching arrow inside MyWhoosh; tested with MyWhoosh 5.7.0; found at any Windows display scale |

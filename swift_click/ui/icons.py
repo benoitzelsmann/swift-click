@@ -20,7 +20,7 @@ _CACHE = {}
 
 def application_name(path):
     stem = PureWindowsPath(path).stem
-    names = {"msedge": "Edge", "chrome": "Chrome", "firefox": "Firefox", "brave": "Brave",
+    names = {"msedge": "Edge", "chrome": "Chrome", "firefox": "Firefox", "brave": "Brave", "vivaldi": "Vivaldi", "opera": "Opera",
              "mywhoosh": "MyWhoosh", "mywhooshwin": "MyWhoosh", "tpvirtual": "TPV",
              "systemsettings": "Settings", "applicationframehost": "Windows", "explorer": "Explorer"}
     return names.get(stem.casefold(), stem[:40] or "Window")

@@ -66,6 +66,37 @@ class HelperCancellation(unittest.TestCase):
             site_tabs(list(reversed(tabs)), [], user, 5, request, None, cancelled)
         self.assertTrue(tabs[0][1].CurrentIsSelected)
 
+    def test_the_tab_in_front_on_the_site_is_taken_without_selecting_others(self):
+        from types import SimpleNamespace
+
+        from swift_click.system.browser_worker import site_tabs
+        selections = []
+        class Pattern:
+            def __init__(self, selected): self.CurrentIsSelected = selected
+            def Select(self): selections.append(self)
+        class Element:
+            def __init__(self, ident): self.ident = ident
+            def GetRuntimeId(self): return [self.ident]
+        class Address:
+            def GetCurrentPattern(self, _):
+                return SimpleNamespace(QueryInterface=lambda _: SimpleNamespace(
+                    CurrentValue='https://www.youtube.com/watch?v=1'))
+        tabs = [(Element(1), Pattern(False), 'Mail'), (Element(2), Pattern(True), 'Video')]
+        user = SimpleNamespace(GetForegroundWindow=lambda: 5)
+        request = {'operation': 'site', 'match': 'https://www.youtube.com/', 'expires': 1e12}
+        result = site_tabs(tabs, [Address()], user, 5, request, SimpleNamespace(IUIAutomationValuePattern=None))
+        self.assertEqual(result, {'matches': [{'title': 'Video', 'token': [2]}]})
+        self.assertEqual(selections, [])
+
+    def test_chromium_browsers_are_supported_on_windows(self):
+        from unittest.mock import patch
+
+        from swift_click.system import browser_tabs
+        with patch.object(browser_tabs.sys, 'platform', 'win32'):
+            for name in ('msedge.exe', 'chrome.exe', 'brave.exe', 'vivaldi.exe', 'opera.exe'):
+                self.assertTrue(browser_tabs.supported('C:/Programs/' + name), name)
+            self.assertFalse(browser_tabs.supported('C:/Programs/firefox.exe'))
+
     def test_parent_asks_the_helper_to_cancel_before_killing_it(self):
         from swift_click.system.browser_tabs import cancel_helper
         written = []
