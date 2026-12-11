@@ -36,8 +36,9 @@ def address_site(url):
         host = site_host(url)
     except (ValueError, UnicodeError):
         return ""
-    return next((name for name, address in SITES.items()
-                 if host == site_host(address) or host.endswith("." + site_host(address))), "")
+    # The most specific known site first: music.youtube.com is YouTube Music, not YouTube.
+    known = sorted(((site_host(address), name) for name, address in SITES.items()), key=lambda entry: -len(entry[0]))
+    return next((name for known_host, name in known if host == known_host or host.endswith("." + known_host)), "")
 
 
 class WindowsPage(QWidget):
@@ -121,6 +122,8 @@ class WindowsPage(QWidget):
         self.preset.addItem(tr("Custom website"), "")
         for name, url in SITES.items():
             self.preset.addItem(name, url)
+            self.preset.buttons[-1].setIcon(site_icon(name))
+            self.preset.buttons[-1].setIconSize(QSize(18, 18))
         self.url = QLineEdit()
         self.url.setPlaceholderText("https://www.youtube.com/")
         self.url.setAccessibleName("Website address")
@@ -190,10 +193,19 @@ class WindowsPage(QWidget):
         if not hasattr(self, 'site_fields'):
             return
         self.site_fields.setVisible(self.kind.currentData() == 'website')
+        self.show_browsers_only()
         if hasattr(self, 'tab_panel'):
             self.tab_panel.hide()
         if hasattr(self, 'select_button'):
             self.update_save()
+
+    def show_browsers_only(self):
+        """A browser tab lives in a browser: the other open windows step aside while one is chosen."""
+        if not hasattr(self, 'list'):
+            return
+        website = self.kind.currentData() == 'website'
+        for row, window in enumerate(getattr(self, 'available', [])[:self.list.count()]):
+            self.list.item(row).setHidden(website and not supported(window.path))
 
     def choose_preset(self, *_):
         if self.preset.currentData():
@@ -344,6 +356,7 @@ class WindowsPage(QWidget):
             item.setData(Qt.ItemDataRole.AccessibleDescriptionRole, window.title)
             if totals[name] > 1:
                 item.setToolTip(window.title)
+        self.show_browsers_only()
         self.preload_tabs(self.available)
         self.update_save()
 

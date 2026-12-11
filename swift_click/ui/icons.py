@@ -4,6 +4,7 @@ from pathlib import PureWindowsPath
 from PySide6.QtCore import QFileInfo, QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import (
     QColor,
+    QFont,
     QIcon,
     QIconEngine,
     QPainter,
@@ -618,10 +619,63 @@ def badge(name, size=42):
     return IconBadge(name,size)
 
 
+# The other known sites: a tile in the service's colour with a short mark of its name.
+# (tile colour, ink, text, round tile)
+SITE_MARKS = {
+    "Prime Video": ("#1a98ff", "#ffffff", "prime", False), "Disney+": ("#0b1f6b", "#ffffff", "D+", False),
+    "Max": ("#002be7", "#ffffff", "max", False), "Apple TV+": ("#000000", "#ffffff", "tv", False),
+    "Canal+": ("#000000", "#ffffff", "C+", False), "Paramount+": ("#0064ff", "#ffffff", "P+", False),
+    "Crunchyroll": ("#f47521", "#ffffff", "CR", True), "france.tv": ("#1d1d1b", "#ffffff", "f.tv", False),
+    "ARTE": ("#fa481c", "#ffffff", "arte", False), "Dailymotion": ("#0a0a0a", "#ffffff", "d", False),
+    "Vimeo": ("#17d5ff", "#ffffff", "v", False), "Kick": ("#0b0e0f", "#53fc18", "K", False),
+    "YouTube Music": ("#ff0000", "#ffffff", "\u25b6", True), "Apple Music": ("#fa2d48", "#ffffff", "note", False),
+    "Amazon Music": ("#25d1da", "#0b1220", "note", False), "SoundCloud": ("#ff5500", "#ffffff", "SC", False),
+    "Tidal": ("#000000", "#ffffff", "T", False), "Qobuz": ("#000000", "#ffffff", "Q", True),
+}
+
+
+def lettered_mark(tile, ink, text, round_tile):
+    """A small square or round tile carrying a short text, sized to fit."""
+    pixmap = QPixmap(96, 96)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QColor(tile))
+    area = QRectF(6, 6, 84, 84)
+    if round_tile:
+        painter.drawEllipse(area)
+    else:
+        painter.drawRoundedRect(area, 20, 20)
+    if text == "note":
+        # A music note, drawn: not every font has the symbol.
+        painter.setBrush(QColor(ink))
+        painter.drawEllipse(QRectF(26, 54, 20, 15))
+        painter.drawEllipse(QRectF(52, 48, 20, 15))
+        painter.drawRect(QRectF(41, 26, 5, 36))
+        painter.drawRect(QRectF(67, 20, 5, 36))
+        painter.drawPolygon([QPointF(41, 26), QPointF(72, 20), QPointF(72, 29), QPointF(41, 35)])
+        painter.end()
+        return QIcon(pixmap)
+    font = QFont()
+    font.setBold(True)
+    size = {1: 52, 2: 40, 3: 30, 4: 25}.get(len(text), 21)
+    font.setPixelSize(size)
+    painter.setFont(font)
+    painter.setPen(QColor(ink))
+    painter.drawText(area, Qt.AlignmentFlag.AlignCenter, text)
+    painter.end()
+    return QIcon(pixmap)
+
+
 def site_icon(site):
     """Small recognisable mark for a known streaming site; a globe for any other site."""
     key = ("site", site)
     if key in _CACHE:
+        return _CACHE[key]
+    if site in SITE_MARKS:
+        _CACHE[key] = lettered_mark(*SITE_MARKS[site])
         return _CACHE[key]
     if site not in ("YouTube", "Netflix", "Spotify", "Deezer", "Twitch"):
         return icon("globe", role="accent")

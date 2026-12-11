@@ -234,7 +234,7 @@ class LanguageTests(unittest.TestCase):
         w.change_language("fr")
         self.assertEqual(editor.choice_title.text(), "Y · Simple")
         self.assertEqual(editor.pending, "volume_up")
-        self.assertEqual(w.controller.config["buttons"]["y"]["short"], "none")
+        self.assertEqual(w.controller.config["buttons"]["y"]["short"], "junction_straight")  # still the default
         w.change_language("en")
         self.assertEqual(editor.choice_title.text(), "Y · Simple")
         self.assertEqual(editor.pending, "volume_up")

@@ -7,7 +7,18 @@ from urllib.parse import urlsplit, urlunsplit
 WINDOWS_BROWSERS = ("msedge.exe", "chrome.exe", "brave.exe", "vivaldi.exe", "opera.exe")
 SITES = {"YouTube": "https://www.youtube.com/", "Netflix": "https://www.netflix.com/",
          "Spotify": "https://open.spotify.com/", "Deezer": "https://www.deezer.com/",
-         "Twitch": "https://www.twitch.tv/"}
+         "Twitch": "https://www.twitch.tv/",
+         # Video
+         "Prime Video": "https://www.primevideo.com/", "Disney+": "https://www.disneyplus.com/",
+         "Max": "https://www.max.com/", "Apple TV+": "https://tv.apple.com/",
+         "Canal+": "https://www.canalplus.com/", "Paramount+": "https://www.paramountplus.com/",
+         "Crunchyroll": "https://www.crunchyroll.com/", "france.tv": "https://www.france.tv/",
+         "ARTE": "https://www.arte.tv/", "Dailymotion": "https://www.dailymotion.com/",
+         "Vimeo": "https://vimeo.com/", "Kick": "https://kick.com/",
+         # Music
+         "YouTube Music": "https://music.youtube.com/", "Apple Music": "https://music.apple.com/",
+         "Amazon Music": "https://music.amazon.com/", "SoundCloud": "https://soundcloud.com/",
+         "Tidal": "https://listen.tidal.com/", "Qobuz": "https://play.qobuz.com/"}
 
 
 def website_url(value):
@@ -34,9 +45,16 @@ def same_site(address, expected):
     try:
         host = site_host(address)
         wanted = site_host(expected)
-        return host == wanted or host.endswith("." + wanted)
     except (ValueError, UnicodeError):
         return False
+    if host != wanted and not host.endswith("." + wanted):
+        return False
+    # A known service of its own under the site (music.youtube.com under youtube.com) is not the site.
+    return not any(host == other or host.endswith("." + other) for other in KNOWN_HOSTS
+                   if other != wanted and other.endswith("." + wanted))
+
+
+KNOWN_HOSTS = tuple(site_host(url) for url in SITES.values())
 
 
 def site_named(title, url):

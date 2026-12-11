@@ -88,6 +88,16 @@ class HelperCancellation(unittest.TestCase):
         self.assertEqual(result, {'matches': [{'title': 'Video', 'token': [2]}]})
         self.assertEqual(selections, [])
 
+    def test_a_known_service_under_a_site_is_told_apart(self):
+        from swift_click.core.destinations import SITES, same_site
+        from swift_click.ui.window_catalog import address_site
+        self.assertTrue(same_site('https://www.youtube.com/watch?v=1', SITES['YouTube']))
+        self.assertFalse(same_site('https://music.youtube.com/', SITES['YouTube']))
+        self.assertTrue(same_site('https://music.youtube.com/watch?v=1', SITES['YouTube Music']))
+        self.assertTrue(same_site('https://m.youtube.com/', SITES['YouTube']))
+        self.assertEqual(address_site('https://music.youtube.com/'), 'YouTube Music')
+        self.assertEqual(address_site('https://play.max.com/'), 'Max')
+
     def test_chromium_browsers_are_supported_on_windows(self):
         from unittest.mock import patch
 
