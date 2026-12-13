@@ -84,7 +84,7 @@ from swift_click.ui.theme import color, stylesheet
 STYLE = stylesheet("light")
 
 # Inside a group the context is already given, so tiles keep short names and clear symbols.
-PICKER_TEXT = {"whoosh_left": "Left", "whoosh_right": "Right", "obc_hud": "HUD", "obc_map": "Map",
+PICKER_TEXT = {"whoosh_left": "Move left", "whoosh_right": "Move right", "obc_hud": "HUD", "obc_map": "Map",
                "junction_left": "Left turn", "junction_straight": "Straight on", "junction_right": "Right turn",
                "intensity_down": "Intensity −", "intensity_up": "Intensity +"}
 PICKER_SYMBOLS = {"shift_up": "chevron_up", "shift_down": "chevron_down",
@@ -119,18 +119,16 @@ class UsageBadges(QWidget):
 
     def set_uses(self, uses, summary):
         self.summary = summary if uses else ""
-        self.badges = [({"a": "#5f9a2e"}.get(key, COLORS[key]), key_name(key) +
-                        (" " + tr(GESTURE_MARKS[gesture]) if GESTURE_MARKS[gesture] else ""))
-                       for key, gesture in uses[:3]]
-        if len(uses) > 3:
-            self.badges.append((None, f"+{len(uses) - 3}"))
+        # Every use gets a badge; place() keeps as many as leave the label readable.
+        self.all_badges = [({"a": "#5f9a2e"}.get(key, COLORS[key]), key_name(key) +
+                            (" " + tr(GESTURE_MARKS[gesture]) if GESTURE_MARKS[gesture] else ""))
+                           for key, gesture in uses]
         self.button.setToolTip(self.summary)
         self.button.setProperty("i18nUserTooltip", True)
         self.button.setAccessibleDescription(self.summary)
         self.setVisible(bool(uses))
+        self.padding = None
         self.place()
-        # Keep the label clear of the badges.
-        self.button.setStyleSheet(f"padding-right:{self.width() + 18}px" if uses else "")
         self.update()
 
     def badge_font(self):
@@ -139,11 +137,37 @@ class UsageBadges(QWidget):
         font.setBold(True)
         return font
 
-    def place(self):
+    def fitted(self, room):
+        """The badges that fit in room pixels: the first uses, then +N for the others."""
         metrics = QFontMetrics(self.badge_font())
-        width = sum(metrics.horizontalAdvance(text) + 16 for _, text in self.badges) + 4 * max(0, len(self.badges) - 1)
-        self.resize(max(1, width), 20)
+        def width(badges):
+            return sum(metrics.horizontalAdvance(text) + 16 for _, text in badges) + 4 * max(0, len(badges) - 1)
+        total = len(self.all_badges)
+        for shown in range(min(3, total), -1, -1):
+            badges = self.all_badges[:shown] + ([(None, f"+{total - shown}")] if total > shown else [])
+            if width(badges) <= room or shown == 0:
+                return badges, width(badges)
+        return [], 0
+
+    def place(self):
+        if not getattr(self, "all_badges", None):
+            self.badges = []
+            self.resize(1, 20)
+            padding = ""
+        else:
+            # Room left once the icon and the label are drawn: padding 12, icon 18, gaps 8 and 18, margin 10, and 12 to spare.
+            bold = QFont(self.button.font())
+            bold.setWeight(QFont.Weight.DemiBold)
+            text = QFontMetrics(bold).horizontalAdvance(self.button.text())
+            room = self.button.width() - 12 - self.button.iconSize().width() - 8 - text - 18 - 10 - 12
+            self.badges, width = self.fitted(room)
+            self.resize(max(1, width), 20)
+            # Keep the label clear of the badges.
+            padding = f"padding-right:{width + 18}px"
         self.move(self.button.width() - self.width() - 10, (self.button.height() - self.height()) // 2)
+        if padding != getattr(self, "padding", None):
+            self.padding = padding
+            self.button.setStyleSheet(padding)
 
     def paintEvent(self, event):
         painter = QPainter(self)
@@ -467,7 +491,7 @@ class ControllerEditor(QWidget):
         actions_box.addWidget(self.group_title)
         self.action_grid = QGridLayout()
         self.action_grid.setHorizontalSpacing(10)
-        self.action_grid.setVerticalSpacing(10)
+        self.action_grid.setVerticalSpacing(8)
         actions_box.addLayout(self.action_grid)
         self.pick_pages.addWidget(action_page)
         self.options = QButtonGroup(self)
@@ -493,7 +517,7 @@ class ControllerEditor(QWidget):
             else:
                 # One clean tile per action; tiles already in use carry coloured key badges.
                 option.setObjectName("option")
-                option.setMinimumHeight(42)
+                option.setMinimumHeight(38)
                 option.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Fixed)
                 self.usage_labels[action] = UsageBadges(option)
                 self.option_cells[action] = option
@@ -675,9 +699,10 @@ class ControllerEditor(QWidget):
         junctions = [a for a in allowed if a.startswith("junction_")]
         intensity = [a for a in allowed if a.startswith("intensity_")]
         extras = [a for a in allowed if a in OBC_ACTIONS]
-        # Lines of a 12-column grid: gears and steering, MyWhoosh's junctions, its ERG
+        # Lines of a 12-column grid: gears and moving, MyWhoosh's junctions, its ERG
         # intensity, then the app's own buttons three to a line.
-        lines = [(basics, 12 // max(1, len(basics))), (junctions, 4), (intensity, 6)]
+        # Gears and moving go two to a line: "Se décaler à gauche" needs the room.
+        lines = [(basics[i:i + 2], 6) for i in range(0, len(basics), 2)] + [(junctions, 4), (intensity, 6)]
         lines += [(extras[i:i + 3], 4) for i in range(0, len(extras), 3)]
         places = {}
         row = 0
