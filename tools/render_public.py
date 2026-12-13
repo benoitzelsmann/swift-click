@@ -155,7 +155,7 @@ with tempfile.TemporaryDirectory() as data:
     output.mkdir(parents=True,exist_ok=True)
     w.show()
     def capture(name):
-        size = (1060,800) if name == 'controller-buttons.png' else (900,560) if name == 'connections.png' else (900,740) if name in ('languages.png', 'dark-appearance.png') else (900,820) if name == 'contact.png' else (900,640)
+        size = (1060,800) if name == 'controller-buttons.png' else (1240,820) if name == 'mywhoosh-actions.png' else (900,560) if name == 'connections.png' else (900,740) if name in ('languages.png', 'dark-appearance.png') else (900,820) if name == 'contact.png' else (900,640)
         w.resize(*size)
         w.refresh()
         qt.processEvents()
@@ -211,7 +211,7 @@ with tempfile.TemporaryDirectory() as data:
         capture('media-actions.png')
         w.editor.end_edit()
         w.bindings['b','double'].click()
-        w.editor.show_group('MyWhoosh')
+        w.editor.show_group('Riding app')
         capture('mywhoosh-actions.png')
         w.editor.end_edit()
         # Screenshot, recording and the last 30 seconds; opening the group assigns nothing.
