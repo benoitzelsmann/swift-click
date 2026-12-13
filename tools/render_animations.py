@@ -78,7 +78,15 @@ def render(page, url, heading, width, height, scene_width, fps, out_mp4, ffmpeg)
     enc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     for i in range(frames):
         page.evaluate("t => SwiftScenes[0].seek(t)", i * 1000 / fps)
-        enc.stdin.write(page.screenshot(type="png"))
+        for attempt in range(3):  # Chrome now and then stalls on one capture
+            try:
+                shot = page.screenshot(type="png", timeout=60000)
+                break
+            except Exception:
+                if attempt == 2:
+                    enc.kill()
+                    raise
+        enc.stdin.write(shot)
     enc.stdin.close()
     if enc.wait():
         raise SystemExit(f"ffmpeg failed on {out_mp4}")
