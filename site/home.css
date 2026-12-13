@@ -237,10 +237,16 @@ footer a{text-decoration:none;color:var(--muted)}
 footer a:hover{color:var(--ink);text-decoration:underline}
 
 @media (max-width:1180px){
+  .kofi-btn{padding:4px}
+  .kofi-btn span{display:none}
+  .drawer .kofi-btn span{display:inline}
+  .map{gap:0 32px}
+}
+/* three links: the menu stays in the header down to tablets */
+@media (max-width:900px){
   .nav,.head-cta{display:none}
   .lang{margin-left:auto}
   .menu-btn{display:inline-flex}
-  .map{gap:0 32px}
 }
 /* the controller alone: tap a button to show its presses */
 @media (max-width:1139px){
@@ -292,3 +298,7 @@ footer a:hover{color:var(--ink);text-decoration:underline}
   .lang{padding:6px 10px}
   .menu-btn span{display:none}
 }
+
+/* press scene band */
+#demo .demo-head{max-width:760px;margin:0 auto clamp(24px,3vw,40px);text-align:center}
+#demo .demo-head .lead{margin:0}

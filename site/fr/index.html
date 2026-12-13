@@ -197,6 +197,7 @@
 </script>
 <link rel="preload" href="../fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../home.css">
+<link rel="stylesheet" href="../scene.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
@@ -260,6 +261,16 @@
     <p class="map-note app-mw"><span>Un exemple de réglage pour MyWhoosh. Chaque appui s’attribue sur la page Boutons.</span><span><img src="../images/mywhoosh.png" alt="" width="18" height="18"></span><span>action MyWhoosh</span></p>
     <p class="map-note app-tpv"><span>Un exemple de réglage pour TrainingPeaks Virtual. Les actions TPV proposées dépendent de ce que l’appli accepte.</span><span><img src="../images/tpv.png" alt="" width="18" height="18"></span><span>action TPV</span></p>
   </div>
+  </div>
+</section>
+
+<section class="band" id="demo">
+  <div class="in">
+    <div class="demo-head">
+      <h2>Un appui sur le guidon, une action à l’écran</h2>
+      <p class="lead">Swift Click lit chaque appui de votre Click, distingue un appui simple d’un double, d’un long ou d’un maintien, et envoie l’action choisie à votre appli vélo ou à votre ordinateur.</p>
+    </div>
+    <div class="scene" role="img" aria-label="Animation : un appui sur un bouton de la Zwift Click passe par Swift Click jusqu’à l’appli vélo ou l’ordinateur, qui change de vitesse, tourne à une intersection, règle l’intensité ERG, dirige le cycliste, passe à l’intervalle suivant, met la musique en pause ou prend une capture d’écran."><img class="scene-still" src="../images/controller.png" alt="Manette Zwift Click" width="640" height="640" loading="lazy"><script type="application/json" class="scene-data">{"device":{"img":"../images/controller.png","w":640,"h":640,"kind":"click","targets":{"Y":{"x":320,"y":190,"r":48,"color":"var(--y)","name":"Bouton Y"},"Z":{"x":220,"y":290,"r":48,"color":"var(--z)","name":"Bouton Z"},"A":{"x":418,"y":290,"r":48,"color":"var(--a)","name":"Bouton A"},"B":{"x":320,"y":388,"r":48,"color":"var(--b)","name":"Bouton B"},"+":{"x":320,"y":519,"r":40,"color":"var(--plus)","name":"Bouton +"}}},"apps":{"mw":{"name":"MyWhoosh","logo":"../images/mywhoosh.png"},"tpv":{"name":"TrainingPeaks Virtual","logo":"../images/tpv.png"},"pc":{"name":"Votre ordinateur","icon":"laptop"}},"hub":"../images/icon.svg","gestures":{"simple":"Appui simple","double":"Double appui","long":"Appui long","hold":"Maintien"},"ui":{"play":"Lancer l’animation","pause":"Mettre l’animation en pause"},"steps":[{"key":"Y","press":"simple","app":"mw","fx":"gear","dir":1,"from":12,"word":"Vitesse","label":"Vitesse +"},{"key":"Z","press":"simple","app":"mw","fx":"junction","side":"left","label":"Intersection · gauche"},{"key":"Y","press":"long","app":"mw","fx":"erg","from":100,"step":5,"word":"Intensité ERG","label":"Intensité ERG +"},{"key":"A","press":"hold","app":"mw","fx":"steer","side":"right","label":"Tourner à droite"},{"key":"Y","press":"double","app":"tpv","fx":"interval","word":"Séance","from":"Intervalle 2 · 4 min","to":"Intervalle 3 · 6 min","label":"Intervalle suivant"},{"key":"+","press":"simple","app":"pc","fx":"media","title":"Morceau 03","artist":"Votre playlist","label":"Lecture / pause"},{"key":"+","press":"double","app":"pc","fx":"shot","saved":"Enregistrée dans Images","label":"Capture d’écran"}]}</script></div>
   </div>
 </section>
 
@@ -632,5 +643,6 @@
   document.querySelectorAll('main section[id]').forEach(s => io.observe(s));
 }
 </script>
+<script src="../scene.js" defer></script>
 </body>
 </html>

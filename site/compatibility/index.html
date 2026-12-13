@@ -68,6 +68,7 @@
 </script>
 <link rel="preload" href="../fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../guides.css">
+<link rel="stylesheet" href="../scene.css">
 </head>
 <body>
 <header>
@@ -107,11 +108,11 @@
 
 <h2 id="di2">Shimano Di2 groupsets</h2>
 <p>Swift Click talks to the Di2 over Bluetooth, the way the E-TUBE PROJECT app does. Close E-TUBE PROJECT on your phone first: the Di2 accepts one app at a time.</p>
-<!--scene:di2-->
+<div class="scene di2" role="img" aria-label="Animation: a press on a switch of the Di2 levers goes through Swift Click to the riding app or the computer."><script type="application/json" class="scene-data">{"device":{"img":"../images/di2-levers.webp","w":1081,"h":610,"kind":"di2","targets":{"left-hood":{"x":305,"y":12,"w":94,"h":57,"color":"var(--accent)","name":"Left hood button","badge":"H"},"right-hood":{"x":686,"y":12,"w":93,"h":58,"color":"var(--accent)","name":"Right hood button","badge":"H"},"left-outer":{"x":241,"y":297,"w":55,"h":118,"color":"var(--accent)","name":"Left outer paddle","badge":"1"},"right-outer":{"x":787,"y":298,"w":53,"h":117,"color":"var(--accent)","name":"Right outer paddle","badge":"1"},"left-inner":{"x":241,"y":413,"w":44,"h":97,"color":"var(--accent)","name":"Left inner paddle","badge":"2"},"right-inner":{"x":796,"y":416,"w":44,"h":94,"color":"var(--accent)","name":"Right inner paddle","badge":"2"}}},"apps":{"mw":{"name":"MyWhoosh","logo":"../images/mywhoosh.png"},"tpv":{"name":"TrainingPeaks Virtual","logo":"../images/tpv.png"},"pc":{"name":"Your computer","icon":"laptop"}},"hub":"../images/icon.svg","gestures":{"simple":"Simple press","double":"Double press","long":"Long press","hold":"Hold"},"ui":{"play":"Play the animation","pause":"Pause the animation"},"steps":[{"key":"right-outer","press":"simple","app":"mw","fx":"gear","dir":1,"from":7,"word":"Gear","label":"Gear up"},{"key":"left-inner","press":"simple","app":"mw","fx":"junction","side":"left","label":"Junction left"},{"key":"left-outer","press":"simple","app":"tpv","fx":"gear","dir":-1,"from":9,"word":"Gear","label":"Gear down"},{"key":"right-hood","press":"simple","app":"pc","fx":"media","title":"Track 03","artist":"Your playlist","label":"Play / pause"},{"key":"left-hood","press":"simple","app":"pc","fx":"shot","saved":"Saved in Pictures","label":"Screenshot"}]}</script></div>
 <div class="table"><table>
 <thead><tr><th>System</th><th>Shows up as</th><th>Modes</th></tr></thead>
 <tbody>
-<tr><td>12-speed wireless: Dura-Ace Di2 R9200, Ultegra Di2 R8100, 105 Di2 R7100</td><td><code>RDR followed by the model</code></td><td>Buttons or D-Fly channels</td></tr>
+<tr><td>12-speed wireless: Dura-Ace Di2 R9200, Ultegra Di2 R8100, 105 Di2 R7100</td><td><code>RDR…</code> plus the model</td><td>Buttons or D-Fly channels</td></tr>
 <tr><td>11-speed wired: Dura-Ace R9150, Ultegra R8050 and similar, with the EW-WU111 wireless unit</td><td><code>EWWU111</code></td><td>D-Fly channels</td></tr>
 </tbody></table></div>
 <div class="table"><table>
@@ -194,5 +195,6 @@
     </div>
   </div>
 </footer>
+<script src="../scene.js" defer></script>
 </body>
 </html>

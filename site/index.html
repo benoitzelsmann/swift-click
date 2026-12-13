@@ -197,6 +197,7 @@
 </script>
 <link rel="preload" href="fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="scene.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
@@ -260,6 +261,16 @@
     <p class="map-note app-mw"><span>An example layout for MyWhoosh. Every press is yours to assign on the Buttons page.</span><span><img src="images/mywhoosh.png" alt="" width="18" height="18"></span><span>MyWhoosh action</span></p>
     <p class="map-note app-tpv"><span>An example layout for TrainingPeaks Virtual. The TPV actions on offer depend on what the app accepts.</span><span><img src="images/tpv.png" alt="" width="18" height="18"></span><span>TPV action</span></p>
   </div>
+  </div>
+</section>
+
+<section class="band" id="demo">
+  <div class="in">
+    <div class="demo-head">
+      <h2>One press on the bars, one action on screen</h2>
+      <p class="lead">Swift Click reads each press of your Click, tells a simple press from a double, long or held one, and sends the action you chose to your riding app or to your computer.</p>
+    </div>
+    <div class="scene" role="img" aria-label="Animation: a press on a Zwift Click button goes through Swift Click to the riding app or the computer, which shifts, turns at a junction, changes ERG intensity, steers, skips to the next interval, pauses the music or takes a screenshot."><img class="scene-still" src="images/controller.png" alt="Zwift Click controller" width="640" height="640" loading="lazy"><script type="application/json" class="scene-data">{"device":{"img":"images/controller.png","w":640,"h":640,"kind":"click","targets":{"Y":{"x":320,"y":190,"r":48,"color":"var(--y)","name":"Button Y"},"Z":{"x":220,"y":290,"r":48,"color":"var(--z)","name":"Button Z"},"A":{"x":418,"y":290,"r":48,"color":"var(--a)","name":"Button A"},"B":{"x":320,"y":388,"r":48,"color":"var(--b)","name":"Button B"},"+":{"x":320,"y":519,"r":40,"color":"var(--plus)","name":"Button +"}}},"apps":{"mw":{"name":"MyWhoosh","logo":"images/mywhoosh.png"},"tpv":{"name":"TrainingPeaks Virtual","logo":"images/tpv.png"},"pc":{"name":"Your computer","icon":"laptop"}},"hub":"images/icon.svg","gestures":{"simple":"Simple press","double":"Double press","long":"Long press","hold":"Hold"},"ui":{"play":"Play the animation","pause":"Pause the animation"},"steps":[{"key":"Y","press":"simple","app":"mw","fx":"gear","dir":1,"from":12,"word":"Gear","label":"Gear up"},{"key":"Z","press":"simple","app":"mw","fx":"junction","side":"left","label":"Junction left"},{"key":"Y","press":"long","app":"mw","fx":"erg","from":100,"step":5,"word":"ERG intensity","label":"ERG intensity +"},{"key":"A","press":"hold","app":"mw","fx":"steer","side":"right","label":"Steer right"},{"key":"Y","press":"double","app":"tpv","fx":"interval","word":"Workout","from":"Interval 2 · 4 min","to":"Interval 3 · 6 min","label":"Next interval"},{"key":"+","press":"simple","app":"pc","fx":"media","title":"Track 03","artist":"Your playlist","label":"Play / pause"},{"key":"+","press":"double","app":"pc","fx":"shot","saved":"Saved in Pictures","label":"Screenshot"}]}</script></div>
   </div>
 </section>
 
@@ -632,5 +643,6 @@
   document.querySelectorAll('main section[id]').forEach(s => io.observe(s));
 }
 </script>
+<script src="scene.js" defer></script>
 </body>
 </html>

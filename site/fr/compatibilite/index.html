@@ -68,6 +68,7 @@
 </script>
 <link rel="preload" href="../../fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../guides.css">
+<link rel="stylesheet" href="../../scene.css">
 </head>
 <body>
 <header>
@@ -107,11 +108,11 @@
 
 <h2 id="di2">Groupes Shimano Di2</h2>
 <p>Swift Click parle au Di2 en Bluetooth, comme l’appli E-TUBE PROJECT. Fermez d’abord E-TUBE PROJECT sur votre téléphone : le Di2 n’accepte qu’une appli à la fois.</p>
-<!--scene:di2-->
+<div class="scene di2" role="img" aria-label="Animation : un appui sur un bouton des leviers Di2 passe par Swift Click jusqu’à l’appli vélo ou l’ordinateur."><script type="application/json" class="scene-data">{"device":{"img":"../../images/di2-levers.webp","w":1081,"h":610,"kind":"di2","targets":{"left-hood":{"x":305,"y":12,"w":94,"h":57,"color":"var(--accent)","name":"Bouton de cocotte gauche","badge":"H"},"right-hood":{"x":686,"y":12,"w":93,"h":58,"color":"var(--accent)","name":"Bouton de cocotte droit","badge":"H"},"left-outer":{"x":241,"y":297,"w":55,"h":118,"color":"var(--accent)","name":"Palette extérieure gauche","badge":"1"},"right-outer":{"x":787,"y":298,"w":53,"h":117,"color":"var(--accent)","name":"Palette extérieure droite","badge":"1"},"left-inner":{"x":241,"y":413,"w":44,"h":97,"color":"var(--accent)","name":"Palette intérieure gauche","badge":"2"},"right-inner":{"x":796,"y":416,"w":44,"h":94,"color":"var(--accent)","name":"Palette intérieure droite","badge":"2"}}},"apps":{"mw":{"name":"MyWhoosh","logo":"../../images/mywhoosh.png"},"tpv":{"name":"TrainingPeaks Virtual","logo":"../../images/tpv.png"},"pc":{"name":"Votre ordinateur","icon":"laptop"}},"hub":"../../images/icon.svg","gestures":{"simple":"Appui simple","double":"Double appui","long":"Appui long","hold":"Maintien"},"ui":{"play":"Lancer l’animation","pause":"Mettre l’animation en pause"},"steps":[{"key":"right-outer","press":"simple","app":"mw","fx":"gear","dir":1,"from":7,"word":"Vitesse","label":"Vitesse +"},{"key":"left-inner","press":"simple","app":"mw","fx":"junction","side":"left","label":"Intersection · gauche"},{"key":"left-outer","press":"simple","app":"tpv","fx":"gear","dir":-1,"from":9,"word":"Vitesse","label":"Vitesse −"},{"key":"right-hood","press":"simple","app":"pc","fx":"media","title":"Morceau 03","artist":"Votre playlist","label":"Lecture / pause"},{"key":"left-hood","press":"simple","app":"pc","fx":"shot","saved":"Enregistrée dans Images","label":"Capture d’écran"}]}</script></div>
 <div class="table"><table>
 <thead><tr><th>Système</th><th>Apparaît sous le nom</th><th>Modes</th></tr></thead>
 <tbody>
-<tr><td>12 vitesses sans fil : Dura-Ace Di2 R9200, Ultegra Di2 R8100, 105 Di2 R7100</td><td><code>RDR suivi du modèle</code></td><td>Boutons ou canaux D-Fly</td></tr>
+<tr><td>12 vitesses sans fil : Dura-Ace Di2 R9200, Ultegra Di2 R8100, 105 Di2 R7100</td><td><code>RDR…</code> suivi du modèle</td><td>Boutons ou canaux D-Fly</td></tr>
 <tr><td>11 vitesses filaire : Dura-Ace R9150, Ultegra R8050 et similaires, avec le boîtier sans fil EW-WU111</td><td><code>EWWU111</code></td><td>Canaux D-Fly</td></tr>
 </tbody></table></div>
 <div class="table"><table>
@@ -194,5 +195,6 @@
     </div>
   </div>
 </footer>
+<script src="../../scene.js" defer></script>
 </body>
 </html>
