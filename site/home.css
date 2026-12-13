@@ -20,7 +20,7 @@ h2{font-size:clamp(28px,3.4vw,42px);margin-bottom:16px}
 h3{font-size:19px;font-weight:700;letter-spacing:-.01em;margin-bottom:6px}
 p{margin:0 0 14px}
 code{font-size:.9em;background:var(--chip);border-radius:6px;padding:1px 6px}
-.in{max-width:1240px;margin:0 auto;padding-left:max(18px,min(5vw,48px),env(safe-area-inset-left,0px));padding-right:max(18px,min(5vw,48px),env(safe-area-inset-right,0px))}
+.in{max-width:1320px;margin:0 auto;padding-left:max(18px,min(5vw,48px),env(safe-area-inset-left,0px));padding-right:max(18px,min(5vw,48px),env(safe-area-inset-right,0px))}
 .band{padding-block:clamp(56px,7vw,104px)}
 .band+.band{border-top:1px solid var(--line)}
 .band.warm{border-top:0}
@@ -183,8 +183,9 @@ h2 .tag{vertical-align:middle;margin-left:10px;position:relative;top:-.15em}
 .axis div span:last-child{transform:translateX(-100%)}
 
 /* product rows */
-.row{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px 64px;align-items:center}
+.row{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:40px 64px;align-items:center}
 .row+.row{margin-top:clamp(56px,7vw,96px)}
+.row.flip{grid-template-columns:minmax(0,8fr) minmax(0,4fr)}
 .row.flip>:first-child{order:2}
 .row ul{margin:0;padding:0;list-style:none}
 .row li{position:relative;padding:8px 0 8px 22px}
@@ -263,6 +264,7 @@ footer a:hover{color:var(--ink);text-decoration:underline}
 }
 @media (max-width:860px){
   .two,.row{grid-template-columns:minmax(0,1fr)}
+  .row.flip{grid-template-columns:minmax(0,1fr)}
   .row.flip>:first-child{order:0}
   .sticky{position:static}
   footer .in{grid-template-columns:repeat(2,minmax(0,1fr))}
