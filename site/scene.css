@@ -64,7 +64,7 @@
 .fx-gear .roll span{display:block;height:1.1em}
 .fx-gear .arrow{width:34px;height:34px;color:var(--accent);opacity:0}
 
-.fx-junction,.fx-steer{width:min(100%,210px);height:auto;max-height:100%}
+.fx-junction,.fx-steer{width:min(100%,max(170px,32cqw));height:auto;max-height:100%}
 .fx-junction .br{fill:none;stroke:var(--line-2);stroke-width:9;stroke-linecap:round}
 .fx-junction .br.on{stroke:var(--accent)}
 .fx-junction .rider{fill:var(--ink);stroke:#fff;stroke-width:2}
@@ -72,14 +72,14 @@
 .fx-steer .lane{stroke:var(--line-2);stroke-width:2;stroke-dasharray:6 7;fill:none}
 .fx-steer .who circle{fill:var(--ink);stroke:#fff;stroke-width:2}
 
-.fx-erg{display:grid;justify-items:center;gap:6px;width:min(100%,260px)}
+.fx-erg{display:grid;justify-items:center;gap:6px;width:min(100%,max(240px,48cqw))}
 .fx-erg .val{font-size:clamp(30px,15cqw,64px);font-weight:800;letter-spacing:-.03em;line-height:1}
 .fx-erg .val b{transition:color .2s}
 .fx-erg .val span{font-size:.5em;color:var(--muted);margin-left:2px}
 .fx-erg .meter{width:100%;height:10px;border-radius:99px;background:var(--chip);overflow:hidden}
 .fx-erg .meter i{display:block;height:100%;border-radius:99px;background:var(--accent)}
 
-.fx-media{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;width:min(100%,330px);padding:12px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.fx-media{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;width:min(100%,max(300px,56cqw));padding:12px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
 .fx-media .art{display:grid;place-items:center;width:54px;height:54px;border-radius:12px;background:var(--sand);color:var(--accent-2)}
 .fx-media .meta{display:grid;gap:2px;font-size:14px}
 .fx-media .meta span{color:var(--muted);font-size:13px}
@@ -88,7 +88,7 @@
 .fx-media .pp{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--bg)}
 .fx-media .pp .ic{position:absolute;width:20px;height:20px}
 
-.fx-shot{position:relative;width:min(100%,250px);aspect-ratio:16/9;margin-bottom:28px}
+.fx-shot{position:relative;width:min(100%,max(230px,44cqw));aspect-ratio:16/9;margin-bottom:28px}
 .scene-mini{position:absolute;inset:0;border-radius:10px;background:linear-gradient(180deg,#cfe3ee 0 55%,#b9cf9a 55%);overflow:hidden}
 .scene-mini i{position:absolute;bottom:0;background:#8aa86a;border-radius:50% 50% 0 0}
 .scene-mini i:nth-child(1){left:-10%;width:60%;height:62%}
@@ -101,7 +101,7 @@
 .fx-shot .saved .ic,.fx-replay .saved .ic{width:18px;height:18px}
 .fx-shot .saved{bottom:-30px}
 
-.fx-int{display:grid;gap:8px;width:min(100%,320px)}
+.fx-int{display:grid;gap:8px;width:min(100%,max(300px,56cqw))}
 .fx-int .wo{position:relative;height:76px;border-bottom:2px solid var(--line-2)}
 .fx-int .wo i{position:absolute;bottom:0;background:var(--line-2);border-radius:4px 4px 0 0;transition:background .2s}
 .fx-int .wo i.now{background:var(--accent)}
