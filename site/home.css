@@ -238,6 +238,8 @@ footer a{text-decoration:none;color:var(--muted)}
 footer a:hover{color:var(--ink);text-decoration:underline}
 
 @media (max-width:1180px){
+  .row{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+  .row.flip{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
   .kofi-btn{padding:4px}
   .kofi-btn span{display:none}
   .drawer .kofi-btn span{display:inline}

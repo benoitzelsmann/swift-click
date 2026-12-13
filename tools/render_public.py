@@ -82,6 +82,8 @@ with tempfile.TemporaryDirectory() as data:
     w.timer.stop()
     # The first-run question about update checks is not part of the documentation pictures.
     w.preferences.setValue('updates/automatic',False)
+    # MyWhoosh as last seen: it announces gears and Steer Left / Right only (0x18, 0x19).
+    w.preferences.setValue('apps/openbikecontrol/buttons','1,2,24,25')
     w.update_consent.hide()
     w.change_language(args.language)
     cfg=w.controller.config
