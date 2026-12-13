@@ -111,6 +111,21 @@ footer li{margin-bottom:6px}
 footer a{text-decoration:none;color:var(--muted)}
 footer a:hover{color:var(--ink);text-decoration:underline}
 
+/* compatibility page */
+.muted{color:var(--muted)}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;white-space:nowrap;padding:calc(3px - var(--opt)) 10px calc(3px + var(--opt));border-radius:999px;background:var(--sand);color:var(--ink)}
+.tag.ok{background:#e9f2df;color:#35611a}
+.tag.soft{background:var(--chip);color:var(--muted)}
+.tag.no{background:#f6e4e0;color:#8f2f1d}
+.glance dl{margin:0 0 12px;display:grid;gap:10px}
+.glance dl>div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 16px}
+.glance dt{font-weight:700}
+.glance dt a{color:var(--ink);text-decoration:none}
+.glance dt a:hover{color:var(--accent-2);text-decoration:underline}
+.glance dd{margin:0;color:var(--muted)}
+.compat h2[id]{scroll-margin-top:88px}
+@media (max-width:600px){.glance dl>div{grid-template-columns:minmax(0,1fr)}}
+
 .nav .nav-dl{display:none}
 @media (max-width:860px){
   /* The menu moves to a second row instead of disappearing. */
