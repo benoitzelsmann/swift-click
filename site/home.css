@@ -135,7 +135,6 @@ header .in{display:flex;align-items:center;gap:16px;height:68px}
 .tag.soft{background:var(--chip);color:var(--muted)}
 
 /* Shimano Di2 (experimental) */
-.tag.exp{background:#e3edf8;color:#1f4f86}
 h2 .tag{vertical-align:middle;margin-left:10px;position:relative;top:-.15em}
 .di2-fig{display:grid;gap:18px}
 .di2-draw{margin:0;border-radius:20px;background:var(--sand);padding:16px}
