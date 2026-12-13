@@ -27,8 +27,8 @@ SITE = ROOT / "site"
 SCENES = {
     "click": {"en": ("index.html", "One press on the bars, one action on screen"),
               "fr": ("fr/index.html", "Un appui sur le guidon, une action à l’écran")},
-    "di2": {"en": ("compatibility/index.html", "Your Di2 levers, as buttons for your ride"),
-            "fr": ("fr/compatibilite/index.html", "Vos leviers Di2, en boutons pour vos sorties")},
+    "di2": {"en": ("compatibility/index.html", "Your Di2 levers, as buttons on the trainer"),
+            "fr": ("fr/compatibilite/index.html", "Vos leviers Di2 deviennent des boutons sur home-trainer")},
 }
 FORMATS = {"square": (1080, 1080, 960), "wide": (1920, 1080, 1500)}  # width, height, scene width
 
