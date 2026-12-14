@@ -48,7 +48,7 @@ and ERG intensity read MyWhoosh's window and stay MyWhoosh only.
 | --- | --- | --- |
 | MyWhoosh | MyWhoosh | Tested with MyWhoosh 5.7.0 |
 | TrainingPeaks Virtual | TrainingPeaks Virtual | New, being tested: implemented, not yet confirmed on a real installation; OpenBikeControl since TPV 0.4.36 |
-| Incyclist | Incyclist | Discovery and connection confirmed on 2026-12-14 (Incyclist announced buttons 1, 2, 0x30, 0x31, 0x32, 0x36); button effects not yet confirmed on a ride. OpenBikeControl since Incyclist 1.3.6 |
+| Incyclist | Incyclist | Tested on 2026-12-14: discovery, connection and the buttons in a workout (Incyclist announces 1, 2, 0x30, 0x31, 0x32, 0x36). Gear changes not checked: that setup had no virtual shifting. OpenBikeControl since Incyclist 1.3.6 |
 | VoxVelo, Vieta, Sueur, Velotoss, Strappo | MyWhoosh | Should work, not tested |
 | icTrainer, Biketerra, Ride Cave, Grimpa, Auuki | Bluetooth only | Not supported: Swift Click would have to act as a Bluetooth device |
 | Kardiacs, TrainerKit, Pedal Mania, SaddleOut | Unknown | Not checked |

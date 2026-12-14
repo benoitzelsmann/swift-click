@@ -66,6 +66,8 @@ header .in{display:flex;align-items:center;gap:16px;height:68px}
 .steps>li>*{grid-column:2}
 figure{margin:12px 0 18px}
 @media (min-width:1080px){.doc figure:not(.side){margin-inline:-110px}}
+/* A small capture (a single card of another app) keeps its own size. */
+.doc figure.small{margin-inline:0;max-width:460px}
 figure.side{float:right;width:min(38%,240px);margin:4px 0 16px 28px}
 figure.side img{box-shadow:none;background:none;border:0}
 @media (max-width:600px){figure.side{float:none;width:150px;margin:4px auto 16px}}
