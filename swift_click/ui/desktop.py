@@ -712,7 +712,9 @@ class ControllerEditor(QWidget):
         # intensity, then the app's own buttons three to a line.
         # Gears and moving go two to a line: "Se décaler à gauche" needs the room.
         lines = [(basics[i:i + 2], 6) for i in range(0, len(basics), 2)] + [(junctions, 4), (intensity, 6)]
-        lines += [(extras[i:i + 3], 4) for i in range(0, len(extras), 3)]
+        # A short list (Incyclist's four) goes two to a line, so pairs stay together and labels fit.
+        per = 2 if len(extras) <= 4 else 3
+        lines += [(extras[i:i + per], 12 // per) for i in range(0, len(extras), per)]
         places = {}
         row = 0
         for line, span in lines:

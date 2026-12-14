@@ -113,7 +113,7 @@ header .in{display:flex;align-items:center;gap:16px;height:68px}
 .seg-ctl button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .seg-ctl img{width:22px;height:22px;border-radius:6px}
 .seg-ctl svg{width:20px;height:20px;flex:none}
-.mapbox:not([data-app=tpv]) .app-tpv,.mapbox[data-app=tpv] .app-mw{display:none!important}
+.mapbox:not([data-app=mw]) .app-mw,.mapbox:not([data-app=inc]) .app-inc,.mapbox:not([data-app=tpv]) .app-tpv{display:none!important}
 .mapbox .map{margin-top:clamp(24px,3vw,40px)}
 .map-note .ic{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--surface);border:1px solid var(--line-2);color:var(--ink)}
 .map-note .ic svg{width:14px;height:14px}

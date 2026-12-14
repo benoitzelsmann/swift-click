@@ -83,7 +83,9 @@ with tempfile.TemporaryDirectory() as data:
     # The first-run question about update checks is not part of the documentation pictures.
     w.preferences.setValue('updates/automatic',False)
     # MyWhoosh as last seen: it announces gears and Steer Left / Right only (0x18, 0x19).
-    w.preferences.setValue('apps/openbikecontrol/buttons','1,2,24,25')
+    w.preferences.setValue('apps/mywhoosh/buttons','1,2,24,25')
+    # Incyclist as last seen: gears, difficulty, next and previous interval (0x30, 0x31, 0x32, 0x36).
+    w.preferences.setValue('apps/incyclist/buttons','1,2,48,49,50,54')
     w.update_consent.hide()
     w.change_language(args.language)
     cfg=w.controller.config
@@ -157,7 +159,7 @@ with tempfile.TemporaryDirectory() as data:
     output.mkdir(parents=True,exist_ok=True)
     w.show()
     def capture(name):
-        size = (1060,800) if name == 'controller-buttons.png' else (1240,820) if name == 'mywhoosh-actions.png' else (900,560) if name == 'connections.png' else (900,740) if name in ('languages.png', 'dark-appearance.png') else (900,820) if name == 'contact.png' else (900,640)
+        size = (1060,800) if name == 'controller-buttons.png' else (1240,820) if name in ('mywhoosh-actions.png', 'incyclist-actions.png') else (900,560) if name == 'connections.png' else (900,740) if name in ('languages.png', 'dark-appearance.png') else (900,820) if name == 'contact.png' else (900,640)
         w.resize(*size)
         w.refresh()
         qt.processEvents()
@@ -221,6 +223,14 @@ with tempfile.TemporaryDirectory() as data:
         w.editor.show_group('Capture')
         capture('capture-actions.png')
         w.editor.end_edit()
+        # The same picker with Incyclist chosen: its own configuration and the buttons it takes.
+        from swift_click.ui.app_link import choose_app
+        choose_app(w,'incyclist')
+        w.bindings['b','double'].click()
+        w.editor.show_group('Riding app')
+        capture('incyclist-actions.png')
+        w.editor.end_edit()
+        choose_app(w,'mywhoosh')
         # Settings, scrolled to the Screenshots and recordings card.
         show_page(w,PAGE_SETTINGS)
         w.capture_settings.load()
@@ -238,4 +248,4 @@ with tempfile.TemporaryDirectory() as data:
         capture('dark-appearance.png')
     if w.tray: w.tray.hide()
     w.hide()
-    print('Rendered 15 screenshots with isolated example data.')
+    print('Rendered 16 screenshots with isolated example data.')
