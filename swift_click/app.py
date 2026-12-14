@@ -684,10 +684,10 @@ def run():
             preferences.setValue("ui/language", chosen)
             preferences.sync()
         # Then which app the rider uses, which sets the announced network service.
-        from swift_click.obc.server import OPENBIKECONTROL
-        from swift_click.ui.app_link import SERVICE_KEY, ask_first_service
+        from swift_click.core import riding_app
+        from swift_click.ui.app_link import ask_first_app, save_app
         set_language(chosen or "en")
-        preferences.setValue(SERVICE_KEY, ask_first_service() or OPENBIKECONTROL)
+        save_app(preferences, ask_first_app() or riding_app.MYWHOOSH)
         preferences.sync()
     del preferences
     loop = QEventLoop(qt)

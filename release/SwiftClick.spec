@@ -11,11 +11,9 @@ DATAS = [
     ('swift_click/resources/product.json', 'swift_click/resources'),
     ('swift_click/resources/panel.html', 'swift_click/resources'),
     ('swift_click/resources/locales/*.json', 'swift_click/resources/locales'),
-    ('swift_click/resources/assets/mywhoosh.png', 'swift_click/resources/assets'),
-    ('swift_click/resources/assets/click-right.png', 'swift_click/resources/assets'),
-    ('swift_click/resources/assets/click-v1.png', 'swift_click/resources/assets'),
+    # Every picture: controller drawings, riding app logos, app icon.
+    ('swift_click/resources/assets/*.png', 'swift_click/resources/assets'),
     ('swift_click/resources/assets/app.ico', 'swift_click/resources/assets'),
-    ('swift_click/resources/assets/app-mark.png', 'swift_click/resources/assets'),
     ('swift_click/resources/assets/help/*.png', 'swift_click/resources/assets/help'),
 ]
 

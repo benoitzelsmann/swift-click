@@ -1,4 +1,4 @@
-"""Named button configurations ("Free ride", "ERG", "TPV"), each tied to one riding app.
+"""Named button configurations ("Free ride", "ERG", "TPV", "Incyclist"), each tied to one riding app.
 
 The active configuration's assignments are the live "buttons" and "enabled": they are what the
 controller uses and what the Buttons page edits. Its stored copy is brought up to date whenever
@@ -35,6 +35,16 @@ APP_DEFAULTS = {
         "a": {"short": "junction_right", "hold": "whoosh_right"},
         "di2_left_hood": {"short": "junction_left"}, "di2_right_hood": {"short": "junction_right"},
         "di2_ch1": {"short": "junction_left"}, "di2_ch2": {"short": "junction_right"},
+    },
+    # Incyclist: long Y / B set the workout intensity (power outside a workout), Z and A step
+    # through the workout's intervals.
+    riding_app.INCYCLIST: {
+        "y": {"long": "obc_difficulty_up"},
+        "z": {"short": "obc_previous_interval"},
+        "b": {"long": "obc_difficulty_down"},
+        "a": {"short": "obc_skip_interval"},
+        "di2_left_hood": {"short": "obc_previous_interval"}, "di2_right_hood": {"short": "obc_skip_interval"},
+        "di2_ch1": {"short": "obc_difficulty_down"}, "di2_ch2": {"short": "obc_difficulty_up"},
     },
     riding_app.TPV: {
         "y": {"double": "obc_skip_interval", "long": "obc_difficulty_up"},

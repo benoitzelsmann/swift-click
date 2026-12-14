@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QApplication
 from swift_click.app import STYLE, MainWindow
 from swift_click.ble.controller import Controller
 from swift_click.obc.server import DIRECT_CONNECT, OPENBIKECONTROL
-from swift_click.ui.app_link import SERVICE_KEY, ask_first_service, current_service
+from swift_click.ui.app_link import APP_KEY, SERVICE_KEY, ask_first_app, current_app, current_service
 from swift_click.ui.desktop import PAGE_BUTTONS, show_page
 
 
@@ -57,7 +57,7 @@ class RidingAppWindowTests(unittest.TestCase):
 
     def test_existing_installations_keep_the_openbikecontrol_service(self):
         self.assertEqual(current_service(self.window.preferences), OPENBIKECONTROL)
-        self.assertEqual(self.window.service_choice.currentData(), OPENBIKECONTROL)
+        self.assertEqual(self.window.service_choice.currentData(), "mywhoosh")
         # Before any connection, the card names the app chosen: MyWhoosh by default.
         self.assertEqual(self.window.app_title.text(), "MyWhoosh")
 
@@ -79,7 +79,7 @@ class RidingAppWindowTests(unittest.TestCase):
 
     def test_choosing_trainingpeaks_switches_service_and_names_everything_after_tpv(self):
         w = self.window
-        w.service_choice.choose(w.service_choice.findData(DIRECT_CONNECT))
+        w.service_choice.choose(w.service_choice.findData("tpv"))
         self.assertEqual(w.preferences.value(SERVICE_KEY), DIRECT_CONNECT)
         w.refresh()
         self.assertFalse(w.open_game_button.isHidden())
@@ -99,7 +99,7 @@ class RidingAppWindowTests(unittest.TestCase):
         w = self.window
         w.service_task = Mock(done=Mock(return_value=False))
         with patch.object(w, "recover_link", new=Mock(return_value="recover")), patch.object(w, "launch") as launch:
-            w.service_choice.choose(w.service_choice.findData(DIRECT_CONNECT))
+            w.service_choice.choose(w.service_choice.findData("tpv"))
         launch.assert_called_once_with("recover")
         w.service_task = None
 
@@ -114,7 +114,7 @@ class RidingAppWindowTests(unittest.TestCase):
         return {a for a, cell in editor.option_cells.items() if not cell.isHidden()}
 
     def test_riding_app_actions_follow_the_buttons_the_app_accepts(self):
-        self.window.service_choice.choose(self.window.service_choice.findData(DIRECT_CONNECT))
+        self.window.service_choice.choose(self.window.service_choice.findData("tpv"))
         self.connect_app("trainingpeaks", "0.4.41", (1, 2, 0x18, 0x19, 0x33, 0x40))
         editor = self.open_picker()
         shown = self.visible(editor, "Riding app")
@@ -140,7 +140,7 @@ class RidingAppWindowTests(unittest.TestCase):
         self.assertEqual(editor.category_buttons["Riding app"].text(), "MyWhoosh")
         self.assertIn("junction_left", self.visible(editor, "Riding app"))
         self.assertIn("intensity_up", self.visible(editor, "Riding app"))
-        self.window.service_choice.choose(self.window.service_choice.findData(DIRECT_CONNECT))
+        self.window.service_choice.choose(self.window.service_choice.findData("tpv"))
         editor.show_actions()
         self.assertEqual(editor.category_buttons["Riding app"].text(), "TPV")
         shown = self.visible(editor, "Riding app")
@@ -155,14 +155,14 @@ class RidingAppWindowTests(unittest.TestCase):
         w.bindings["a", "short"].set_action("junction_left")
         w.bindings["y", "short"].set_action("shift_up")
         w.save_bindings()
-        w.service_choice.choose(w.service_choice.findData(DIRECT_CONNECT))
+        w.service_choice.choose(w.service_choice.findData("tpv"))
         config = w.controller.config
         self.assertEqual(sorted(p["name"] for p in config["profiles"].values()), ["MyWhoosh", "TPV"])
         # TPV starts from its own defaults; the junction button stays with the MyWhoosh configuration.
         self.assertEqual(w.bindings["a", "short"].action, "obc_hud")
         self.assertEqual(w.bindings["z", "short"].action, "obc_camera")
         self.assertEqual(w.profile_bar.choice.currentText(), "TPV")
-        w.service_choice.choose(w.service_choice.findData(OPENBIKECONTROL))
+        w.service_choice.choose(w.service_choice.findData("mywhoosh"))
         self.assertEqual(w.bindings["a", "short"].action, "junction_left")
 
     def test_choosing_a_configuration_of_the_other_app_switches_the_app(self):
@@ -176,7 +176,7 @@ class RidingAppWindowTests(unittest.TestCase):
         w.profile_bar.choice.choose(w.profile_bar.choice.findData(tpv))
         self.assertEqual(w.controller.config["profile"], tpv)
         self.assertEqual(current_service(w.preferences), DIRECT_CONNECT)
-        self.assertEqual(w.service_choice.currentData(), DIRECT_CONNECT)
+        self.assertEqual(w.service_choice.currentData(), "tpv")
         self.assertEqual(w.open_game_button.text(), "Open TPV")
 
     def test_new_rename_and_delete_a_configuration(self):
@@ -193,11 +193,60 @@ class RidingAppWindowTests(unittest.TestCase):
         self.assertEqual(w.profile_bar.choice.currentText(), "MyWhoosh")
         self.assertFalse(w.profile_bar.actions["trash"].isEnabled())
 
-    def test_first_launch_question_defaults_to_openbikecontrol(self):
+    def test_first_launch_question_defaults_to_mywhoosh(self):
         with patch("swift_click.ui.app_link.QDialog.exec", return_value=1):
-            self.assertEqual(ask_first_service(), OPENBIKECONTROL)
+            self.assertEqual(ask_first_app(), "mywhoosh")
         with patch("swift_click.ui.app_link.QDialog.exec", return_value=0):
-            self.assertIsNone(ask_first_service())
+            self.assertIsNone(ask_first_app())
+
+    def test_a_service_saved_before_incyclist_still_picks_its_app(self):
+        prefs = self.window.preferences
+        prefs.remove(APP_KEY)
+        prefs.setValue(SERVICE_KEY, DIRECT_CONNECT)
+        self.assertEqual(current_app(prefs), "tpv")
+        prefs.setValue(SERVICE_KEY, OPENBIKECONTROL)
+        self.assertEqual(current_app(prefs), "mywhoosh")
+
+    def test_choosing_incyclist_keeps_the_openbikecontrol_service_and_names_everything_after_it(self):
+        w = self.window
+        w.service_task = Mock(done=Mock(return_value=False))
+        with patch.object(w, "recover_link", new=Mock(return_value="recover")), patch.object(w, "launch") as launch:
+            w.service_choice.choose(w.service_choice.findData("incyclist"))
+        # Same network service as MyWhoosh: a running link stays up.
+        launch.assert_not_called()
+        w.service_task = None
+        self.assertEqual(w.preferences.value(APP_KEY), "incyclist")
+        self.assertEqual(current_service(w.preferences), OPENBIKECONTROL)
+        w.refresh()
+        self.assertEqual(w.open_game_button.text(), "Open Incyclist")
+        self.assertEqual(w.app_title.text(), "Incyclist")
+        self.assertFalse(w.incyclist_guide.isHidden())
+        self.assertTrue(w.game_guide.isHidden())
+        self.assertTrue(w.tpv_guide.isHidden())
+        self.assertTrue(w.mywhoosh_options.isHidden())
+        w.is_ready = True
+        w.refresh()
+        self.assertIn("Incyclist", w.game_hint.text())
+
+    def test_incyclist_offers_its_six_buttons_with_its_own_words(self):
+        w = self.window
+        w.service_choice.choose(w.service_choice.findData("incyclist"))
+        # Incyclist 1.x announces gears, difficulty and both interval buttons.
+        self.connect_app("incyclist", "", (1, 2, 0x30, 0x31, 0x32, 0x36))
+        editor = self.open_picker()
+        self.assertEqual(editor.category_buttons["Riding app"].text(), "Incyclist")
+        shown = self.visible(editor, "Riding app")
+        self.assertEqual(shown, {"shift_up", "shift_down", "obc_difficulty_up", "obc_difficulty_down",
+                                 "obc_skip_interval", "obc_previous_interval"})
+        self.assertEqual(editor.option_cells["obc_difficulty_up"].text(), "Intensity +")
+        # Its defaults: intensity on long Y / B, intervals on Z and A.
+        self.assertEqual(w.bindings["y", "long"].action, "obc_difficulty_up")
+        self.assertEqual(w.bindings["z", "short"].action, "obc_previous_interval")
+        self.assertEqual(w.bindings["a", "short"].action, "obc_skip_interval")
+        # Back to TPV, the same button is called difficulty again.
+        w.service_choice.choose(w.service_choice.findData("tpv"))
+        self.visible(editor, "Riding app")
+        self.assertEqual(editor.option_cells["obc_difficulty_up"].text(), "Difficulty +")
 
 
 class RidingAppCommandTests(unittest.IsolatedAsyncioTestCase):

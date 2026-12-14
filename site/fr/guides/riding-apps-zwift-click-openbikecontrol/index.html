@@ -31,7 +31,7 @@
  "description": "Les applis vélo qu’une Zwift Click peut commander avec Swift Click : MyWhoosh, TrainingPeaks Virtual, Incyclist et autres applis OpenBikeControl.",
  "inLanguage": "fr",
  "url": "https://swiftclick.org/fr/guides/riding-apps-zwift-click-openbikecontrol/",
- "dateModified": "2026-12-09",
+ "dateModified": "2026-12-14",
  "image": "https://swiftclick.org/images/og.png",
  "author": {
   "@type": "Person",
@@ -133,13 +133,13 @@
   <nav class="crumbs" aria-label="Breadcrumb"><a href="https://swiftclick.org/fr/">Accueil</a> <span aria-hidden="true">/</span> <a href="https://swiftclick.org/fr/guides/">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">Quelles applis vélo marchent avec la Zwift Click et Swift Click</span></nav>
   <h1>Quelles applis vélo marchent avec la Zwift Click et Swift Click</h1>
   <p class="lead">Swift Click pilote les applis qui acceptent des manettes réseau grâce à OpenBikeControl, un protocole ouvert pour télécommandes de guidon. Voici ce qui marche, ce qui est nouveau et ce qui est impossible.</p>
-  <p class="stamp">Mis à jour le 9 décembre 2026</p>
+  <p class="stamp">Mis à jour le 14 décembre 2026</p>
 
 <h2>Comment ça marche</h2>
 <p>Swift Click lit votre Zwift Click en Bluetooth et envoie chaque appui à votre appli vélo sur le réseau local, comme un appui de bouton que l’appli comprend déjà. L’appli n’a pas besoin de connaître la Zwift Click, ni d’être au premier plan.</p>
 <p>Swift Click annonce <strong>un seul service réseau à la fois</strong>, choisi au premier lancement puis sur la page <strong>Appli vélo</strong> :</p>
 <ul>
-<li><strong>MyWhoosh</strong> : le service propre à OpenBikeControl, trouvé par mDNS. Il sert aussi pour Incyclist et les autres applis OpenBikeControl.</li>
+<li><strong>MyWhoosh</strong> ou <strong>Incyclist</strong> : le service propre à OpenBikeControl, trouvé par mDNS. <em>MyWhoosh</em> sert aussi pour les autres applis OpenBikeControl.</li>
 <li><strong>TrainingPeaks Virtual</strong> : Wahoo Direct Connect, la manière dont TPV cherche ses manettes. Il transporte les mêmes messages OpenBikeControl.</li>
 </ul>
 
@@ -149,7 +149,7 @@
 <tbody>
 <tr><td><strong>MyWhoosh</strong></td><td>MyWhoosh</td><td>Pris en charge, avec les intersections et l’intensité ERG (MyWhoosh 5.7.0)</td></tr>
 <tr><td><strong>TrainingPeaks Virtual</strong></td><td>TrainingPeaks Virtual</td><td>Pris en charge, TPV 0.4.36 et suivants ; <a href="../zwift-click-trainingpeaks-virtual/">guide d’installation</a></td></tr>
-<tr><td><strong>Incyclist</strong></td><td>MyWhoosh</td><td>Devrait marcher (OpenBikeControl depuis la 1.3.6), pas encore testé</td></tr>
+<tr><td><strong>Incyclist</strong></td><td>Incyclist</td><td>Pris en charge, Incyclist 1.3.6 et suivants</td></tr>
 <tr><td><strong>VoxVelo, Vieta, Sueur, Velotoss, Strappo</strong></td><td>MyWhoosh</td><td>Devraient marcher, non testées</td></tr>
 <tr><td><strong>icTrainer, Biketerra, Ride Cave, Grimpa, Auuki</strong></td><td>·</td><td>Impossible : elles n’acceptent que des manettes Bluetooth, et Swift Click devrait se faire passer pour un appareil Bluetooth</td></tr>
 <tr><td><strong>Zwift</strong></td><td>·</td><td>Non pris en charge</td></tr>
@@ -157,7 +157,7 @@
 <p>« Non testé » veut dire que l’appli annonce prendre en charge OpenBikeControl, pas que quelqu’un a roulé avec. Si vous en essayez une, racontez-nous dans la <a href="https://www.facebook.com/groups/1113287361465366/">communauté</a>.</p>
 
 <h2>Ce qui change d’une appli à l’autre</h2>
-<p>Quand une appli vélo se connecte, elle annonce les boutons qu’elle accepte. Sur la page <strong>Boutons</strong>, la catégorie au nom de l’appli, <strong>MyWhoosh</strong> ou <strong>TPV</strong>, ne montre que ceux-là ; sans appli connectée, Swift Click reprend la liste de la dernière séance. MyWhoosh accepte les vitesses et Se décaler à gauche / à droite. TrainingPeaks Virtual en accepte bien plus : frein, pause et reprise, intervalle suivant, difficulté, demi-tour, vue caméra, HUD, carte, trois bonus et régulateur.</p>
+<p>Quand une appli vélo se connecte, elle annonce les boutons qu’elle accepte. Sur la page <strong>Boutons</strong>, la catégorie au nom de l’appli, <strong>MyWhoosh</strong>, <strong>Incyclist</strong> ou <strong>TPV</strong>, ne montre que ceux-là ; sans appli connectée, Swift Click reprend la liste de la dernière séance. MyWhoosh accepte les vitesses et Se décaler à gauche / à droite. Incyclist accepte les vitesses, l’intensité (celle de la séance, ou la puissance hors séance, 5 W par appui) et l’intervalle suivant ou précédent. TrainingPeaks Virtual en accepte bien plus : frein, pause et reprise, intervalle suivant, difficulté, demi-tour, vue caméra, HUD, carte, trois bonus et régulateur.</p>
 <p>Deux séries restent <strong>réservées à MyWhoosh</strong>, parce que Swift Click lit la fenêtre de MyWhoosh pour les faire : les <a href="../mywhoosh-junctions-zwift-click/">intersections</a> et l’<a href="../mywhoosh-erg-intensity-zwift-click/">intensité ERG</a>.</p>
 <p>Chaque action est un appui suivi d’un relâchement. La force du frein, une vitesse choisie ou une cible de régulateur en watts ne sont pas envoyées. Quelle que soit l’appli, Swift Click gère aussi la musique et la vidéo, les raccourcis clavier, les clics de souris, les routines et les <a href="../record-mywhoosh-rides-zwift-click/">captures et enregistrements</a> sur votre ordinateur.</p>
 
@@ -165,6 +165,7 @@
 <ol class="steps">
 <li><h3>MyWhoosh</h3><p>Suivez le guide <a href="../zwift-click-mywhoosh-windows/">Windows</a> ou <a href="../zwift-click-mywhoosh-mac/">Mac</a>.</p></li>
 <li><h3>TrainingPeaks Virtual</h3><p>Suivez le <a href="../zwift-click-trainingpeaks-virtual/">guide TPV</a>.</p></li>
+<li><h3>Incyclist</h3><p>Sur la page <strong>Appli vélo</strong>, prenez <em>Incyclist</em>, puis choisissez <strong>Connecter</strong>. Dans l’écran d’appairage d’Incyclist, <strong>Swift Click</strong> apparaît sous <strong>Controller</strong> : activez-le.</p></li>
 <li><h3>Une autre appli OpenBikeControl</h3><p>Sur la page <strong>Appli vélo</strong>, prenez <em>MyWhoosh</em>, qui sert aussi pour les autres applis OpenBikeControl, puis choisissez <strong>Connecter</strong> et cherchez la manette OpenBikeControl dans l’écran d’appairage de l’appli.</p></li>
 </ol>
   <section class="faq" id="questions"><h2>Questions</h2><details><summary>Swift Click marche-t-il avec Zwift ?</summary><p>Non. Swift Click a besoin d’une appli vélo qui accepte des manettes réseau par OpenBikeControl ou Direct Connect, et Zwift n’en fait pas partie.</p></details><details><summary>Puis-je utiliser plusieurs applis en même temps ?</summary><p>Non. Swift Click annonce un service à la fois : une appli (ou plusieurs applis du même service). Changez sur la page Appli vélo.</p></details><details><summary>Pourquoi certaines applis sont-elles « non testées » ?</summary><p>Elles annoncent prendre en charge OpenBikeControl, mais le projet n’a pas encore pu les vérifier en sortie réelle. Les mêmes réglages de Swift Click servent pour toutes.</p></details></section>

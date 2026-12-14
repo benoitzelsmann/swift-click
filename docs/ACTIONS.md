@@ -152,24 +152,28 @@ saved settings. Timings do not change which actions support Continuous hold.
 
 ## Riding app actions
 
-The first category of the action picker is named after the app you ride with, **MyWhoosh** or
-**TPV**. It holds gears, steering and the app's own buttons: Brake, Pause, Resume,
-Next interval, Difficulty + and −, U-turn, Camera view, HUD, Map, Power-ups 1 to 3 and Cruise
+The first category of the action picker is named after the app you ride with, **MyWhoosh**,
+**Incyclist** or **TPV**. It holds gears, steering and the app's own buttons: Brake, Pause, Resume,
+Next interval, Previous interval, Difficulty + and −, U-turn, Camera view, HUD, Map, Power-ups 1 to 3 and Cruise
 control. Swift Click offers only the buttons the connected app announces; with no app connected
 it uses the list the last app sent. Brake and steering can stay down on a continuous hold.
 Junctions and ERG intensity read MyWhoosh's window: they are offered only with MyWhoosh.
+Incyclist takes gears, Difficulty + and − (named **Intensity + / −** there: the workout's
+intensity, or the power outside a workout, 5 W per press) and Next / Previous interval; it has no
+steering, so Move left / right is not offered with it.
 
 Choose the app on the **Riding app** page, under *Which app do you ride with?*:
 
-- **MyWhoosh**: the OpenBikeControl network service, also for Incyclist and the other
-  OpenBikeControl apps.
+- **MyWhoosh**: the OpenBikeControl network service, also for the other OpenBikeControl apps.
+- **Incyclist**: the same service. Start the connection, then turn on **Swift Click** under
+  *Controller* in Incyclist's pairing screen.
 - **TrainingPeaks Virtual** (new, being tested): start the connection, then pair **Swift Click** in TrainingPeaks
   Virtual's pairing screen.
 
 ## Configurations
 
 The **Configuration** bar at the top of the **Buttons** page keeps several named sets of button
-assignments, each tied to MyWhoosh or TrainingPeaks Virtual. **New** starts one for the app you
+assignments, each tied to MyWhoosh, Incyclist or TrainingPeaks Virtual. **New** starts one for the app you
 ride with, from the current assignments; **Rename** and **Delete** change the selected one (the
 last one cannot be deleted). Choosing a configuration of the other app switches the riding app
 too, and choosing another app on the **Riding app** page brings back the last configuration used

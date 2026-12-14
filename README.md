@@ -23,7 +23,7 @@ Many smart trainers ship with Zwift Cog and Click hardware. [MyWhoosh is free to
 ## How it works
 
 1. **Connect** your controller on the **Controller** page: choose *Zwift Click*, *Shimano Di2* or *Both*, then **Connect**. Under **Advanced**, choose *Auto-detect*, *Zwift Click V1* or *Zwift Click V2 · right side*; **Forget this controller** clears the saved one.
-2. **Connect** your riding app on the **Riding app** page: choose the app you ride with, *MyWhoosh* or *TrainingPeaks Virtual* (new, being tested), then **Connect**. *MyWhoosh* also works for Incyclist and the other OpenBikeControl apps. A new installation asks this once at first launch.
+2. **Connect** your riding app on the **Riding app** page: choose the app you ride with, *MyWhoosh*, *Incyclist* or *TrainingPeaks Virtual* (new, being tested), then **Connect**. *MyWhoosh* also works for the other OpenBikeControl apps. A new installation asks this once at first launch.
 3. **Assign** an action to each gesture of each button, on the **Buttons** page.
 4. **Ride.** Swift Click runs in the background and sends each action the moment you press.
 
@@ -46,7 +46,7 @@ Only **Simple** is active by default, so each press reacts instantly. Choose **M
 
 To assign an action, click the gesture's slot on the diagram and pick a category (the riding app's, named **MyWhoosh** or **TPV**; **Media**, **Mouse**, **Routines**, **Keyboard** or **Capture**), then the action. With a Click V1 the diagram shows its photo with **+** above and **−** below. Switching between Click V1 and Click V2 keeps every assignment; **+** is shared by both.
 
-**Configurations.** The **Configuration** bar at the top of the Buttons page keeps several named sets of assignments, each tied to MyWhoosh or TrainingPeaks Virtual: **New** starts one from the current assignments, **Rename** and **Delete** change the selected one. Choosing a configuration of the other app switches the riding app too, and choosing another app on the **Riding app** page brings back the last configuration used with it. Junction and ERG intensity actions are cleared in a TPV configuration.
+**Configurations.** The **Configuration** bar at the top of the Buttons page keeps several named sets of assignments, each tied to MyWhoosh, Incyclist or TrainingPeaks Virtual: **New** starts one from the current assignments, **Rename** and **Delete** change the selected one. Choosing a configuration of the other app switches the riding app too, and choosing another app on the **Riding app** page brings back the last configuration used with it. Junction and ERG intensity actions are cleared in a TPV or Incyclist configuration.
 
 ## MyWhoosh
 
@@ -162,7 +162,7 @@ More detail in the [windows, clicks and routines guide](docs/ACTIONS.md).
 3. On **Riding app**, choose your app and **Connect**. In MyWhoosh, click the **OpenBikeControl** handlebar icon and accept with **YES**; in TrainingPeaks Virtual, open the pairing screen and choose **Swift Click**.
 4. Assign your buttons on **Buttons**.
 
-Requires Windows 10 22H2 or Windows 11 (x64), or a Mac with Apple Silicon (M1 and later, macOS 13 or newer), with Bluetooth, and MyWhoosh or TrainingPeaks Virtual on the same computer or local network. The Windows installer is unsigned and the Mac app is not notarized: the system may warn before opening them. Check the SHA-256 checksums attached to the release.
+Requires Windows 10 22H2 or Windows 11 (x64), or a Mac with Apple Silicon (M1 and later, macOS 13 or newer), with Bluetooth, and MyWhoosh, Incyclist or TrainingPeaks Virtual on the same computer or local network. The Windows installer is unsigned and the Mac app is not notarized: the system may warn before opening them. Check the SHA-256 checksums attached to the release.
 
 **Upgrading from 3.5:** close Swift Click and run the new installer over it. Every assignment, position, application and routine is kept, and your 3.5 settings are saved as `controller.pre-v6.json`. The [installation guide](docs/INSTALLATION.md) explains how to go back if needed.
 
@@ -210,7 +210,7 @@ swift_click/                    the application · run it with  python -m swift_
 ├── core/                       shared logic, no interface
 │   ├── settings.py             configuration (schema 7): defaults, validation, migrations, actions
 │   ├── profiles.py             saved button configurations, each tied to one riding app
-│   ├── riding_app.py           the riding app in use (MyWhoosh or TPV), its window and its own actions
+│   ├── riding_app.py           the riding app in use (MyWhoosh, Incyclist or TPV), its window and its own actions
 │   ├── destinations.py         saved applications and websites, matched by identity or address
 │   ├── i18n.py                 English source text, French applied at run time
 │   └── paths.py                bundled resources, VERSION, per-user settings and log folders

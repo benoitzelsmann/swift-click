@@ -1,22 +1,28 @@
-"""The riding app in use: MyWhoosh or TrainingPeaks Virtual (TPV), never both at once.
+"""The riding app in use: MyWhoosh, Incyclist or TrainingPeaks Virtual (TPV), one at a time.
 
-The choice is saved with the window preferences (link/service). This module keeps it for the code
+The choice is saved with the window preferences (link/app, and link/service for the network). This module keeps it for the code
 that finds, opens and records the app's own window, which never reads the preferences itself.
 """
 from pathlib import PureWindowsPath
 
-MYWHOOSH, TPV = "mywhoosh", "tpv"
-APPS = (MYWHOOSH, TPV)
-NAMES = {MYWHOOSH: "MyWhoosh", TPV: "TPV"}
-FULL_NAMES = {MYWHOOSH: "MyWhoosh", TPV: "TrainingPeaks Virtual"}
-LOGOS = {MYWHOOSH: "mywhoosh.png", TPV: "tpv.png"}
+MYWHOOSH, INCYCLIST, TPV = "mywhoosh", "incyclist", "tpv"
+APPS = (MYWHOOSH, INCYCLIST, TPV)
+NAMES = {MYWHOOSH: "MyWhoosh", INCYCLIST: "Incyclist", TPV: "TPV"}
+FULL_NAMES = {MYWHOOSH: "MyWhoosh", INCYCLIST: "Incyclist", TPV: "TrainingPeaks Virtual"}
+LOGOS = {MYWHOOSH: "mywhoosh.png", INCYCLIST: "incyclist.png", TPV: "tpv.png"}
 # Program names of each app's own window. TPV's launcher only updates and starts the game.
-PROGRAMS = {MYWHOOSH: ("mywhoosh",), TPV: ("tpvirtual",)}
+PROGRAMS = {MYWHOOSH: ("mywhoosh",), INCYCLIST: ("incyclist",), TPV: ("tpvirtual",)}
 # Names in the Windows Start menu (Get-StartApps) and in the macOS Applications folder.
-START_MENU = {MYWHOOSH: r"^MyWhoosh(?: HD)?$", TPV: r"^(?:TPVirtual|TrainingPeaks Virtual)$"}
-MAC_NAMES = {MYWHOOSH: "MyWhoosh", TPV: "TPVirtual"}
+START_MENU = {MYWHOOSH: r"^MyWhoosh(?: HD)?$", INCYCLIST: r"^Incyclist$",
+              TPV: r"^(?:TPVirtual|TrainingPeaks Virtual)$"}
+MAC_NAMES = {MYWHOOSH: "MyWhoosh", INCYCLIST: "Incyclist", TPV: "TPVirtual"}
 # Actions only one app understands: MyWhoosh junction buttons and ERG intensity.
 ONLY = {MYWHOOSH: ("junction_left", "junction_straight", "junction_right", "intensity_down", "intensity_up")}
+# Actions an app ignores although no other app owns them: Incyclist has no steering.
+IGNORED = {INCYCLIST: ("whoosh_left", "whoosh_right")}
+# Same button, the app's own word: in Incyclist "difficulty" sets the workout intensity
+# (or the power outside a workout).
+LABELS = {INCYCLIST: {"obc_difficulty_up": "Intensity +", "obc_difficulty_down": "Intensity −"}}
 _current = MYWHOOSH
 
 
@@ -37,7 +43,14 @@ def name(app=None):
 
 def supports(app, action):
     """Whether an action means something to the app: another app's own actions do not."""
+    if action in IGNORED.get(app, ()):
+        return False
     return not any(action in actions for other, actions in ONLY.items() if other != app)
+
+
+def label(action, default, app=None):
+    """An action's name as the app calls it, else its usual name."""
+    return LABELS.get(app or _current, {}).get(action, default)
 
 
 def is_app_path(path, app=None):

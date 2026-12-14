@@ -192,6 +192,7 @@ def build_help_page(w):
     for key, title, target, guide in (("controller", "Controller", PAGE_CONTROLLER, lambda: w.controller_guide),
                                       ("di2", "Shimano Di2", PAGE_CONTROLLER, lambda: w.di2_guide),
                                       ("mywhoosh", "MyWhoosh", PAGE_RIDING_APP, lambda: w.game_guide),
+                                      ("incyclist", "Incyclist", PAGE_RIDING_APP, lambda: w.incyclist_guide),
                                       ("tpv", "TPV", PAGE_RIDING_APP, lambda: w.tpv_guide)):
         link = push(title, lambda _=False, page=target, find=guide: open_guide(w, page, find()))
         link.setObjectName("link")
@@ -207,7 +208,8 @@ def build_help_page(w):
         "<b>No prompt:</b> start the Swift Click connection, then click the OpenBikeControl handlebar in MyWhoosh.<br>"
         "<b>Two devices:</b> use the same local network. If discovery fails, check the selected network and network permissions.<br>"
         "<b>Connected but not shifting:</b> check the controller, assignments on the Buttons page and Virtual Shifting in MyWhoosh.<br>"
-        "<b>TPV:</b> choose TrainingPeaks Virtual on the Riding app page, then pair Swift Click in TPV's pairing screen."
+        "<b>TPV:</b> choose TrainingPeaks Virtual on the Riding app page, then pair Swift Click in TPV's pairing screen.<br>"
+        "<b>Incyclist:</b> choose Incyclist on the Riding app page, then turn on Swift Click under Controller in Incyclist's pairing screen."
     ))
     box.addWidget(trouble)
     w.activity_panel = Disclosure("Activity log")

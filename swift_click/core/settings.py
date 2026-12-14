@@ -45,7 +45,7 @@ ACTIONS = {"none": (None,"None"), "shift_up": (1,"Gear up"), "shift_down": (2,"G
            "capture_replay": (None,"Save last 30 seconds")}
 # Riding app buttons from the OpenBikeControl list, offered when the connected app accepts them.
 OBC_ACTIONS = {"obc_brake": (0x1A,"Brake"), "obc_pause": (0x33,"Pause"), "obc_resume": (0x34,"Resume"),
-               "obc_skip_interval": (0x32,"Next interval"),
+               "obc_skip_interval": (0x32,"Next interval"), "obc_previous_interval": (0x36,"Previous interval"),
                "obc_difficulty_up": (0x30,"Difficulty +"), "obc_difficulty_down": (0x31,"Difficulty −"),
                "obc_u_turn": (0x37,"U-turn"), "obc_camera": (0x40,"Camera view"),
                "obc_hud": (0x44,"Show / hide HUD"), "obc_map": (0x45,"Show / hide map"),

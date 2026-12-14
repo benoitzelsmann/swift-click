@@ -1,53 +1,84 @@
-"""The Riding app page: which service Swift Click announces and which apps are connected."""
+"""The Riding app page: the app ridden, the service Swift Click announces for it, the apps connected."""
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QDialog, QLabel, QPushButton, QVBoxLayout
 
 from swift_click.core import riding_app
 from swift_click.core.i18n import tr
 from swift_click.core.settings import ACTIONS, OBC_ACTIONS
-from swift_click.obc.server import DIRECT_CONNECT, OPENBIKECONTROL, SERVICES
+from swift_click.obc.server import DIRECT_CONNECT, OPENBIKECONTROL
 
-SERVICE_KEY = "link/service"
+SERVICE_KEY, APP_KEY = "link/service", "link/app"
 # The rider picks an app; the app decides how Swift Click announces itself on the network.
-SERVICE_CHOICES = (("MyWhoosh", OPENBIKECONTROL), ("TrainingPeaks Virtual", DIRECT_CONNECT))
+# MyWhoosh and Incyclist both find OpenBikeControl's own service; TPV finds Direct Connect.
+APP_CHOICES = (("MyWhoosh", riding_app.MYWHOOSH), ("Incyclist", riding_app.INCYCLIST),
+               ("TrainingPeaks Virtual", riding_app.TPV))
+APP_SERVICES = {riding_app.MYWHOOSH: OPENBIKECONTROL, riding_app.INCYCLIST: OPENBIKECONTROL,
+                riding_app.TPV: DIRECT_CONNECT}
+# Before Incyclist had its own choice, only the service was saved.
 SERVICE_APPS = {OPENBIKECONTROL: riding_app.MYWHOOSH, DIRECT_CONNECT: riding_app.TPV}
-HINTS = {OPENBIKECONTROL: "In MyWhoosh, click the OpenBikeControl handlebar, then accept with YES.",
-         DIRECT_CONNECT: "In TPV, open the pairing screen and choose Swift Click."}
+HINTS = {riding_app.MYWHOOSH: "In MyWhoosh, click the OpenBikeControl handlebar, then accept with YES.",
+         riding_app.INCYCLIST: "In Incyclist, open the pairing screen and turn on Swift Click under Controller.",
+         riding_app.TPV: "In TPV, open the pairing screen and choose Swift Click."}
 TPV_GUIDE = (
     "<b>1. Click Connect</b> above to start the Swift Click connection.",
     "<b>2. In TPV,</b> open the pairing screen and choose <b>Swift Click</b>.",
     "<b>3. Check</b> that Swift Click shows <b>Connected</b>, then assign gears under <b>Buttons</b>.",
 )
+INCYCLIST_GUIDE = (
+    "<b>1. Click Connect</b> above to start the Swift Click connection.",
+    ("<b>2. In Incyclist,</b> open the pairing screen: <b>Swift Click</b> appears under <b>Controller</b>. "
+     "Turn it on."),
+    "<b>3. Check</b> that Swift Click shows <b>Connected</b>, then assign buttons under <b>Buttons</b>.",
+    "Incyclist takes gears, intensity (power outside a workout) and the next or previous interval.",
+)
 READY_MESSAGES = {OPENBIKECONTROL: "Accept the connection in the app to finish.",
                   DIRECT_CONNECT: "Pair Swift Click in TPV to finish."}
 
 
+def current_app(preferences):
+    """The app chosen; a choice saved before Incyclist existed comes from the service."""
+    value = preferences.value(APP_KEY)
+    if value in riding_app.APPS:
+        return value
+    return SERVICE_APPS.get(preferences.value(SERVICE_KEY, OPENBIKECONTROL), riding_app.MYWHOOSH)
+
+
 def current_service(preferences):
-    value = preferences.value(SERVICE_KEY, OPENBIKECONTROL)
-    return value if value in SERVICES else OPENBIKECONTROL
+    return APP_SERVICES[current_app(preferences)]
 
 
-def app_of(service):
-    return SERVICE_APPS.get(service, riding_app.MYWHOOSH)
+def save_app(preferences, app):
+    preferences.setValue(APP_KEY, app)
+    preferences.setValue(SERVICE_KEY, APP_SERVICES[app])
 
 
 def connected_apps(w):
     return w.shifter.connected_apps() if w.is_ready else []
 
 
+def seen_key(preferences, field):
+    """Where the last apps seen for the app chosen are kept; MyWhoosh keeps its pre-Incyclist key."""
+    app = current_app(preferences)
+    key = f"apps/{app}/{field}"
+    old = f"apps/{OPENBIKECONTROL if app == riding_app.MYWHOOSH else DIRECT_CONNECT}/{field}"
+    if app != riding_app.INCYCLIST and preferences.value(key) is None and preferences.value(old) is not None:
+        return old
+    return key
+
+
 def remember_apps(w):
-    """Keep the last apps seen per service, so the picker and titles work while they are closed."""
+    """Keep the last apps seen per riding app, so the picker and titles work while they are closed."""
     apps = connected_apps(w)
     if not apps:
         return
-    service = current_service(w.preferences)
+    app = current_app(w.preferences)
     buttons = "all" if any(not app["buttons"] for app in apps) else ",".join(
         str(b) for b in sorted({b for app in apps for b in app["buttons"]}))
     names = " · ".join(dict.fromkeys(app["name"] for app in apps))
-    if (w.preferences.value(f"apps/{service}/buttons") != buttons
-            or w.preferences.value(f"apps/{service}/name") != names):
-        w.preferences.setValue(f"apps/{service}/buttons", buttons)
-        w.preferences.setValue(f"apps/{service}/name", names)
+    if (w.preferences.value(f"apps/{app}/buttons") != buttons
+            or w.preferences.value(f"apps/{app}/name") != names):
+        w.preferences.setValue(f"apps/{app}/buttons", buttons)
+        w.preferences.setValue(f"apps/{app}/name", names)
 
 
 def accepted_buttons(w):
@@ -57,7 +88,7 @@ def accepted_buttons(w):
         if any(not app["buttons"] for app in apps):
             return None
         return {b for app in apps for b in app["buttons"]}
-    saved = w.preferences.value(f"apps/{current_service(w.preferences)}/buttons")
+    saved = w.preferences.value(seen_key(w.preferences, "buttons"))
     if not isinstance(saved, str) or not saved or saved == "all":
         return None
     try:
@@ -75,7 +106,7 @@ def offered(w, action):
 
 
 def app_title(w):
-    """The connected apps' names, else the app chosen (MyWhoosh or TPV)."""
+    """The connected apps' names, else the app chosen."""
     apps = connected_apps(w)
     if apps:
         # An app that never names itself (TPV over Direct Connect) is the app chosen.
@@ -83,36 +114,36 @@ def app_title(w):
     return riding_app.name()
 
 
-def set_service(w, value):
-    """Ride with another app: save the choice and restart a running link on its service."""
-    if value not in SERVICES or value == current_service(w.preferences):
+def set_app(w, app):
+    """Ride with another app: save the choice and restart a running link if its service changes."""
+    if app not in riding_app.APPS or app == current_app(w.preferences):
         return False
-    w.preferences.setValue(SERVICE_KEY, value)
+    service = current_service(w.preferences)
+    save_app(w.preferences, app)
     w.preferences.sync()
-    riding_app.set_current(app_of(value))
-    if w.service_task and not w.service_task.done():
+    riding_app.set_current(app)
+    if APP_SERVICES[app] != service and w.service_task and not w.service_task.done():
         w.launch(w.recover_link())
     return True
 
 
-def choose_service(w, value):
+def choose_app(w, app):
     """The app chosen on the Riding app page: its configuration's buttons come with it."""
-    if set_service(w, value):
+    if set_app(w, app):
         from swift_click.ui.profiles_view import ride_with
-        ride_with(w, app_of(value))
+        ride_with(w, app)
         w.refresh()
 
 
 def refresh_app_card(w, running):
     """Update the riding app card and its rail row; returns whether an app is connected."""
     from swift_click.ui.rail import set_live
-    service = current_service(w.preferences)
-    riding_app.set_current(app_of(service))
+    app = current_app(w.preferences)
+    riding_app.set_current(app)
     apps = connected_apps(w)
     connected = bool(apps)
     title = app_title(w)
     w.app_title.setText(title)
-    app = riding_app.current()
     if w.app_badge.property("riddenApp") != app:
         from swift_click.ui.icons import app_logo
         for widget in (w.app_badge, w.riding_settings_badge):
@@ -140,27 +171,30 @@ def refresh_app_card(w, running):
         w.route_status.setText("Directions sent through the network link" if network else
                                "Directions sent as A / D keys: keep MyWhoosh in front")
     w.route_status.setVisible(whoosh)
-    w.game_hint.setText(HINTS[service])
+    w.game_hint.setText(HINTS[app])
     w.game_hint.setVisible(w.is_ready and not connected)
-    if w.service_choice.currentData() != service:
+    if w.service_choice.currentData() != app:
         w.service_choice.blockSignals(True)
-        w.service_choice.setCurrentIndex(max(0, w.service_choice.findData(service)))
+        w.service_choice.setCurrentIndex(max(0, w.service_choice.findData(app)))
         w.service_choice.blockSignals(False)
-    # The same card for both apps; only MyWhoosh has a picture guide and options of its own.
-    w.service_note.setVisible(service == OPENBIKECONTROL)
-    w.game_guide.setVisible(service == OPENBIKECONTROL)
-    w.mywhoosh_options.setVisible(service == OPENBIKECONTROL)
-    w.tpv_guide.setVisible(service == DIRECT_CONNECT)
+    # The same card for every app; only MyWhoosh has a picture guide and options of its own.
+    whoosh = app == riding_app.MYWHOOSH
+    w.service_note.setVisible(whoosh)
+    w.game_guide.setVisible(whoosh)
+    w.mywhoosh_options.setVisible(whoosh)
+    w.incyclist_guide.setVisible(app == riding_app.INCYCLIST)
+    w.tpv_guide.setVisible(app == riding_app.TPV)
     links = getattr(w, "guide_links", {})
     if links:
-        links["mywhoosh"].setVisible(service == OPENBIKECONTROL)
-        links["tpv"].setVisible(service == DIRECT_CONNECT)
+        for key, link in links.items():
+            if key in riding_app.APPS:
+                link.setVisible(key == app)
     remember_apps(w)
     return connected
 
 
-def ask_first_service(parent=None):
-    """First-launch choice of the announced service; None when the dialog is closed."""
+def ask_first_app(parent=None):
+    """First-launch choice of the riding app; None when the dialog is closed."""
     dialog = QDialog(parent)
     dialog.setWindowTitle("Swift Click")
     layout = QVBoxLayout(dialog)
@@ -174,9 +208,9 @@ def ask_first_service(parent=None):
     picker.setAccessibleName(tr("Riding app"))
     from PySide6.QtCore import QSize
     from swift_click.ui.icons import app_logo
-    for text, value in SERVICE_CHOICES:
+    for text, value in APP_CHOICES:
         picker.addItem(tr(text), value)
-        picker.buttons[-1].setIcon(app_logo(app_of(value)))
+        picker.buttons[-1].setIcon(app_logo(value))
         picker.buttons[-1].setIconSize(QSize(22, 22))
     picker.setCurrentIndex(0)
     layout.addWidget(picker)

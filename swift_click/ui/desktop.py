@@ -92,10 +92,19 @@ PICKER_SYMBOLS = {"shift_up": "chevron_up", "shift_down": "chevron_down",
                   "junction_left": "turn_left", "junction_straight": "arrow_up", "junction_right": "turn_right",
                   "intensity_down": "minus", "intensity_up": "plus",
                   "obc_brake": "stop", "obc_pause": "media_play_pause", "obc_resume": "play",
-                  "obc_skip_interval": "media_next", "obc_difficulty_up": "plus", "obc_difficulty_down": "minus",
+                  "obc_skip_interval": "media_next", "obc_previous_interval": "media_previous",
+                  "obc_difficulty_up": "plus", "obc_difficulty_down": "minus",
                   "obc_u_turn": "replay", "obc_camera": "eye", "obc_hud": "sliders", "obc_map": "target",
                   "obc_power_up_1": "sparkle", "obc_power_up_2": "sparkle", "obc_power_up_3": "sparkle",
                   "obc_cruise": "clock"}
+
+
+def action_text(ident, picker=False):
+    """An action's English name, as the riding app in use calls it (translated at display)."""
+    from swift_click.core import riding_app
+    return riding_app.label(ident, PICKER_TEXT.get(ident, ACTIONS[ident][1]) if picker else ACTIONS[ident][1])
+
+
 GESTURE_MARKS = {"short": "", "double": "×2", "long": "Long", "hold": "Hold"}
 
 
@@ -270,7 +279,7 @@ class AssignmentButton(KeyboardButton):
         self.action = action
         ident = action_id(action)
         self.setProperty("i18nUserTooltip", True)
-        self.full_text = tr(ACTIONS[ident][1])
+        self.full_text = tr(action_text(ident))
         self.symbol = action_icon(ident)
         self.setIcon(self.symbol)
         self.setIconSize(QSize(16,16))
@@ -500,7 +509,7 @@ class ControllerEditor(QWidget):
         self.rendered_language = None
         self.active_group = None
         for index, action in enumerate(ASSIGNABLE):
-            option = KeyboardButton(PICKER_TEXT.get(action, ACTIONS[action][1]))
+            option = KeyboardButton(action_text(action, True))
             option.setObjectName("choice")
             option.setProperty("action", action)
             option.setIcon(picker_icon(action))
@@ -672,10 +681,10 @@ class ControllerEditor(QWidget):
         from swift_click.ui.app_link import offered
         hold = self.field.gesture == "hold"
         current = action_id(self.pending) if self.pending is not None else None
-        whoosh = riding_app.current() == riding_app.MYWHOOSH
+        app = riding_app.current()
         # An action already chosen stays visible even when the app no longer takes it.
         return [a for a in ACTION_GROUPS[group] if (not hold or a in REPEATABLE)
-                and (whoosh or a not in MYWHOOSH_ONLY or a == current)
+                and (riding_app.supports(app, a) or a == current)
                 and (offered(self.window_owner, a) or a == current or self.uses(a))]
 
     def show_group(self, group):
@@ -712,8 +721,13 @@ class ControllerEditor(QWidget):
             for column, action in enumerate(line):
                 places[action] = (row, column * span, span)
             row += 1
+        from swift_click.core.i18n import apply_widgets
         for index, action in enumerate(allowed):
             cell = self.option_cells[action]
+            # Incyclist calls difficulty "intensity": the tile follows the app chosen.
+            if cell.property("i18nSource_text") != action_text(action, True):
+                cell.setText(action_text(action, True))
+                apply_widgets(cell)
             if group == "Riding app":
                 row, column, span = places[action]
                 self.action_grid.addWidget(cell, row, column, 1, span)
@@ -745,7 +759,7 @@ class ControllerEditor(QWidget):
         if action_id(binding) == "key_shortcut":
             from swift_click.system.keyboard_shortcuts import shortcut_label
             return shortcut_label(binding)
-        return tr(ACTIONS[action_id(binding)][1])
+        return tr(action_text(action_id(binding)))
 
     def uses(self, action, position_id=None, detailed=False):
         found = []
@@ -1284,26 +1298,26 @@ def build_controller_page(w):
 
 def build_riding_app_page(w):
     from swift_click.core import riding_app
-    from swift_click.ui.app_link import SERVICE_CHOICES, TPV_GUIDE, app_of, choose_service, current_service
+    from swift_click.ui.app_link import APP_CHOICES, INCYCLIST_GUIDE, TPV_GUIDE, choose_app, current_app
     from swift_click.ui.connection_help import MYWHOOSH_STEPS, Disclosure, GuidePanel
     from swift_click.ui.controls import ChoiceGroup
     from swift_click.ui.icons import app_logo, badge
-    riding_app.set_current(app_of(current_service(w.preferences)))
+    riding_app.set_current(current_app(w.preferences))
     page, box = make_page("Riding app")
     box.setSpacing(14)
     box.addWidget(question("Which app do you ride with?"))
     # One app at a time: Direct Connect would also show Swift Click among MyWhoosh's trainers.
     w.service_choice = ChoiceGroup(translate=True)
     w.service_choice.setAccessibleName("Riding app")
-    for text, value in SERVICE_CHOICES:
+    for text, value in APP_CHOICES:
         w.service_choice.addItem(text, value)
         chip = w.service_choice.buttons[-1]
-        chip.setIcon(app_logo(app_of(value)))
+        chip.setIcon(app_logo(value))
         chip.setIconSize(QSize(22, 22))
-    w.service_choice.setCurrentIndex(max(0, w.service_choice.findData(current_service(w.preferences))))
-    w.service_choice.currentIndexChanged.connect(lambda _: choose_service(w, w.service_choice.currentData()))
+    w.service_choice.setCurrentIndex(max(0, w.service_choice.findData(current_app(w.preferences))))
+    w.service_choice.currentIndexChanged.connect(lambda _: choose_app(w, w.service_choice.currentData()))
     box.addWidget(w.service_choice)
-    w.service_note = label("Also for Incyclist and the other OpenBikeControl apps.", "muted")
+    w.service_note = label("Also for the other OpenBikeControl apps.", "muted")
     box.addWidget(w.service_note)
 
     frame, items = card()
@@ -1333,7 +1347,7 @@ def build_riding_app_page(w):
     line.addLayout(info, 1)
     buttons = QHBoxLayout()
     buttons.setSpacing(8)
-    # Opens the app chosen above: MyWhoosh or TPV.
+    # Opens the app chosen above.
     w.open_game_button = push("Open MyWhoosh", lambda: w.launch(w.open_riding_app()))
     w.open_game_button.setIconSize(QSize(18, 18))
     w.start_button = push("Connect", lambda: toggle_link(w), True)
@@ -1358,6 +1372,12 @@ def build_riding_app_page(w):
         text.setTextFormat(Qt.TextFormat.RichText)
         w.tpv_guide.body.addWidget(text)
     box.addWidget(w.tpv_guide)
+    w.incyclist_guide = Disclosure("Incyclist guide")
+    for step in INCYCLIST_GUIDE:
+        text = label(step)
+        text.setTextFormat(Qt.TextFormat.RichText)
+        w.incyclist_guide.body.addWidget(text)
+    box.addWidget(w.incyclist_guide)
     box.addStretch(1)
     return scroll_page(page)
 

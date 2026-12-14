@@ -490,17 +490,16 @@ class RailTests(unittest.TestCase):
     # Riding app page
 
     def test_riding_app_page_asks_which_app_and_shows_mywhoosh_options_only_for_it(self):
-        from swift_click.obc.server import DIRECT_CONNECT, OPENBIKECONTROL
         w = self.window
         show_page(w, PAGE_RIDING_APP)
         self.assertEqual([w.service_choice.itemData(i) for i in range(w.service_choice.count())],
-                         [OPENBIKECONTROL, DIRECT_CONNECT])
+                         ["mywhoosh", "incyclist", "tpv"])
         w.refresh()
         self.assertFalse(w.mywhoosh_options.isHidden())
         self.assertTrue(w.game_guide.isVisibleTo(w))
         self.assertFalse(w.tpv_guide.isVisibleTo(w))
         self.assertEqual(w.open_game_button.text(), "Open MyWhoosh")
-        w.service_choice.choose(w.service_choice.findData(DIRECT_CONNECT))
+        w.service_choice.choose(w.service_choice.findData("tpv"))
         self.assertTrue(w.mywhoosh_options.isHidden())
         # The same buttons for both apps, named after the one chosen.
         self.assertTrue(w.open_game_button.isVisibleTo(w))
@@ -585,7 +584,7 @@ class RailTests(unittest.TestCase):
                      "Session running", "Start session", "Stop session",
                      "Directions sent by", "Direction key duration", "Gesture timings",
                      "Advanced · model, forget this controller", "TPV guide", "Open {app}",
-                     "Also for Incyclist and the other OpenBikeControl apps.", "Activity log", "About Swift Click", "Controller", "Riding app", "Buttons", "Settings", "Help"):
+                     "Also for the other OpenBikeControl apps.", "Activity log", "About Swift Click", "Controller", "Riding app", "Buttons", "Settings", "Help"):
             self.assertIn(text, i18n._french, text)
         set_language("fr")
         self.assertEqual(tr("Gesture timings · double press 300 ms, long press 650 ms"),

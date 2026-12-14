@@ -132,7 +132,7 @@ def ask_name(w, title, current):
 
 def apply(w, config, reload_bindings=True):
     """Save a configuration change, ride with its app and show its assignments."""
-    from swift_click.ui.app_link import SERVICE_APPS, set_service
+    from swift_click.ui.app_link import set_app
     w.editor.end_edit()
     try:
         w.controller.save(config)
@@ -142,7 +142,7 @@ def apply(w, config, reload_bindings=True):
         return False
     active = profiles.active(w.controller.config)
     if active is not None and active["app"] != riding_app.current():
-        set_service(w, next(service for service, app in SERVICE_APPS.items() if app == active["app"]))
+        set_app(w, active["app"])
     if reload_bindings:
         w.load_bindings()
     w.profile_bar.reload()
@@ -165,13 +165,13 @@ def ride_with(w, app):
 
 def follow_profile(w):
     """After a restore, ride with the app of the configuration that came back."""
-    from swift_click.ui.app_link import SERVICE_APPS, set_service
+    from swift_click.ui.app_link import set_app
     active = profiles.active(w.controller.config)
     if active is None:
         ensure_profiles(w)
         return
     if active["app"] != riding_app.current():
-        set_service(w, next(service for service, app in SERVICE_APPS.items() if app == active["app"]))
+        set_app(w, active["app"])
     w.profile_bar.reload()
 
 
