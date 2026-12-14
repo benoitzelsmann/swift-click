@@ -1,6 +1,6 @@
 # Swift Click
 
-> Swift Click is a free, open-source app for Windows and Mac that connects a Zwift Click controller or Shimano Di2 levers to MyWhoosh and TrainingPeaks Virtual. It turns the controller's buttons into virtual gear changes, steering, junction choices, ERG intensity, music and video controls, keyboard shortcuts, mouse clicks, screenshots, ride recordings and one-press routines.
+> Swift Click is a free, open-source app for Windows and Mac that connects a Zwift Click controller or Shimano Di2 levers to MyWhoosh, TrainingPeaks Virtual and Incyclist. It turns the controller's buttons into virtual gear changes, steering, junction choices, ERG intensity, music and video controls, keyboard shortcuts, mouse clicks, screenshots, ride recordings and one-press routines.
 
 Swift Click is completely free, with no limit: every feature, every button and every controller, with no trial, no paid tier, no account, no subscription, no ads and no telemetry. It is open source under the GNU GPL v3.0 (https://github.com/benoitzelsmann/swift-click). Optional donations go through Ko-fi and unlock nothing.
 
@@ -27,11 +27,11 @@ Swift Click is completely free, with no limit: every feature, every button and e
 - [Zwift Click with MyWhoosh on a Mac](https://swiftclick.org/guides/zwift-click-mywhoosh-mac/): install on Apple Silicon, allow the macOS permissions, connect
 - [Zwift Click V1 with MyWhoosh](https://swiftclick.org/guides/zwift-click-v1-mywhoosh/): the original two-button Click
 - [Zwift Click with TrainingPeaks Virtual](https://swiftclick.org/guides/zwift-click-trainingpeaks-virtual/): pair through Direct Connect and choose TPV actions
-- [Shimano Di2 levers as a remote](https://swiftclick.org/guides/shimano-di2-remote-mywhoosh-tpv/): Buttons mode or D-Fly channels, for MyWhoosh and TPV
+- [Shimano Di2 levers as a remote](https://swiftclick.org/guides/shimano-di2-remote-mywhoosh-tpv/): Buttons mode or D-Fly channels, for MyWhoosh, TPV and Incyclist
 - [Which riding apps work](https://swiftclick.org/guides/riding-apps-zwift-click-openbikecontrol/): MyWhoosh, TPV, Incyclist and others
 - [MyWhoosh junctions](https://swiftclick.org/guides/mywhoosh-junctions-zwift-click/): choose left, straight or right from the Click
 - [MyWhoosh ERG intensity](https://swiftclick.org/guides/mywhoosh-erg-intensity-zwift-click/): raise or lower a workout's intensity from the Click
-- [Record MyWhoosh and TPV rides](https://swiftclick.org/guides/record-mywhoosh-rides-zwift-click/): screenshots, recordings and the last 30 seconds
+- [Record MyWhoosh, TPV and Incyclist rides](https://swiftclick.org/guides/record-mywhoosh-rides-zwift-click/): screenshots, recordings and the last 30 seconds
 - [Troubleshooting](https://swiftclick.org/guides/mywhoosh-zwift-click-troubleshooting/): Waiting for MyWhoosh, Click not found, gears not changing, Windows and Mac warnings
 
 ## Source and support
