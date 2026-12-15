@@ -5,7 +5,7 @@
 Writes the link previews of the website (1640 x 856, og:image): site/images/og.png for the
 English pages and site/images/fr/og.png for the French ones. With --community, also writes into
 that folder the Facebook group cover (1640 x 856, facebook-banner.png) and the Ko-fi page cover
-(1600 x 400, drawn at 2x: kofi-banner.png).
+(1200 x 400, drawn at 2x: kofi-banner.png).
 
 Needs Playwright, which drives the installed Google Chrome:  py -m pip install --user playwright
 The banners are plain HTML laid out with the site's font, colours, controller picture, Di2
@@ -79,7 +79,9 @@ PAGE = """<!doctype html><html lang="%(lang)s"><head><meta charset="utf-8"><styl
 </body></html>"""
 
 
-KOFI_WIDTH, KOFI_HEIGHT = 1600, 400
+KOFI_WIDTH, KOFI_HEIGHT = 1200, 400
+# Ko-fi shows its cover at about 3:1 and crops the sides on narrower screens: margins kept wide.
+KOFI_SIDE, KOFI_ART = 72, 64
 KOFI_CHIPS = ("Free", "Open source", "Windows &amp; Mac")
 
 KOFI_CSS = """
@@ -87,22 +89,22 @@ KOFI_CSS = """
 *{box-sizing:border-box;margin:0}
 html,body{width:%(w)dpx;height:%(h)dpx;overflow:hidden}
 body{background:#fbf7f1;color:#2a2420;font-family:'Plus Jakarta Sans',sans-serif;-webkit-font-smoothing:antialiased;position:relative}
-.text{position:absolute;left:96px;top:0;bottom:30px;width:1000px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
-.brand{display:flex;align-items:center;gap:14px;font-weight:800;font-size:30px;letter-spacing:-.03em}
-.brand img{width:48px;height:48px}
-h1{margin-top:14px;font-weight:800;font-size:50px;line-height:1.04;letter-spacing:-.045em;white-space:nowrap}
+.text{position:absolute;left:%(side)dpx;top:0;bottom:26px;width:780px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:28px;letter-spacing:-.03em}
+.brand img{width:44px;height:44px}
+h1{margin-top:12px;font-weight:800;font-size:42px;line-height:1.04;letter-spacing:-.045em;white-space:nowrap}
 h1 .hl{color:#c94820}
-.row{margin-top:22px;display:flex;align-items:center;gap:10px;white-space:nowrap}
-.row b{font-size:16px;font-weight:700;color:#6b6259;margin-right:4px}
-.app{display:inline-flex;align-items:center;gap:9px;padding:5px 15px 5px 5px;border-radius:999px;background:#fff;border:1.5px solid #e3d8c9;font-weight:700;font-size:17px;letter-spacing:-.01em}
-.app img{width:30px;height:30px;border-radius:8px;box-shadow:0 0 0 1px rgba(42,36,32,.08)}
-.chips{display:flex;gap:8px;margin-left:16px;letter-spacing:0}
-.chip{padding:5px 14px;border-radius:999px;border:1.5px solid #e3d8c9;background:#f6efe6;font-weight:700;font-size:15px}
-.notice{position:absolute;left:96px;bottom:22px;font-size:13px;color:#8a7f74}
-.art{position:absolute;right:250px;top:50%%;width:330px;height:330px;transform:translateY(-50%%)}
+.row{margin-top:18px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.row b{font-size:15px;font-weight:700;color:#6b6259;margin-right:4px}
+.app{display:inline-flex;align-items:center;gap:8px;padding:4px 13px 4px 4px;border-radius:999px;background:#fff;border:1.5px solid #e3d8c9;font-weight:700;font-size:16px;letter-spacing:-.01em}
+.app img{width:28px;height:28px;border-radius:7px;box-shadow:0 0 0 1px rgba(42,36,32,.08)}
+.chips{display:flex;gap:7px;margin-left:14px;letter-spacing:0}
+.chip{padding:4px 12px;border-radius:999px;border:1.5px solid #e3d8c9;background:#f6efe6;font-weight:700;font-size:14px}
+.notice{position:absolute;left:%(side)dpx;bottom:18px;font-size:12px;color:#8a7f74}
+.art{position:absolute;right:%(art)dpx;top:50%%;width:290px;height:290px;transform:translateY(-46%%)}
 .disc{position:absolute;inset:0;border-radius:50%%;background:#f3e9dc}
-.click{position:absolute;left:30px;top:12px;width:270px;height:270px;filter:drop-shadow(0 16px 22px rgba(60,40,20,.28))}
-.di2{position:absolute;right:-60px;bottom:-4px;width:160px;padding:10px 11px;border-radius:18px;background:#fff;box-shadow:0 1px 2px rgba(60,40,20,.06),0 14px 28px -12px rgba(60,40,20,.35)}
+.click{position:absolute;left:26px;top:10px;width:238px;height:238px;filter:drop-shadow(0 14px 20px rgba(60,40,20,.28))}
+.di2{position:absolute;right:-18px;bottom:-4px;width:136px;padding:9px 10px;border-radius:16px;background:#fff;box-shadow:0 1px 2px rgba(60,40,20,.06),0 12px 24px -10px rgba(60,40,20,.35)}
 .di2 img{width:100%%;display:block}
 """
 
@@ -139,11 +141,11 @@ def page(kind, lang):
 
 
 def kofi_page():
-    """The Ko-fi cover: the same banner on one row, for a page header four times wider than tall."""
+    """The Ko-fi cover: the same banner in three lines, for a page header three times wider than tall."""
     font = base64.b64encode((SITE / "fonts" / "plus-jakarta-sans.woff2").read_bytes()).decode()
     apps = "".join(f'<span class="app"><img src="{data_uri(ASSETS / logo)}" alt="">{name}</span>' for logo, name in APPS)
     return KOFI_PAGE % {
-        "css": KOFI_CSS % {"font": font, "w": KOFI_WIDTH, "h": KOFI_HEIGHT},
+        "css": KOFI_CSS % {"font": font, "w": KOFI_WIDTH, "h": KOFI_HEIGHT, "side": KOFI_SIDE, "art": KOFI_ART},
         "icon": data_uri(SITE / "images" / "icon.svg"), "works": WORKS["en"], "apps": apps,
         "chips": "".join(f'<span class="chip">{chip}</span>' for chip in KOFI_CHIPS),
         "click": data_uri(SITE / "images" / "controller.png"), "di2": data_uri(ASSETS / "di2-levers.png"),
