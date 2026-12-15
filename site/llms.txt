@@ -33,6 +33,12 @@ Swift Click is completely free, with no limit: every feature, every button and e
 - [MyWhoosh junctions](https://swiftclick.org/guides/mywhoosh-junctions-zwift-click/): choose left, straight or right from the Click
 - [MyWhoosh ERG intensity](https://swiftclick.org/guides/mywhoosh-erg-intensity-zwift-click/): raise or lower a workout's intensity from the Click
 - [Record MyWhoosh, TPV and Incyclist rides](https://swiftclick.org/guides/record-mywhoosh-rides-zwift-click/): screenshots, recordings and the last 30 seconds
+- [Zwift Click with Incyclist](https://swiftclick.org/guides/zwift-click-incyclist/): pairing under Controller, gears, workout intensity (5 W per press outside a workout) and intervals
+- [MyWhoosh on Apple TV, iPad or Android](https://swiftclick.org/guides/zwift-click-mywhoosh-apple-tv/): Swift Click on a PC or Mac near the bike sends gears over the home network; what works and what doesn't
+- [One-press routines](https://swiftclick.org/guides/zwift-click-routines/): chain open, switch, click, seek and wait steps; skip a YouTube ad and return to MyWhoosh
+- [Music and video controls](https://swiftclick.org/guides/zwift-click-music-video-controls/): play / pause, tracks, volume, mute and video seeking for Spotify, YouTube or Netflix
+- [Double, long and hold presses](https://swiftclick.org/guides/zwift-click-double-long-press/): four actions per button, gesture timings, keeping gears instant
+- [Keyboard shortcuts and mouse clicks](https://swiftclick.org/guides/zwift-click-keyboard-shortcuts/): send any shortcut to the window in front, click where the pointer is or on a saved position
 - [Troubleshooting](https://swiftclick.org/guides/mywhoosh-zwift-click-troubleshooting/): Waiting for MyWhoosh, Click not found, gears not changing, Windows and Mac warnings
 
 ## Source and support
