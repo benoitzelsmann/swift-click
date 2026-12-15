@@ -2,6 +2,7 @@
 
 from PySide6.QtCore import (
     QEasingCurve,
+    QEvent,
     QPoint,
     QRect,
     QRectF,
@@ -32,6 +33,7 @@ from PySide6.QtWidgets import (
     QStyleOptionButton,
     QStyleOptionViewItem,
     QStylePainter,
+    QToolTip,
     QVBoxLayout,
     QWidget,
 )
@@ -48,6 +50,7 @@ class KeyboardButton(QPushButton):
     def paintEvent(self, event):
         option = QStyleOptionButton()
         self.initStyleOption(option)
+        self.adjust_option(option)
         option.state &= ~QStyle.StateFlag.State_HasFocus
         painter = QStylePainter(self)
         painter.drawControl(QStyle.ControlElement.CE_PushButton, option)
@@ -56,6 +59,50 @@ class KeyboardButton(QPushButton):
             painter.setPen(QPen(QColor(color("focus")),2))
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawRoundedRect(self.rect().adjusted(2,2,-3,-3),6,6)
+
+    def adjust_option(self, option):
+        """What a kind of button changes in how it is drawn."""
+
+
+class FoldingButton(KeyboardButton):
+    """A button that can keep only its symbol in a narrow window; its name moves to the tooltip."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.is_folded = False
+
+    def symbol_width(self):
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        option.text = ""
+        content = QSize(self.iconSize().width(), max(self.iconSize().height(), self.fontMetrics().height()))
+        size = self.style().sizeFromContents(QStyle.ContentsType.CT_PushButton, option, content, self)
+        return min(size.width(), self.sizeHint().width())
+
+    def fold(self, folded):
+        folded = folded and not self.icon().isNull()
+        if folded == self.is_folded:
+            return
+        self.is_folded = folded
+        if folded:
+            self.setFixedWidth(self.symbol_width())
+        else:
+            self.setMinimumWidth(0)
+            self.setMaximumWidth(16777215)
+        self.update()
+
+    def folded(self):
+        return self.is_folded
+
+    def adjust_option(self, option):
+        if self.is_folded:
+            option.text = ""
+
+    def event(self, event):
+        if event.type() == QEvent.Type.ToolTip and self.is_folded and not self.toolTip():
+            QToolTip.showText(event.globalPos(), self.text(), self)
+            return True
+        return super().event(event)
 
 
 class NumericEditMixin:
@@ -402,6 +449,52 @@ class FlowLayout(QLayout):
             x += hint.width() + self.gap
             line = max(line, hint.height())
         return y + line - rect.y()
+
+
+class LineFlowLayout(FlowLayout):
+    """A flow that asks for one line and wraps only when the room runs short."""
+
+    def sizeHint(self):
+        shown = [item.sizeHint() for item in self.items
+                 if item.widget() is None or not item.widget().isHidden()]
+        if not shown:
+            return QSize()
+        return QSize(sum(hint.width() for hint in shown) + self.gap * (len(shown) - 1),
+                     max(hint.height() for hint in shown))
+
+    def arrange(self, rect, measure):
+        """Like the paragraph flow, but each line's items centred on one another, as in a row."""
+        lines, line, x = [], [], rect.x()
+        for item in self.items:
+            if item.widget() is not None and item.widget().isHidden():
+                continue
+            hint = item.sizeHint()
+            if line and x + hint.width() > rect.right() + 1:
+                lines.append(line)
+                line, x = [], rect.x()
+            line.append((item, x, hint))
+            x += hint.width() + self.gap
+        if line:
+            lines.append(line)
+        y = rect.y()
+        for line in lines:
+            height = max(hint.height() for _, _, hint in line)
+            if not measure:
+                for item, left, hint in line:
+                    item.setGeometry(QRect(QPoint(left, y + (height - hint.height()) // 2), hint))
+            y += height + self.gap
+        return max(0, y - self.gap - rect.y())
+
+
+class WrapRow(QWidget):
+    """Buttons on one line beside other content, moving to a second line in a narrow window."""
+
+    def __init__(self, *widgets, spacing=10):
+        super().__init__()
+        self.flow = LineFlowLayout(self, spacing=spacing)
+        for widget in widgets:
+            self.flow.addWidget(widget)
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
 
 
 class ChoiceGroup(QWidget):

@@ -57,7 +57,7 @@ def confirm_capture_folder(owner):
 
 class CaptureSettings(QFrame):
     def __init__(self, owner):
-        from swift_click.ui.controls import ChoiceGroup
+        from swift_click.ui.controls import ChoiceGroup, WrapRow
         from swift_click.ui.desktop import label, push
         super().__init__()
         self.owner = owner
@@ -75,10 +75,10 @@ class CaptureSettings(QFrame):
         self.folder.setProperty("i18nUserText", True)
         self.folder.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         row.addWidget(self.folder, 1)
-        row.addWidget(push("Change folder", self.choose_folder))
-        row.addWidget(push("Open folder", self.open_folder))
         self.reset = push("Default folder", self.default_folder)
-        row.addWidget(self.reset)
+        # The buttons move under the folder rather than past the window's edge.
+        row.addWidget(WrapRow(push("Change folder", self.choose_folder), push("Open folder", self.open_folder),
+                              self.reset))
         box.addLayout(row)
         # What: the riding app's window or the whole screen.
         choice = QHBoxLayout()

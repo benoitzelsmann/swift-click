@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
 from swift_click.core.i18n import language, tr
 from swift_click.core.paths import resource
 from swift_click.core.settings import ACTIONS, ASSIGNABLE, GESTURE_NAMES, GESTURES, OBC_ACTIONS, REPEATABLE, action_id
-from swift_click.ui.controls import GestureCheck, KeyboardButton, SelectionList, ToggleSwitch
+from swift_click.ui.controls import FoldingButton, GestureCheck, KeyboardButton, SelectionList, ToggleSwitch
 from swift_click.ui.icons import action_icon, icon
 
 # Actions that only exist in MyWhoosh: screen reading and clicks in its own window.
@@ -240,8 +240,9 @@ def decorate(widget, text, primary=False):
     return widget
 
 
-def push(text, callback, primary=False):
-    widget = KeyboardButton(text)
+def push(text, callback, primary=False, folding=False):
+    """A button with its symbol; a folding one keeps only the symbol when the window is narrow."""
+    widget = (FoldingButton if folding else KeyboardButton)(text)
     if primary:
         widget.setObjectName("primary")
     elif text in DANGER_BUTTONS:
@@ -570,6 +571,7 @@ class ControllerEditor(QWidget):
         choice_box.addStretch()
         picker = QWidget()
         picker_layout = QVBoxLayout(picker)
+        self.picker_layout = picker_layout
         choices.setMaximumWidth(640)
         # The card takes the width up to its maximum and is centred; it never outgrows the page.
         picker_row = QHBoxLayout()
@@ -633,7 +635,13 @@ class ControllerEditor(QWidget):
 
     def picker_width(self, wanted):
         """The picker's minimum width, never more than the page can show."""
-        return min(wanted, max(360, self.width()))
+        self.picker_wanted = wanted
+        return min(wanted, self.picker_room())
+
+    def picker_room(self):
+        """What the picker card can take: the page's width, less the picker's own margins."""
+        margins = self.picker_layout.contentsMargins()
+        return max(360, self.available_width() - margins.left() - margins.right())
 
     def show_actions(self):
         self.choices_frame.setMinimumWidth(self.picker_width(540))
@@ -724,18 +732,24 @@ class ControllerEditor(QWidget):
                 places[action] = (row, column * span, span)
             row += 1
         from swift_click.core.i18n import apply_widgets
-        for index, action in enumerate(allowed):
+        for action in allowed:
             cell = self.option_cells[action]
             # Incyclist calls difficulty "intensity": the tile follows the app chosen.
             if cell.property("i18nSource_text") != action_text(action, True):
                 cell.setText(action_text(action, True))
                 apply_widgets(cell)
+        # Two tiles to a line, or one when a name would not fit in half the picker.
+        margins = self.choices_frame.layout().contentsMargins()
+        room = min(640, self.picker_room()) - margins.left() - margins.right()
+        half = (room - self.action_grid.horizontalSpacing()) / 2
+        columns = 2 if all(self.option_cells[a].sizeHint().width() <= half for a in allowed) else 1
+        for index, action in enumerate(allowed):
+            cell = self.option_cells[action]
             if group == "Riding app":
                 row, column, span = places[action]
                 self.action_grid.addWidget(cell, row, column, 1, span)
             else:
-                columns = 2
-                self.action_grid.addWidget(cell,index//columns,index%columns)
+                self.action_grid.addWidget(cell, index // columns, index % columns)
             cell.show()
         self.pick_pages.setCurrentIndex(1)
         self.back_to_actions.show()
@@ -819,6 +833,7 @@ class ControllerEditor(QWidget):
         self.update_pending()
 
     def show_positions(self):
+        self.picker_wanted = None
         self.choices_frame.setMinimumWidth(360)
         self.choices_frame.setMaximumWidth(480)
         signals_blocked = self.position_choices.blockSignals(True)
@@ -992,11 +1007,12 @@ class ControllerEditor(QWidget):
             self.photo.set_source(*CONTROLLER_PHOTOS.get(model, CONTROLLER_PHOTOS["click_v2_right"]))
 
     def fit_current_page(self, index):
-        """The stack is as tall as the page shown, not as the tallest one."""
+        """The stack is as tall and as wide as the page shown, not as the largest one:
+        a picker opened once must not keep the diagram wider than the window."""
         for position in range(self.settings.count()):
             page = self.settings.widget(position)
             policy = QSizePolicy.Policy.Preferred if position == index else QSizePolicy.Policy.Ignored
-            page.setSizePolicy(QSizePolicy.Policy.Preferred, policy)
+            page.setSizePolicy(policy, policy)
         self.settings.updateGeometry()
 
     def queue_arrange(self):
@@ -1013,6 +1029,10 @@ class ControllerEditor(QWidget):
         super().resizeEvent(event)
         self.arrange()
         self.size_cards()
+        # An open picker follows the window: never wider than what the page can show.
+        wanted = getattr(self, "picker_wanted", None)
+        if wanted and self.settings.currentIndex() == 1:
+            self.choices_frame.setMinimumWidth(min(wanted, self.picker_room()))
 
     def available_width(self):
         """The width the page can really give: a page wider than its scroll area is cut on the right."""
@@ -1039,6 +1059,8 @@ class ControllerEditor(QWidget):
             self.card_width = width
             for frame in self.cards.values():
                 frame.setFixedWidth(width)
+            # Narrower cards make a narrower page: let it follow, even if they changed while it was hidden.
+            refit_page(self)
 
     def arrange(self, force=False):
         """Place the cards around the picture, always: their labels wrap rather than move away."""
@@ -1172,6 +1194,25 @@ class PageScroll(QScrollArea):
         self.right = layout.contentsMargins().right() if layout is not None else 0
         self.verticalScrollBar().rangeChanged.connect(lambda *_: self.balance())
 
+    def showEvent(self, event):
+        """A page resized while hidden kept its old width: once its content has settled,
+        measure it again and fit it to the window."""
+        super().showEvent(event)
+        QTimer.singleShot(0, self.fit_page)
+
+    def fit_page(self):
+        page = self.widget()
+        layout = page.layout()
+        if layout is None:
+            return
+        for child in [page, *page.findChildren(QWidget)]:
+            if child.layout() is not None:
+                child.layout().invalidate()
+        layout.activate()
+        width = max(self.viewport().width(), page.minimumSizeHint().width())
+        if page.width() != width:
+            page.resize(width, page.height())
+
     def balance(self):
         layout = self.widget().layout()
         if layout is None:
@@ -1182,6 +1223,14 @@ class PageScroll(QScrollArea):
         if margins.right() != right:
             margins.setRight(right)
             layout.setContentsMargins(margins)
+
+
+def refit_page(widget):
+    """Fit the page holding this widget to the window again, once the current changes have settled."""
+    while widget is not None and not isinstance(widget, PageScroll):
+        widget = widget.parentWidget()
+    if widget is not None:
+        QTimer.singleShot(0, widget.fit_page)
 
 
 def scroll_page(page):

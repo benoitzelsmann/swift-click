@@ -4,7 +4,7 @@ import copy
 import threading
 import uuid
 
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import QPoint, QSize, Qt
 from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
@@ -45,9 +45,13 @@ class RoutinesPage(QWidget):
         toolbar = QWidget()
         tools = QHBoxLayout(toolbar)
         tools.setContentsMargins(0,0,0,0)
-        tools.addWidget(push("Advanced routines", self.new))
+        # In a narrow window, Advanced routines keeps only its symbol so the header still fits.
+        self.advanced = push("Advanced routines", self.new, folding=True)
+        tools.addWidget(self.advanced)
         tools.addWidget(push("New action", self.new_simple, True))
         page,body = make_page("Routines",action=toolbar)
+        self.heading = body.itemAt(0).layout()
+        self.page_margins = body.contentsMargins()
         outer.addWidget(page)
         surface,content = card()
         content.setContentsMargins(16,12,16,12)
@@ -220,6 +224,24 @@ class RoutinesPage(QWidget):
         content.addWidget(self.result)
         self.new()
         self.stack.setCurrentIndex(0)
+
+    def fit_header(self):
+        """Fold Advanced routines to its symbol when the header would not fit at full length."""
+        button = self.advanced
+        full = self.heading.sizeHint().width() + (button.sizeHint().width() - button.width() if button.folded() else 0)
+        # Measured against the window: a header too wide would otherwise widen the page itself.
+        visible = min(self.width(), self.window().width() - self.mapTo(self.window(), QPoint(0, 0)).x())
+        room = visible - self.page_margins.left() - self.page_margins.right()
+        button.fold(full > room)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.fit_header()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        # The language may have changed while the page was hidden.
+        self.fit_header()
 
     def config(self):
         return self.owner.controller.config

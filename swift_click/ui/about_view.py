@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 from swift_click.core.i18n import language
 from swift_click.core.paths import install_root, resource
 from swift_click.core.paths import version as app_version
-from swift_click.ui.controls import FlowLayout
+from swift_click.ui.controls import FlowLayout, WrapRow
 from swift_click.ui.language_picker import LanguagePicker
 
 
@@ -118,14 +118,14 @@ def build_updates_card(w, box):
     w.automatic_updates = ToggleSwitch("Check automatically")
     w.automatic_updates.setChecked(automatic)
     w.automatic_updates.toggled.connect(lambda checked: set_automatic(w, checked))
-    update_line.addWidget(w.automatic_updates)
     w.update_button = push("Check for updates", lambda: w.launch(check_for_updates(w)))
     w.update_notes_button = push("What's new", lambda: show_release_notes(w, w.update_release))
     w.update_notes_button.hide()
     w.update_link = push("View release", lambda: open_link(w.update_url))
     w.update_link.hide()
-    for button in (w.update_button, w.update_notes_button, w.update_link):
-        update_line.addWidget(button)
+    # The switch and the buttons wrap under one another rather than past the window's edge.
+    update_line.addWidget(WrapRow(w.automatic_updates, w.update_button, w.update_notes_button, w.update_link,
+                                  spacing=16))
     update_content.addLayout(update_line)
     # The result line only takes room once there is a result to show.
     w.update_status = StatusLabel()
