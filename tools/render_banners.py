@@ -3,8 +3,9 @@
     py tools/render_banners.py [--community <folder>]
 
 Writes the link previews of the website (1640 x 856, og:image): site/images/og.png for the
-English pages and site/images/fr/og.png for the French ones. With --community, also writes the
-Facebook group cover (1640 x 856, facebook-banner.png) into that folder.
+English pages and site/images/fr/og.png for the French ones. With --community, also writes into
+that folder the Facebook group cover (1640 x 856, facebook-banner.png) and the Ko-fi page cover
+(1600 x 400, drawn at 2x: kofi-banner.png).
 
 Needs Playwright, which drives the installed Google Chrome:  py -m pip install --user playwright
 The banners are plain HTML laid out with the site's font, colours, controller picture, Di2
@@ -78,6 +79,44 @@ PAGE = """<!doctype html><html lang="%(lang)s"><head><meta charset="utf-8"><styl
 </body></html>"""
 
 
+KOFI_WIDTH, KOFI_HEIGHT = 1600, 400
+KOFI_CHIPS = ("Free", "Open source", "Windows &amp; Mac")
+
+KOFI_CSS = """
+@font-face{font-family:'Plus Jakarta Sans';font-weight:400 800;src:url(data:font/woff2;base64,%(font)s) format('woff2')}
+*{box-sizing:border-box;margin:0}
+html,body{width:%(w)dpx;height:%(h)dpx;overflow:hidden}
+body{background:#fbf7f1;color:#2a2420;font-family:'Plus Jakarta Sans',sans-serif;-webkit-font-smoothing:antialiased;position:relative}
+.text{position:absolute;left:96px;top:0;bottom:30px;width:1000px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.brand{display:flex;align-items:center;gap:14px;font-weight:800;font-size:30px;letter-spacing:-.03em}
+.brand img{width:48px;height:48px}
+h1{margin-top:14px;font-weight:800;font-size:50px;line-height:1.04;letter-spacing:-.045em;white-space:nowrap}
+h1 .hl{color:#c94820}
+.row{margin-top:22px;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.row b{font-size:16px;font-weight:700;color:#6b6259;margin-right:4px}
+.app{display:inline-flex;align-items:center;gap:9px;padding:5px 15px 5px 5px;border-radius:999px;background:#fff;border:1.5px solid #e3d8c9;font-weight:700;font-size:17px;letter-spacing:-.01em}
+.app img{width:30px;height:30px;border-radius:8px;box-shadow:0 0 0 1px rgba(42,36,32,.08)}
+.chips{display:flex;gap:8px;margin-left:16px;letter-spacing:0}
+.chip{padding:5px 14px;border-radius:999px;border:1.5px solid #e3d8c9;background:#f6efe6;font-weight:700;font-size:15px}
+.notice{position:absolute;left:96px;bottom:22px;font-size:13px;color:#8a7f74}
+.art{position:absolute;right:250px;top:50%%;width:330px;height:330px;transform:translateY(-50%%)}
+.disc{position:absolute;inset:0;border-radius:50%%;background:#f3e9dc}
+.click{position:absolute;left:30px;top:12px;width:270px;height:270px;filter:drop-shadow(0 16px 22px rgba(60,40,20,.28))}
+.di2{position:absolute;right:-60px;bottom:-4px;width:160px;padding:10px 11px;border-radius:18px;background:#fff;box-shadow:0 1px 2px rgba(60,40,20,.06),0 14px 28px -12px rgba(60,40,20,.35)}
+.di2 img{width:100%%;display:block}
+"""
+
+KOFI_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><style>%(css)s</style></head><body>
+<div class="text">
+  <div class="brand"><img src="%(icon)s" alt="">Swift Click<span class="chips">%(chips)s</span></div>
+  <h1>Ride with your <span class="hl">Zwift Click</span> or <span class="hl">Di2</span>.</h1>
+  <div class="row"><b>%(works)s</b>%(apps)s</div>
+</div>
+<div class="art"><div class="disc"></div><img class="click" src="%(click)s" alt=""><div class="di2"><img src="%(di2)s" alt=""></div></div>
+<p class="notice">%(notice)s</p>
+</body></html>"""
+
+
 def data_uri(path):
     kind = {".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp"}[path.suffix]
     return f"data:{kind};base64,{base64.b64encode(path.read_bytes()).decode()}"
@@ -96,6 +135,19 @@ def page(kind, lang):
         "chips": "".join(f'<span class="chip">{chip}</span>' for chip in CHIPS[lang]),
         "click": data_uri(SITE / "images" / "controller.png"), "di2": data_uri(ASSETS / "di2-levers.png"),
         "notice": NOTICE[lang],
+    }
+
+
+def kofi_page():
+    """The Ko-fi cover: the same banner on one row, for a page header four times wider than tall."""
+    font = base64.b64encode((SITE / "fonts" / "plus-jakarta-sans.woff2").read_bytes()).decode()
+    apps = "".join(f'<span class="app"><img src="{data_uri(ASSETS / logo)}" alt="">{name}</span>' for logo, name in APPS)
+    return KOFI_PAGE % {
+        "css": KOFI_CSS % {"font": font, "w": KOFI_WIDTH, "h": KOFI_HEIGHT},
+        "icon": data_uri(SITE / "images" / "icon.svg"), "works": WORKS["en"], "apps": apps,
+        "chips": "".join(f'<span class="chip">{chip}</span>' for chip in KOFI_CHIPS),
+        "click": data_uri(SITE / "images" / "controller.png"), "di2": data_uri(ASSETS / "di2-levers.png"),
+        "notice": NOTICE["en"],
     }
 
 
@@ -122,6 +174,22 @@ def main():
             if overflow:
                 raise SystemExit(f"{kind} {lang}: the text does not fit")
             target.parent.mkdir(parents=True, exist_ok=True)
+            tab.screenshot(path=str(target))
+            print(f"{target}")
+        if args.community:
+            tab = browser.new_page(viewport={"width": KOFI_WIDTH, "height": KOFI_HEIGHT}, device_scale_factor=2)
+            tab.set_content(kofi_page(), wait_until="load")
+            tab.evaluate("document.fonts.ready")
+            overflow = tab.evaluate("""() => {
+                const rects = [...document.querySelectorAll('.text > *')].map(e => e.getBoundingClientRect());
+                const art = document.querySelector('.art').getBoundingClientRect();
+                const notice = document.querySelector('.notice').getBoundingClientRect();
+                return rects[0].top < 16 || rects.at(-1).bottom > notice.top - 12
+                    || rects.some(r => r.right > art.left - 24);
+            }""")
+            if overflow:
+                raise SystemExit("kofi: the text does not fit")
+            target = args.community / "kofi-banner.png"
             tab.screenshot(path=str(target))
             print(f"{target}")
         browser.close()
