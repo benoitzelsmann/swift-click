@@ -230,7 +230,7 @@ def build_help_page(w):
     content.addWidget(label(f"Created by {info['author']}"))
     content.addWidget(label("Free and open-source software under the GNU General Public License v3.0."))
     content.addWidget(label("Talks to riding apps through the OpenBikeControl protocol (MIT licence)."))
-    content.addWidget(label("Independent of Zwift, MyWhoosh, TrainingPeaks and Shimano. Names and logos belong to their owners.", "muted"))
+    content.addWidget(label("Independent of Zwift, MyWhoosh, TrainingPeaks, Incyclist and Shimano. Names and logos belong to their owners.", "muted"))
     links = ButtonRow()
     links.setSpacing(10)
     links.addWidget(push("Visit website", lambda: open_link(info["website"])))

@@ -61,6 +61,7 @@ with tempfile.TemporaryDirectory() as data:
         PAGE_CONTROLLER,
         PAGE_HELP,
         PAGE_MOUSE,
+        PAGE_RIDING_APP,
         PAGE_ROUTINES,
         PAGE_SETTINGS,
         PAGE_WINDOWS,
@@ -73,6 +74,11 @@ with tempfile.TemporaryDirectory() as data:
     # A neutral default capture folder: the renderer never shows the real Videos folder.
     patch('swift_click.system.screen_capture.default_folder',
           return_value=Path('C:/Users/Rider/Videos/Swift Click')).start()
+    # An example network adapter: never the name and address of the machine that renders.
+    from types import SimpleNamespace
+    patch('swift_click.app.ifaddr.get_adapters',return_value=[SimpleNamespace(
+        nice_name='Wi-Fi',ips=[SimpleNamespace(ip='192.168.1.20')])]).start()
+    patch('swift_click.app.local_ip',return_value='192.168.1.20').start()
     qt=QApplication([])
     qt.setStyle('Fusion')
     qt.setStyleSheet(STYLE)
@@ -158,8 +164,10 @@ with tempfile.TemporaryDirectory() as data:
     output=args.output
     output.mkdir(parents=True,exist_ok=True)
     w.show()
+    # Pages are captured wide enough for their French header buttons and action pickers: below
+    # about 1020 px the window clips them.
     def capture(name):
-        size = (1060,800) if name == 'controller-buttons.png' else (1240,820) if name in ('mywhoosh-actions.png', 'incyclist-actions.png') else (900,560) if name == 'connections.png' else (900,740) if name in ('languages.png', 'dark-appearance.png') else (900,820) if name == 'contact.png' else (900,640)
+        size = (1060,800) if name == 'controller-buttons.png' else (1240,820) if name in ('mywhoosh-actions.png', 'incyclist-actions.png', 'media-actions.png', 'capture-actions.png') else (1100,720) if name in ('routines.png', 'routine-editor.png', 'windows.png', 'mouse-positions.png') else (900,560) if name == 'connections.png' else (900,700) if name == 'riding-app.png' else (900,740) if name in ('languages.png', 'dark-appearance.png') else (900,820) if name == 'contact.png' else (900,640)
         w.resize(*size)
         w.refresh()
         qt.processEvents()
@@ -240,6 +248,9 @@ with tempfile.TemporaryDirectory() as data:
         w.controller.connected,w.controller.battery,w.controller.last_pressed=True,80,('y',)
         capture('connections.png')
         w.controller.connected,w.controller.battery,w.controller.last_pressed=False,None,()
+        # The Riding app page: MyWhoosh, TPV or Incyclist, and how to link the chosen one.
+        show_page(w,PAGE_RIDING_APP)
+        capture('riding-app.png')
         # Help: guides, feedback, community and the Ko-fi card.
         show_page(w,PAGE_HELP)
         capture('contact.png')
@@ -248,4 +259,4 @@ with tempfile.TemporaryDirectory() as data:
         capture('dark-appearance.png')
     if w.tray: w.tray.hide()
     w.hide()
-    print('Rendered 16 screenshots with isolated example data.')
+    print('Rendered 17 screenshots with isolated example data.')

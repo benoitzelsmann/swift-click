@@ -12,4 +12,4 @@
   from the installed Windows apps. The Microsoft Edge icon appears in the
   documentation screenshots to identify the browser.
 
-Swift Click's own icon and illustrations are covered by the project's GPL-3.0 license. Zwift, MyWhoosh, TrainingPeaks Virtual and Shimano names, logos and interface elements belong to their respective owners. Publication in this repository does not grant rights over those third-party elements. Swift Click is an independent project.
+Swift Click's own icon and illustrations are covered by the project's GPL-3.0 license. Zwift, MyWhoosh, TrainingPeaks Virtual, Incyclist and Shimano names, logos and interface elements belong to their respective owners. Publication in this repository does not grant rights over those third-party elements. Swift Click is an independent project.

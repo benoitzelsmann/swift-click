@@ -48,8 +48,13 @@ MyWhoosh and send no real input. GitHub Actions runs them on Windows and macOS o
 
 `tools/` holds scripts that need real hardware, real windows or a screen: Bluetooth probes
 (`ble_probe.py`, `release_ble.py`, `oad_session.py`), focus and window checks, and the screenshot
-renderers (`render_public.py` writes the README images in `docs/images`). Run them from the
-repository root, for example `python tools/render_public.py`.
+renderers: `render_public.py` writes the README images in `docs/images` (and, with
+`--language fr --output <folder>`, the French ones), `render_di2.py` the Di2 screens,
+`render_store.py` the Microsoft Store screenshots and logos, `render_banners.py` the website's
+link previews (`site/images/og.png`, `site/images/fr/og.png`) and the Facebook group cover, and
+`render_animations.py` the press animations as videos. The last three lay pages out in Google
+Chrome through Playwright. Run them from the repository root, for example
+`python tools/render_public.py`.
 
 ## Build the installers
 

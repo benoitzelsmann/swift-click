@@ -31,6 +31,8 @@ The side rail lists the pages in that order. At its bottom it shows what is conn
 
 ![Controller page: choose Zwift Click, Shimano Di2 or both, then connect; the connected controller's card turns green](docs/images/connections.png)
 
+![Riding app page: choose MyWhoosh, Incyclist or TrainingPeaks Virtual, then connect or open the app](docs/images/riding-app.png)
+
 ## Buttons and gestures
 
 Each button recognises four gestures — five buttons on the Click V2, two on the Click V1 — so up to twenty actions fit on one small controller:
@@ -275,4 +277,4 @@ gesture, then looks up its action in the settings. Gears, steering and other rid
 the connected app through `obc/server.py`; media keys, shortcuts, clicks and routines go through `system/`. Start with
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) to run it from source, test and build it.
 
-Swift Click is an independent project by [benoitzelsmann](https://github.com/benoitzelsmann), not affiliated with Zwift, MyWhoosh, TrainingPeaks or Shimano. Product names and logos belong to their owners. Website: [swiftclick.org](https://swiftclick.org/). Feedback: [Facebook community](https://www.facebook.com/groups/1113287361465366/), [GitHub Issues](https://github.com/benoitzelsmann/swift-click/issues) or **Help** in the app.
+Swift Click is an independent project by [benoitzelsmann](https://github.com/benoitzelsmann), not affiliated with Zwift, MyWhoosh, TrainingPeaks, Incyclist or Shimano. Product names and logos belong to their owners. Website: [swiftclick.org](https://swiftclick.org/). Feedback: [Facebook community](https://www.facebook.com/groups/1113287361465366/), [GitHub Issues](https://github.com/benoitzelsmann/swift-click/issues) or **Help** in the app.

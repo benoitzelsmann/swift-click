@@ -9,11 +9,11 @@ needed, Store installs show no SmartScreen warning, and the Store installs updat
 
 | File | Role |
 |---|---|
-| `release/windows/msix/AppxManifest.xml` | Package manifest template (full-trust desktop app, Bluetooth, firewall rules for MyWhoosh) |
+| `release/windows/msix/AppxManifest.xml` | Package manifest template (full-trust desktop app, Bluetooth, firewall rules for the riding apps) |
 | `release/windows/msix/identity.json` | Partner Center identity (Name, Publisher, PublisherDisplayName) and DisplayName, the reserved Store name; see `identity.example.json` |
 | `release/windows/msix/assets.py` | Renders the Start, taskbar and Store logos from `swift-click.svg` |
 | `release/windows/build-msix.ps1` | Lays out `dist\SwiftClick`, builds `resources.pri` and packs `dist\SwiftClick-<VERSION>-Store.msix` |
-| `tools/render_store.py` | Store listing screenshots (EN/FR, 3840 × 2160) and logos |
+| `tools/render_store.py` | Store listing screenshots (EN/FR, 8 each, 3840 × 2160, the website's warm theme) and logos |
 
 ## Store name
 
