@@ -451,6 +451,21 @@ class FlowLayout(QLayout):
         return y + line - rect.y()
 
 
+class LineLabel(QLabel):
+    """A wrapping label that keeps its text on one line, up to `longest` pixels, before neighbours
+    give up their room: buttons beside it wrap first."""
+
+    def __init__(self, text="", longest=260):
+        super().__init__(text)
+        self.longest = longest
+        self.setWordWrap(True)
+
+    def minimumSizeHint(self):
+        hint = super().minimumSizeHint()
+        width = min(self.longest, self.fontMetrics().horizontalAdvance(self.text()) + 2)
+        return QSize(max(hint.width(), width), hint.height())
+
+
 class LineFlowLayout(FlowLayout):
     """A flow that asks for one line and wraps only when the room runs short."""
 

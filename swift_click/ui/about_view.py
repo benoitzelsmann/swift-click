@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 from swift_click.core.i18n import language
 from swift_click.core.paths import install_root, resource
 from swift_click.core.paths import version as app_version
-from swift_click.ui.controls import FlowLayout, WrapRow
+from swift_click.ui.controls import FlowLayout, LineLabel, WrapRow
 from swift_click.ui.language_picker import LanguagePicker
 
 
@@ -110,9 +110,12 @@ def build_updates_card(w, box):
     update_line.setSpacing(16)
     titles = QVBoxLayout()
     titles.setSpacing(2)
-    titles.addWidget(label("Updates", size=18))
+    updates_title = label("Updates", size=18)
+    updates_title.setWordWrap(False)
+    titles.addWidget(updates_title)
     automatic = automatic_choice(w) is True
-    w.update_hint = label(HINTS[automatic], "muted")
+    w.update_hint = LineLabel(HINTS[automatic])
+    w.update_hint.setObjectName("muted")
     titles.addWidget(w.update_hint)
     update_line.addLayout(titles, 1)
     w.automatic_updates = ToggleSwitch("Check automatically")

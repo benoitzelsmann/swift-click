@@ -57,7 +57,7 @@ def confirm_capture_folder(owner):
 
 class CaptureSettings(QFrame):
     def __init__(self, owner):
-        from swift_click.ui.controls import ChoiceGroup, WrapRow
+        from swift_click.ui.controls import ChoiceGroup, LineLabel, WrapRow
         from swift_click.ui.desktop import label, push
         super().__init__()
         self.owner = owner
@@ -70,8 +70,11 @@ class CaptureSettings(QFrame):
         # Where: the folder on the left, its buttons on the right.
         row = QHBoxLayout()
         row.setSpacing(10)
-        row.addWidget(label("Save to", size=15))
-        self.folder = label("", "muted")
+        save_to = label("Save to", size=15)
+        save_to.setWordWrap(False)
+        row.addWidget(save_to)
+        self.folder = LineLabel()
+        self.folder.setObjectName("muted")
         self.folder.setProperty("i18nUserText", True)
         self.folder.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         row.addWidget(self.folder, 1)

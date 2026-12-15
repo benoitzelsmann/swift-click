@@ -4,7 +4,7 @@ import copy
 import threading
 import uuid
 
-from PySide6.QtCore import QPoint, QSize, Qt
+from PySide6.QtCore import QPoint, QSize, Qt, QTimer
 from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
@@ -238,11 +238,6 @@ class RoutinesPage(QWidget):
         super().resizeEvent(event)
         self.fit_header()
 
-    def showEvent(self, event):
-        super().showEvent(event)
-        # The language may have changed while the page was hidden.
-        self.fit_header()
-
     def config(self):
         return self.owner.controller.config
 
@@ -462,6 +457,8 @@ class RoutinesPage(QWidget):
         super().showEvent(event)
         self.readiness_key = None  # tabs may have been opened or closed meanwhile
         self.update_controls()
+        # The language may have changed while the page was hidden: measure once it is laid out.
+        QTimer.singleShot(0, self.fit_header)
 
     def schedule_readiness(self):
         key = repr((self.flow.steps(), self.config()["windows"]))
