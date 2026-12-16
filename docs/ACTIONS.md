@@ -167,7 +167,7 @@ Choose the app on the **Riding app** page, under *Which app do you ride with?*:
 - **MyWhoosh**: the OpenBikeControl network service, also for the other OpenBikeControl apps.
 - **Incyclist**: the same service. Start the connection, then turn on **Swift Click** under
   *Controller* in Incyclist's pairing screen.
-- **TrainingPeaks Virtual** (new, being tested): start the connection, then pair **Swift Click** in TrainingPeaks
+- **TrainingPeaks Virtual**: start the connection, then pair **Swift Click** in TrainingPeaks
   Virtual's pairing screen.
 
 ## Configurations
@@ -181,8 +181,8 @@ with it, or starts one. Junction and ERG intensity actions are cleared in a TPV 
 
 ## Di2 buttons
 
-*Experimental. On an Ultegra RD-R8150 the D-Fly channels work; the button messages of button mode
-are not yet confirmed on a bike.* A connected Shimano Di2 appears beside the Click on the
+*Checked on a bike with an Ultegra RD-R8150 and Dura-Ace levers: every switch arrives in button
+mode and the D-Fly channels work. Other groupsets are not checked yet.* A connected Shimano Di2 appears beside the Click on the
 **Buttons** page, with chips to switch between the two. Every Di2 key takes the same gestures and actions as a Click button. In
 button mode there are six keys (left and right: outer paddle, inner paddle, hood button); in
 D-Fly mode four (Channel 1 to 4), where the Di2 itself reports simple, double and long presses. Keep real shifting in mind: in button mode the

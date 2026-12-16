@@ -38,7 +38,7 @@ Five editable timing controls were added in 1.4.0. Existing configurations recei
 Swift Click announces one network service at a time, chosen at first launch and on the
 **Riding app** page, *Which app do you ride with?*: **MyWhoosh** or **Incyclist** (both
 OpenBikeControl's own mDNS service; *MyWhoosh* also serves the other OpenBikeControl apps) or
-**TrainingPeaks Virtual** (new, being tested: Wahoo Direct Connect, which carries the
+**TrainingPeaks Virtual** (Wahoo Direct Connect, which carries the
 OpenBikeControl Bluetooth service over TCP). Incyclist and MyWhoosh share the service, so switching
 between them keeps a running link. The riding app's action category is named after the chosen app, and
 its actions appear only when the connected app, or the last one seen, accepts them. Junctions
@@ -47,7 +47,7 @@ and ERG intensity read MyWhoosh's window and stay MyWhoosh only.
 | App | Swift Click service | Status |
 | --- | --- | --- |
 | MyWhoosh | MyWhoosh | Tested with MyWhoosh 5.7.0 |
-| TrainingPeaks Virtual | TrainingPeaks Virtual | New, being tested: implemented, not yet confirmed on a real installation; OpenBikeControl since TPV 0.4.36 |
+| TrainingPeaks Virtual | TrainingPeaks Virtual | Checked on 2026-12-16: TPV's pairing screen finds Swift Click and pairs it. OpenBikeControl since TPV 0.4.36 |
 | Incyclist | Incyclist | Tested on 2026-12-14: discovery, connection and the buttons in a workout (Incyclist announces 1, 2, 0x30, 0x31, 0x32, 0x36). Gear changes not checked: that setup had no virtual shifting. OpenBikeControl since Incyclist 1.3.6 |
 | VoxVelo, Vieta, Sueur, Velotoss, Strappo | MyWhoosh | Should work, not tested |
 | icTrainer, Biketerra, Ride Cave, Grimpa, Auuki | Bluetooth only | Not supported: Swift Click would have to act as a Bluetooth device |

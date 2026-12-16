@@ -1,6 +1,6 @@
 # Swift Click
 
-Ride **MyWhoosh** (or TrainingPeaks Virtual, new and being tested) **on Windows or Mac with a right-hand Zwift Click V2 or a Zwift Click V1**. Swift Click turns its buttons into gear changes, lateral moves, junction choices, media controls, keyboard shortcuts, mouse clicks, screenshots and screen recordings, and complete routines, so you never have to leave the saddle to reach the keyboard or the mouse.
+Ride **MyWhoosh, TrainingPeaks Virtual or Incyclist on Windows or Mac with a Zwift Click or Shimano Di2 levers**: the right-hand Zwift Click V2, the Zwift Click V1, or the paddles and hood buttons of a Bluetooth Di2. Swift Click turns their buttons into gear changes, lateral moves, junction choices, media controls, keyboard shortcuts, mouse clicks, screenshots and screen recordings, and complete routines, so you never have to leave the saddle to reach the keyboard or the mouse.
 
 [Download for Windows and Mac](https://github.com/benoitzelsmann/swift-click/releases/latest) · [Microsoft Store](https://apps.microsoft.com/detail/9P98HKQ8D164) · [Website](https://swiftclick.org/) · [Community](https://www.facebook.com/groups/1113287361465366/) · [Report an issue](https://github.com/benoitzelsmann/swift-click/issues) · [Installation](docs/INSTALLATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Privacy](docs/PRIVACY.md) · [Open source (GPL-3.0)](#open-source)
 
@@ -12,18 +12,20 @@ Ride **MyWhoosh** (or TrainingPeaks Virtual, new and being tested) **on Windows 
 
 ## Why Swift Click
 
-Many smart trainers ship with Zwift Cog and Click hardware. [MyWhoosh is free to ride](https://www.mywhoosh.com/docs/is-there-a-membership-fee-to-use-mywhoosh/), but the Click does not pair with it for shifting. Swift Click bridges the two: it reads the controller over Bluetooth and talks to MyWhoosh, or TrainingPeaks Virtual (new, being tested), on your local network through the OpenBikeControl protocol. Free and open source, with no account, subscription or telemetry.
+Many smart trainers ship with Zwift Cog and Click hardware. [MyWhoosh is free to ride](https://www.mywhoosh.com/docs/is-there-a-membership-fee-to-use-mywhoosh/), but the Click does not pair with it for shifting. Swift Click bridges the two: it reads the controller over Bluetooth and talks to MyWhoosh, TrainingPeaks Virtual or Incyclist on your local network through the OpenBikeControl protocol. A Shimano Di2 can do the same: its levers become buttons for your riding app. Free and open source, with no account, subscription or telemetry.
 
 **Supported controllers:** the right-hand Zwift Click V2 (buttons **Y, A, B, Z, +**) and the Zwift Click V1 (buttons **+** and **−**). Zwift Play and Zwift Ride are not supported.
 
-**Shimano Di2 (experimental):** a 12-speed Di2 with built-in Bluetooth, or a wired system with its wireless unit, can act as a second controller: its paddles and buttons trigger the same actions. Checked on an Ultegra Di2 rear derailleur (RD-R8150): the D-Fly channels work and button mode's login reaches the passkey check; the button messages of button mode are still inferred and not yet confirmed on a bike. In button mode the derailleur does not shift while Swift Click is connected. See [Shimano Di2](docs/DI2.md).
+**Shimano Di2:** a 12-speed Di2 with built-in Bluetooth, or a wired 11-speed system with its wireless unit, works alone or beside a Click: its paddles and hood buttons trigger the same actions. By default with MyWhoosh the right paddles change gear, the left ones set the ERG intensity (the small inner paddle makes it harder) and the hood buttons choose junctions. Checked on a bike with an Ultegra Di2 rear derailleur (RD-R8150) and Dura-Ace levers: every paddle and hood button arrives in button mode, and the D-Fly channels work. Other groupsets are not checked yet. In button mode the derailleur does not shift while Swift Click is connected, so use it on a trainer; shifting comes back as soon as Swift Click disconnects. Swift Click never writes a setting to the Di2. See [Shimano Di2](docs/DI2.md).
+
+![Di2 buttons: the six lever switches with their default MyWhoosh actions, gears on the right paddles, ERG intensity on the left ones, junctions on the hood buttons](docs/images/di2-buttons.png)
 
 **Why not the left-hand Click V2?** It stays locked until the Zwift app gets it unlocked by Zwift's servers with your Zwift account, about once a day. The unlock is signed by Zwift and can't be reproduced offline, so Swift Click leaves the left side alone and tells you so if it's the only controller it finds. The right-hand Click V2 is never locked.
 
 ## How it works
 
 1. **Connect** your controller on the **Controller** page: choose *Zwift Click*, *Shimano Di2* or *Both*, then **Connect**. Each controller card has a **?** button that opens its guide beside the page, and a **⚙** button that opens its rarer settings inside the card: for the Click, *Auto-detect*, *Zwift Click V1* or *Zwift Click V2 · right side* and **Forget this controller**; for the Di2, its passkey and **Forget this Di2**.
-2. **Connect** your riding app on the **Riding app** page: choose the app you ride with, *MyWhoosh*, *Incyclist* or *TrainingPeaks Virtual* (new, being tested), then **Connect**. *MyWhoosh* also works for the other OpenBikeControl apps. A new installation asks this once at first launch.
+2. **Connect** your riding app on the **Riding app** page: choose the app you ride with, *MyWhoosh*, *Incyclist* or *TrainingPeaks Virtual*, then **Connect**. *MyWhoosh* also works for the other OpenBikeControl apps. A new installation asks this once at first launch.
 3. **Assign** an action to each gesture of each button, on the **Buttons** page.
 4. **Ride.** Swift Click runs in the background and sends each action the moment you press.
 
@@ -104,9 +106,9 @@ The first time you assign a Capture action, Swift Click asks where to save the f
 
 ![Capture actions in the action picker: Screenshot, Start / stop recording and Save last 30 seconds](docs/images/capture-actions.png)
 
-The **Screenshots and recordings** card in **Settings** holds the folder (*Videos\Swift Click* by default, *Movies/Swift Click* on a Mac; **Change folder**, **Open folder**, and **Default folder** to return to it) and what to capture: the **MyWhoosh window**, recorded even behind other windows, or the **Entire screen** that shows MyWhoosh. A minimized MyWhoosh, or one on another virtual desktop, can't be captured. A status line says whether the last 30 seconds are being kept, and **Take a screenshot** and **Start recording** let you try without a controller.
+The **Screenshots and recordings** card in **Settings** holds the folder (*Videos\Swift Click* by default, *Movies/Swift Click* on a Mac; **Change folder**, **Open folder**, and **Default folder** to return to it) and what to capture: the **riding app's window** (named after it, such as *MyWhoosh window*), recorded even behind other windows, or the **Entire screen** that shows MyWhoosh. A minimized MyWhoosh, or one on another virtual desktop, can't be captured. A status line says whether the last 30 seconds are being kept, and **Take a screenshot** and **Start recording** let you try without a controller.
 
-![Screenshots and recordings settings: save folder, MyWhoosh window or entire screen, and buttons to take a screenshot or start recording](docs/images/capture-settings.png)
+![Screenshots and recordings settings: save folder, riding app window or entire screen, and buttons to take a screenshot or start recording](docs/images/capture-settings.png)
 
 Recordings have no sound. Captures stay on your computer, in the folder you chose; the last 30 seconds live in memory only and are dropped when the session stops. On a Mac, captures use the **Screen Recording** permission, like junction detection.
 
@@ -144,8 +146,8 @@ More detail in the [windows, clicks and routines guide](docs/ACTIONS.md).
 
 - **Appearance**: light, dark or follow the system.
 - **Language**: English or French, asked at first launch.
-- **Riding app** card, titled with the app you ride with. For MyWhoosh: *Directions sent by* (the network, the default, or the A / D keys), the *Direction key duration* and the *ERG intensity step*. For both apps: the **Local network** Swift Click uses for the riding app link.
-- **Screenshots and recordings**: the folder captures are saved to, what they show (MyWhoosh window or entire screen), and buttons to try a screenshot or a recording without a controller.
+- **Riding app** card, titled with the app you ride with. For MyWhoosh: *Directions sent by* (the network, the default, or the A / D keys), the *Direction key duration* and the *ERG intensity step*. For every app: the **Local network** Swift Click uses for the riding app link.
+- **Screenshots and recordings**: the folder captures are saved to, what they show (the riding app's window or the entire screen), and buttons to try a screenshot or a recording without a controller.
 - **Settings backup**: export everything to one local file and restore it later; a recovery copy is kept before every restore.
 - **Updates**: checked when you ask, or once a day if you accept when Swift Click asks. A new version shows a notice at the top of the Controller page with its release notes; download it, skip that version or be reminded at the next start. Nothing is downloaded or installed for you. Copies from the Microsoft Store are updated by the Store and don't show this card.
 
@@ -166,7 +168,7 @@ More detail in the [windows, clicks and routines guide](docs/ACTIONS.md).
 
 Requires Windows 10 22H2 or Windows 11 (x64), or a Mac with Apple Silicon (M1 and later, macOS 13 or newer), with Bluetooth, and MyWhoosh, Incyclist or TrainingPeaks Virtual on the same computer or local network. The Windows installer is unsigned and the Mac app is not notarized: the system may warn before opening them. Check the SHA-256 checksums attached to the release.
 
-**Upgrading from 3.5:** close Swift Click and run the new installer over it. Every assignment, position, application and routine is kept, and your 3.5 settings are saved as `controller.pre-v6.json`. The [installation guide](docs/INSTALLATION.md) explains how to go back if needed.
+**Upgrading from 4.1, 4.0 or 3.5:** close Swift Click and run the new installer over it. Every assignment, position, application and routine is kept, and the previous settings are saved beside the new ones (`controller.pre-v7.json` from 4.1 or 4.0, `controller.pre-v6.json` from 3.5). Microsoft Store copies are updated by the Store. The [installation guide](docs/INSTALLATION.md) explains how to go back if needed.
 
 ## Good to know
 
@@ -210,7 +212,7 @@ swift_click/                    the application · run it with  python -m swift_
 ├── __main__.py                 entry point (also of the installed app)
 ├── app.py                      main window, startup and shutdown, the shared Qt/asyncio loop
 ├── core/                       shared logic, no interface
-│   ├── settings.py             configuration (schema 7): defaults, validation, migrations, actions
+│   ├── settings.py             configuration (schema 8): defaults, validation, migrations, actions
 │   ├── profiles.py             saved button configurations, each tied to one riding app
 │   ├── riding_app.py           the riding app in use (MyWhoosh, Incyclist or TPV), its window and its own actions
 │   ├── destinations.py         saved applications and websites, matched by identity or address
