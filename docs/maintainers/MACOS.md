@@ -1,6 +1,6 @@
 # Swift Click on macOS (Apple Silicon)
 
-Status: stable since 4.0.0, current release 4.1.0 (Apple Silicon, macOS 13 or newer).
+Status: stable since 4.0.0, current release 4.3.0 (Apple Silicon, macOS 13 or newer).
 The disk image is built and tested automatically by the `Release` workflow. The maintainer
 confirmed on 2026-12-08 that everything works on a real Mac with Apple Silicon; the table below
 records that check. Re-run the checklist on a real Mac for each release.

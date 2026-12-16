@@ -17,7 +17,7 @@ version, architecture, minimum OS, size and whether the package is signed.
 Run in the target user's interactive or user deployment context:
 
 ```powershell
-$installer = 'C:\Packages\SwiftClick-4.1.0-Setup.exe'  # the version you deploy
+$installer = 'C:\Packages\SwiftClick-4.3.0-Setup.exe'  # the version you deploy
 $setup = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LOG="C:\Packages\SwiftClick-install.log"' -WindowStyle Hidden -Wait -PassThru
 if ($setup.ExitCode -ne 0) { throw "Swift Click installation failed ($($setup.ExitCode)). See the installer log." }
 ```
@@ -49,7 +49,7 @@ Upgrading from 3.5.0 converts the settings once and keeps the previous file as
 `controller.pre-v6.json` in the same folder. Version 3.5.0 cannot read the converted
 settings: to roll back, copy `controller.pre-v6.json` over `controller.json` before
 starting 3.5.0. Later betas (3.5.1 to 4.0.0 beta) already use the same format.
-Versions after 4.1 convert 4.0 and 4.1 settings once more (schema 7) and keep the previous
+4.3 converts 4.0 and 4.1 settings once more (schema 8) and keeps the previous
 file as `controller.pre-v7.json`; 4.1 cannot read the converted settings, so copy
 `controller.pre-v7.json` over `controller.json` before starting 4.1 again.
 

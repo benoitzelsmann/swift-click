@@ -6,7 +6,7 @@ Ride **MyWhoosh** (or TrainingPeaks Virtual, new and being tested) **on Windows 
 
 <a href="https://ko-fi.com/E0R52AQP7G"><img height="36" style="border:0px;height:36px;" src="https://storage.ko-fi.com/cdn/kofi6.png?v=6" border="0" alt="Buy Me a Coffee at ko-fi.com" /></a>
 
-> **Swift Click 4.1 is out**, for Windows and for Macs with Apple Silicon: take screenshots, record your ride or save the last 30 seconds from your controller. Using 4.0 or 3.5? Close Swift Click and run the 4.1 installer over it: your settings are kept. See [what's new](https://github.com/benoitzelsmann/swift-click/releases/tag/v4.1.0) and [how to upgrade](docs/INSTALLATION.md#upgrading-from-35-or-a-beta).
+> **Swift Click 4.3 is out**, for Windows and for Macs with Apple Silicon: Shimano Di2 levers as a controller, TrainingPeaks Virtual and Incyclist next to MyWhoosh, a button configuration for each riding app and a redesigned window. Using 4.1, 4.0 or 3.5? Close Swift Click and run the 4.3 installer over it: your settings are kept. See [what's new](https://github.com/benoitzelsmann/swift-click/releases/tag/v4.3.0) and [how to upgrade](docs/INSTALLATION.md#upgrading-from-35-or-a-beta).
 
 ![Controller buttons: every gesture of Y, A, B, Z and + assigned to MyWhoosh, media and routine actions](docs/images/controller-buttons.png)
 

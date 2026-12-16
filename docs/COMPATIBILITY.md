@@ -1,8 +1,8 @@
-# Swift Click 4.1.0 compatibility
+# Swift Click 4.3.0 compatibility
 
-4.1.0 is the stable release for Windows, with an unsigned installer, and for macOS on Apple
-Silicon, with a disk image that is not notarized. It follows 4.0.0 and adds screenshots and
-recordings. The
+4.3.0 is the stable release for Windows, with an unsigned installer, and for macOS on Apple
+Silicon, with a disk image that is not notarized. It follows 4.1.0 and adds Shimano Di2 levers,
+TrainingPeaks Virtual and Incyclist, and a button configuration for each riding app. The
 following separates implemented features, completed checks and hardware qualification still in
 progress.
 

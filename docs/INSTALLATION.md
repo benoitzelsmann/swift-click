@@ -1,10 +1,10 @@
 # Installing Swift Click
 
-Swift Click 4.1 runs on Windows and on Macs with Apple Silicon. You need Bluetooth for
-the controller and MyWhoosh, or TrainingPeaks Virtual (new, being tested), on the same
-computer or on the same local network.
-Supported controllers are the right-hand Zwift Click V2 (Y/A/B/Z/+) and the Zwift
-Click V1 (+ and −, firmware 1.1.0 or later).
+Swift Click 4.3 runs on Windows and on Macs with Apple Silicon. You need Bluetooth for
+the controller, and a riding app (MyWhoosh, TrainingPeaks Virtual or Incyclist) on the
+same computer or on the same local network.
+Supported controllers are the right-hand Zwift Click V2 (Y/A/B/Z/+), the Zwift
+Click V1 (+ and −, firmware 1.1.0 or later) and Shimano Di2 levers (see [Shimano Di2](DI2.md)).
 
 ## Windows
 
@@ -89,6 +89,10 @@ Upgrading from 4.0 to 4.1 keeps everything too. The new capture settings start w
 their defaults; the first time you assign a Capture action, Swift Click asks where to
 save screenshots and recordings.
 
+Upgrading from 4.1 or 4.0 to 4.3 keeps everything as well. Swift Click asks once which
+riding app you use; your buttons become that app's configuration, shown as **Default**,
+and the other apps start from their own layout.
+
 Before upgrading, you can also export your settings under **Settings →
 Settings backup**.
 
@@ -109,10 +113,10 @@ Capture actions: if a gesture uses one, 4.0 reports that the settings could not 
 and starts with the defaults. Set those gestures to another action (or **None**) in 4.1
 first, then install 4.0 again.
 
-Versions after 4.1 save settings in a new format (schema 7) for saved button
+Swift Click 4.3 saves settings in a new format (schema 8) for saved button
 configurations and the Shimano Di2. 4.1 and 4.0 cannot read it: opened as they are,
 they report that the settings could not be read and start with the defaults. The first
-start of the newer version saves the 4.0 or 4.1 file as `controller.pre-v7.json` in the
+start of 4.3 saves the 4.0 or 4.1 file as `controller.pre-v7.json` in the
 settings folder. To go back to 4.1:
 
 1. Close Swift Click and copy the whole settings folder somewhere safe.
