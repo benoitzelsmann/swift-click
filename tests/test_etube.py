@@ -76,8 +76,20 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(guard_write(AUTH_CONTROL, first), first)
         self.assertEqual(guard_write(AUTH_CONTROL, second), second)
         self.assertEqual(guard_write(FEATURE, bytes.fromhex("ff00")), bytes.fromhex("ff00"))
-        for characteristic, data in etube.SESSION_OPENER:
+        for characteristic, data in etube.SESSION_OPENER + etube.SESSION_CLOSER:
             self.assertEqual(guard_write(characteristic, data), data)
+
+    def test_opener_is_e_tube_s_whole_connect_sequence(self):
+        # Cut after 00 0c 01, the derailleur stayed unable to shift once Swift Click left (2026-12-16).
+        commands = [data.hex() for characteristic, data in etube.SESSION_OPENER
+                    if characteristic == PCE_COMMAND]
+        self.assertEqual(commands[commands.index("000c01"):],
+                         ["000c01", "000353", "0004", "00061f"] + ["008801314159"] * 4
+                         + ["000300", "0004", "0013265c00", "000600"])
+        self.assertEqual(etube.SESSION_CLOSER, ((PCE_COMMAND, bytes.fromhex("000600")),))
+        self.assertEqual(etube.pause_after(bytes.fromhex("000353")), 1.0)
+        self.assertEqual(etube.pause_after(bytes.fromhex("008801314159")), .25)
+        self.assertEqual(etube.pause_after(bytes.fromhex("0004")), .1)
 
     def test_everything_else_refused(self):
         refused = [

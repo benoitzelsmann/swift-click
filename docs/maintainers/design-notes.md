@@ -62,8 +62,11 @@ hence the one riding app in use.
   `di2.py` reads that verdict instead of stopping at the write error: the login reaches the passkey check.
 - **Checked on a bike** (RD-R8150 with Dura-Ace levers, 2026-12-16, from an E-TUBE PROJECT HCI log and a
   replay): the button frame on 0x2AF9 is `33 41 18`, side (01 right), four switch bytes, `01 ff`. The
-  derailleur only sends it after E-TUBE's `00 0c 01` on 0x2AFA, now the last command of the session
-  opener. Byte order: big paddle, small paddle, an unused third byte (satellites, left out on purpose),
+  derailleur only sends it after E-TUBE's `00 0c 01` on 0x2AFA. Stopping the opener there left the
+  derailleur unable to shift after Swift Click disconnected (E-TUBE PROJECT had to connect to bring
+  shifting back), so the opener is now everything E-TUBE sends by itself on connecting (two HCI logs
+  agree), with its pauses, and Disconnect or quitting first sends its last command, `00 06 00`. Checked
+  on the bike: shifting comes back after Disconnect. Byte order: big paddle, small paddle, an unused third byte (satellites, left out on purpose),
   hood-top button. Top three bits: 0 pressed, 2 released, 4 held (repeated about every 0.1 s), 7 idle. The Di2 protocol facts come from public
   documentation only; no code was reused.
 

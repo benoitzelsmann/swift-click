@@ -2,7 +2,8 @@
 
 Button mode logs in to the E-TUBE service and opens the same session as E-TUBE
 PROJECT: while it lasts the derailleur does not shift and its levers report
-every switch; when the link drops it shifts normally again. Nothing is stored
+every switch. Swift Click leaves the way E-TUBE does (its last command, then
+the link closes) and the derailleur shifts normally again. Nothing is stored
 on the Di2. D-Fly reads the four channels a rider assigned in E-TUBE, without
 stopping shifting; a wired 11-speed system relays presses only that way.
 Protocol details and sources: swift_click/ble/etube.py.
@@ -28,6 +29,7 @@ LOG = logging.getLogger("swift_click.ble.di2")
 NAME_PREFIXES = ("RDR", "EWWU")
 EXCLUDED_PREFIXES = ("FCR",)
 REPLY_TIMEOUT_S = 3
+CLOSE_TIMEOUT_S = 2
 HEALTH_INTERVAL_S = 15
 # Time a login verdict may still arrive after the link dropped.
 DROP_GRACE_S = .2
@@ -224,7 +226,12 @@ class Di2Link:
                            "Swift Click disconnects")
             else:
                 self.event(f"D-Fly channels, firmware {self.firmware or 'unknown'}")
-            await self.session(client, disconnected)
+            try:
+                await self.session(client, disconnected)
+            finally:
+                # Also on stop() and on quitting: the task is cancelled once, so this await still runs.
+                if mode == "buttons" and not disconnected.is_set():
+                    await self.close_button_mode(client)
 
     async def pair(self, address):
         self.paired_this_run = True
@@ -275,7 +282,16 @@ class Di2Link:
         for characteristic, data in etube.SESSION_OPENER:
             await self.write(client, characteristic, data)
             # E-TUBE leaves each command time to answer before the next one.
-            await asyncio.sleep(.1)
+            await asyncio.sleep(etube.pause_after(data))
+
+    async def close_button_mode(self, client):
+        """Send E-TUBE PROJECT's last command before the link closes, so the derailleur shifts again."""
+        try:
+            for characteristic, data in etube.SESSION_CLOSER:
+                await asyncio.wait_for(self.write(client, characteristic, data), CLOSE_TIMEOUT_S)
+            LOG.info("Di2 button mode closed")
+        except Exception as exc:
+            LOG.info("Di2 button mode not closed cleanly: %s", exc)
 
     async def login_reply(self, replies, step, disconnected, nak=None):
         """Wait for the 10 0s 0r verdict of login step `step`. `nak` is the error the write itself got."""

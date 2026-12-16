@@ -47,6 +47,7 @@ SESSION_SWITCH = shimano_uuid(0x2AF5)
 PCE_RESPONSE = shimano_uuid(0x2AF9)
 PCE_COMMAND = shimano_uuid(0x2AFA)
 BOOT_RESPONSE = shimano_uuid(0x2AFB)
+SETTINGS_READ = shimano_uuid(0x2AFE)
 FREE_RESPONSE = shimano_uuid(0x2AFD)
 FEATURE = shimano_uuid(0x2AFF)
 RESPONSES = (PCE_RESPONSE, BOOT_RESPONSE, FREE_RESPONSE)
@@ -60,6 +61,10 @@ APP_KEY = bytes.fromhex("0002d39ca426c694e30bc922e87bb58d")
 
 # E-TUBE's own session opener, in order, after the login. FEATURE ff 00 enters
 # command mode; the response characteristics are subscribed right after it.
+# This is everything E-TUBE PROJECT sends by itself on connecting, before the rider opens any
+# screen, as two HCI logs of an RD-R8150 (firmware 4.1.0.0, 2026-12-16) show. Do not trim it:
+# with only the first part (up to 00 0c 01) the derailleur kept refusing to shift after Swift
+# Click disconnected, and a connection with E-TUBE PROJECT was needed to get shifting back.
 COMMAND_MODE = (FEATURE, bytes.fromhex("ff00"))
 SESSION_OPENER = (
     (PCE_COMMAND, bytes.fromhex("0005")),
@@ -69,11 +74,30 @@ SESSION_OPENER = (
     (PCE_COMMAND, bytes.fromhex("0013012c00")),  # firmware version
     (PCE_COMMAND, bytes.fromhex("000300")),      # protocol mode
     (PCE_COMMAND, bytes.fromhex("0004")),
-    # Switch reports on: without it the Di2 sends no 33 41 18 frame at all. E-TUBE sends it on
-    # every connection; checked on an RD-R8150, firmware 4.1.0.0 (2026-12-16).
+    (PCE_COMMAND, bytes.fromhex("000d00")),
+    (PCE_COMMAND, bytes.fromhex("000600")),
+    (SETTINGS_READ, bytes.fromhex("00011c00")),
+    (SETTINGS_READ, bytes.fromhex("00011400")),
+    (PCE_COMMAND, bytes.fromhex("000525")),
+    (SETTINGS_READ, bytes.fromhex("0002140d")),
+    (SETTINGS_READ, bytes.fromhex("00021413")),
+    (SETTINGS_READ, bytes.fromhex("0002240d")),
+    (SETTINGS_READ, bytes.fromhex("00012c00")),
+    (SETTINGS_READ, bytes.fromhex("0032b400")),
+    # Switch reports on: without it the Di2 sends no 33 41 18 frame at all.
     (PCE_COMMAND, bytes.fromhex("000c01")),
+    (PCE_COMMAND, bytes.fromhex("000353")),
+    (PCE_COMMAND, bytes.fromhex("0004")),
+    (PCE_COMMAND, bytes.fromhex("00061f")),
+    *((PCE_COMMAND, bytes.fromhex("008801314159")),) * 4,
+    (PCE_COMMAND, bytes.fromhex("000300")),
+    (PCE_COMMAND, bytes.fromhex("0004")),
+    (PCE_COMMAND, bytes.fromhex("0013265c00")),
+    (PCE_COMMAND, bytes.fromhex("000600")),
 )
-ALLOWED_WRITES = frozenset((COMMAND_MODE,) + SESSION_OPENER)
+# E-TUBE PROJECT's last command before it leaves, in both logs.
+SESSION_CLOSER = ((PCE_COMMAND, bytes.fromhex("000600")),)
+ALLOWED_WRITES = frozenset((COMMAND_MODE,) + SESSION_OPENER + SESSION_CLOSER)
 # A lever's switch assignment is written with this prefix: never sent, whatever happens.
 SWITCH_SETTING_PREFIX = bytes.fromhex("00134120")
 
@@ -191,6 +215,17 @@ def login_reply(frame):
     if len(frame) < 3 or frame[0] != 0x10 or frame[1] not in (1, 2):
         return None
     return frame[1], frame[2] == 1
+
+
+def pause_after(data):
+    """Seconds E-TUBE PROJECT leaves after an opener command before the next one: about one
+    second after a protocol mode (00 03 xx), a quarter after each 00 88 frame, else a tenth."""
+    data = bytes(data)
+    if data[:2] == bytes.fromhex("0003"):
+        return 1.0
+    if data[:2] == bytes.fromhex("0088"):
+        return .25
+    return .1
 
 
 def guard_write(characteristic, data):

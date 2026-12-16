@@ -114,6 +114,57 @@ class DiscoveryTests(unittest.TestCase):
 
 
 class ButtonModeTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        # E-TUBE's pauses add up to several seconds per opener: not needed against a fake bike.
+        pauses = patch.object(etube, "pause_after", return_value=0)
+        pauses.start()
+        self.addCleanup(pauses.stop)
+
+    async def connect_in_button_mode(self, session, cancel=False):
+        """connect_once against a FakeDi2 whose session is `session(disconnect)`."""
+        config = copy.deepcopy(DEFAULT)
+        config["di2"].update(address="AA:BB:CC:DD:EE:FF", name="RDR8150 1", input="buttons")
+        link = Di2Link(owner(config)[0], PressRouter(AsyncMock(), validate(config)))
+        client = FakeDi2()
+        callbacks = []
+
+        class Session:
+            def __init__(self, *_args, disconnected_callback=None, **_kwargs):
+                callbacks.append(disconnected_callback)
+
+            async def __aenter__(self):
+                return client
+
+            async def __aexit__(self, *exc):
+                return False
+
+        async def run_session(*_args):
+            await session(lambda: callbacks[0](client))
+        link.session = run_session
+        with patch.object(di2_module.BleakScanner, "find_device_by_filter",
+                          AsyncMock(return_value=types.SimpleNamespace(address="AA:BB:CC:DD:EE:FF"))), \
+             patch.object(di2_module, "BleakClient", Session):
+            task = asyncio.create_task(link.connect_once())
+            if cancel:
+                while not link.connected:
+                    await asyncio.sleep(0)
+                task.cancel()  # what Di2Link.stop() does
+            await asyncio.gather(task, return_exceptions=True)
+        return client
+
+    async def test_stopping_sends_e_tube_closing_command(self):
+        async def riding(_disconnect):
+            await asyncio.Event().wait()
+        client = await self.connect_in_button_mode(riding, cancel=True)
+        self.assertEqual(client.writes[-len(etube.SESSION_OPENER) - 1:],
+                         [*etube.SESSION_OPENER, *etube.SESSION_CLOSER])
+
+    async def test_no_closing_command_once_the_link_dropped(self):
+        async def dropped(disconnect):
+            disconnect()
+        client = await self.connect_in_button_mode(dropped)
+        self.assertEqual(client.writes[-len(etube.SESSION_OPENER):], list(etube.SESSION_OPENER))
+
     async def test_login_then_exactly_the_session_opener(self):
         link = Di2Link(owner()[0], Mock())
         client = FakeDi2()
