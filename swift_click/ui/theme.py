@@ -2,6 +2,8 @@
 
 Cool neutral surfaces carry the hierarchy; one blue accent marks actions and selection.
 """
+import sys
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication
@@ -23,6 +25,9 @@ PALETTES = {
         live="#16301f", live_line="#2f6a45"),
 }
 _current = "light"
+# Segoe UI does not exist on a Mac, and the font Qt picks instead is wider: labels and rail names
+# would be cut. The Mac system font at the size Mac apps use is about as wide as Segoe UI at 14 px.
+BASE_FONT = "font-size:13px;" if sys.platform == "darwin" else "font-family:'Segoe UI'; font-size:14px;"
 
 
 def color(role):
@@ -34,7 +39,7 @@ def current_mode():
 
 
 def stylesheet(mode="light"):
-    result = _STYLE
+    result = _STYLE.replace("@base_font", BASE_FONT)
     # Longest names first avoids replacing @accent inside @accent_hover.
     for role in sorted(PALETTES[mode], key=len, reverse=True):
         result = result.replace("@" + role, PALETTES[mode][role])
@@ -69,7 +74,7 @@ def apply_theme(mode):
 
 
 _STYLE = """
-QWidget { color:@text; font-family:'Segoe UI'; font-size:14px; }
+QWidget { color:@text; @base_font }
 QMainWindow, QWidget#shell, QWidget#page { background:@canvas; }
 QLabel { background:transparent; }
 QToolTip { background:@surface; color:@text; border:1px solid @border; padding:6px 10px; }
