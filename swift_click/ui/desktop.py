@@ -303,14 +303,17 @@ class AssignmentButton(KeyboardButton):
     def wrap(self, room, metrics=None):
         """The words on lines no wider than room, three at most; True when nothing had to be cut."""
         metrics, lines = metrics or self.fontMetrics(), []
+        # Widths are rounded down to whole pixels while elidedText counts fractions: a word exactly
+        # as wide as the room would be cut, so keep a pixel to spare.
+        fits = lambda text: metrics.horizontalAdvance(text) < room
         for word in self.full_text.split(" "):
-            if lines and metrics.horizontalAdvance(lines[-1] + " " + word) <= room:
+            if lines and fits(lines[-1] + " " + word):
                 lines[-1] += " " + word
             else:
                 lines.append(word)
         if len(lines) > 3:
             lines = lines[:2] + [" ".join(lines[2:])]
-        whole = all(metrics.horizontalAdvance(line) <= room for line in lines)
+        whole = all(fits(line) for line in lines)
         return [metrics.elidedText(line, Qt.TextElideMode.ElideRight, room) for line in lines], whole
 
     def render_text(self):
