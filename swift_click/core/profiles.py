@@ -32,8 +32,9 @@ SHARED_DEFAULTS = {
     "a": {"long": "media_next"},
     "plus": {"short": "media_play_pause", "double": "capture_screenshot", "long": "capture_replay"},
     "minus": {"short": "shift_down"},
+    # Di2: the small (inner) paddle makes it harder, the big (outer) one easier, as when shifting.
+    # The right paddles change gear; the left ones set the app's intensity or difficulty.
     "di2_right_outer": {"short": "shift_down"}, "di2_right_inner": {"short": "shift_up"},
-    "di2_left_outer": {"short": "shift_up"}, "di2_left_inner": {"short": "shift_down"},
 }
 APP_DEFAULTS = {
     riding_app.MYWHOOSH: {
@@ -41,6 +42,7 @@ APP_DEFAULTS = {
         "z": {"short": "junction_left", "hold": "whoosh_left"},
         "b": {"long": "intensity_down"},
         "a": {"short": "junction_right", "hold": "whoosh_right"},
+        "di2_left_outer": {"short": "intensity_down"}, "di2_left_inner": {"short": "intensity_up"},
         "di2_left_hood": {"short": "junction_left"}, "di2_right_hood": {"short": "junction_right"},
         "di2_ch1": {"short": "junction_left"}, "di2_ch2": {"short": "junction_right"},
     },
@@ -51,6 +53,7 @@ APP_DEFAULTS = {
         "z": {"short": "obc_previous_interval"},
         "b": {"long": "obc_difficulty_down"},
         "a": {"short": "obc_skip_interval"},
+        "di2_left_outer": {"short": "obc_difficulty_down"}, "di2_left_inner": {"short": "obc_difficulty_up"},
         "di2_left_hood": {"short": "obc_previous_interval"}, "di2_right_hood": {"short": "obc_skip_interval"},
         "di2_ch1": {"short": "obc_difficulty_down"}, "di2_ch2": {"short": "obc_difficulty_up"},
     },
@@ -59,6 +62,7 @@ APP_DEFAULTS = {
         "z": {"short": "obc_camera", "hold": "obc_brake"},
         "b": {"long": "obc_difficulty_down"},
         "a": {"short": "obc_hud"},
+        "di2_left_outer": {"short": "obc_difficulty_down"}, "di2_left_inner": {"short": "obc_difficulty_up"},
         "di2_left_hood": {"short": "whoosh_left"}, "di2_right_hood": {"short": "whoosh_right"},
         "di2_ch1": {"short": "obc_camera"}, "di2_ch2": {"short": "obc_hud"},
     },

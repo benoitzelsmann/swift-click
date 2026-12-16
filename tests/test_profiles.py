@@ -46,6 +46,18 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual((start["buttons"]["plus"]["short"], start["buttons"]["minus"]["short"]), ("shift_up", "shift_down"))
         self.assertFalse(any(start["enabled"]["plus"][kind] for kind in ("double", "long", "hold")))
 
+    def test_di2_small_paddles_make_it_harder(self):
+        # Right paddles shift; left ones set the app's intensity or difficulty (bike test, 2026-12-16).
+        expected = {"mywhoosh": ("intensity_up", "intensity_down"),
+                    "tpv": ("obc_difficulty_up", "obc_difficulty_down"),
+                    "incyclist": ("obc_difficulty_up", "obc_difficulty_down")}
+        for app, (left_inner, left_outer) in expected.items():
+            buttons = profiles.defaults(app)["buttons"]
+            self.assertEqual((buttons["di2_right_inner"]["short"], buttons["di2_right_outer"]["short"]),
+                             ("shift_up", "shift_down"), app)
+            self.assertEqual((buttons["di2_left_inner"]["short"], buttons["di2_left_outer"]["short"]),
+                             (left_inner, left_outer), app)
+
     def test_another_app_starts_from_its_own_defaults(self):
         config = fresh()
         config["buttons"]["a"]["short"] = "junction_left"
