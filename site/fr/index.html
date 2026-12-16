@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Swift Click : Zwift Click sur MyWhoosh, gratuit, PC et Mac</title>
-<meta name="description" content="Appli gratuite Windows et Mac : la Zwift Click devient une télécommande pour MyWhoosh, TrainingPeaks Virtual et autres applis OpenBikeControl.">
+<title>Swift Click : Zwift Click et Shimano Di2 sur MyWhoosh, PC et Mac</title>
+<meta name="description" content="Appli gratuite Windows et Mac : la Zwift Click ou les leviers Shimano Di2 deviennent une télécommande pour MyWhoosh, TrainingPeaks Virtual et autres applis OpenBikeControl.">
 <link rel="canonical" href="https://swiftclick.org/fr/">
 <link rel="alternate" hreflang="en" href="https://swiftclick.org/">
 <link rel="alternate" hreflang="fr" href="https://swiftclick.org/fr/">
@@ -16,10 +16,10 @@
 <meta name="theme-color" content="#fbf7f1">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Swift Click">
-<meta property="og:title" content="Swift Click : votre Zwift Click pour MyWhoosh, TrainingPeaks Virtual et Incyclist">
+<meta property="og:title" content="Swift Click : votre Zwift Click et votre Shimano Di2 pour MyWhoosh, TrainingPeaks Virtual et Incyclist">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:locale:alternate" content="en_US">
-<meta property="og:description" content="Appli gratuite et open source pour Windows et Mac : changez de vitesse, dirigez et déclenchez les actions de l’appli vélo depuis une Zwift Click, dans MyWhoosh, TrainingPeaks Virtual, Incyclist et d’autres applis OpenBikeControl.">
+<meta property="og:description" content="Appli gratuite et open source pour Windows et Mac : changez de vitesse, dirigez et déclenchez les actions de l’appli vélo depuis une Zwift Click ou des leviers Shimano Di2, dans MyWhoosh, TrainingPeaks Virtual, Incyclist et d’autres applis OpenBikeControl.">
 <meta property="og:url" content="https://swiftclick.org/fr/">
 <meta property="og:image" content="https://swiftclick.org/images/fr/og.png">
 <meta property="og:image:width" content="1640">
@@ -255,7 +255,7 @@
 <section class="hero">
   <div class="in">
     <div class="hero-top">
-      <h1>Utilisez votre <span class="hl">Zwift Click</span> avec MyWhoosh, TrainingPeaks Virtual et Incyclist.</h1>
+      <h1>Utilisez votre <span class="hl">Zwift Click</span> ou votre <span class="hl">Shimano Di2</span> avec MyWhoosh, TrainingPeaks Virtual et Incyclist.</h1>
       <p class="lead">MyWhoosh ne se connecte pas seul à une Zwift Click. Swift Click est une application gratuite pour Windows et Mac qui fait le lien : elle lit votre Zwift Click ou vos leviers Shimano Di2 en Bluetooth et envoie changements de vitesse, direction et plus encore à MyWhoosh, TrainingPeaks Virtual, Incyclist et d’autres applis OpenBikeControl de votre réseau, avec en prime la musique, les captures d’écran et les routines.</p>
       <div class="actions">
         <a class="btn btn-solid" href="https://github.com/benoitzelsmann/swift-click/releases/download/v4.3.0/SwiftClick-4.3.0-Setup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>Télécharger pour Windows</a>
@@ -343,11 +343,12 @@
       <div class="di2-fig">
         <figure class="di2-draw"><div class="di2-pic" id="di2svg"><img src="../images/di2-levers.webp" alt="Dessin d’une paire de leviers Shimano Di2 avec la palette extérieure, la palette intérieure et le bouton de cocotte de chaque côté" width="820" height="463" loading="lazy"><button class="dz" type="button" data-z="left-hood" style="left:28.21%;top:1.97%;width:8.70%;height:9.34%" aria-label="Gauche · bouton de cocotte"></button><button class="dz" type="button" data-z="right-hood" style="left:63.46%;top:1.97%;width:8.60%;height:9.51%" aria-label="Droite · bouton de cocotte"></button><button class="dz" type="button" data-z="left-outer" style="left:22.29%;top:48.69%;width:5.09%;height:19.34%" aria-label="Gauche · palette extérieure"></button><button class="dz" type="button" data-z="right-outer" style="left:72.80%;top:48.85%;width:4.90%;height:19.18%" aria-label="Droite · palette extérieure"></button><button class="dz" type="button" data-z="left-inner" style="left:22.29%;top:67.70%;width:4.07%;height:15.90%" aria-label="Gauche · palette intérieure"></button><button class="dz" type="button" data-z="right-inner" style="left:73.64%;top:68.20%;width:4.07%;height:15.41%" aria-label="Droite · palette intérieure"></button></div></figure>
         <table class="minitable" id="di2table"><thead><tr><th>Bouton</th><th>Gauche</th><th>Droite</th></tr></thead><tbody>
-<tr><td>Palette extérieure</td><td data-z="left-outer">Vitesse −</td><td data-z="right-outer">Vitesse +</td></tr>
-<tr><td>Palette intérieure</td><td data-z="left-inner">Intersection · gauche</td><td data-z="right-inner">Intersection · droite</td></tr>
-<tr><td>Bouton de cocotte</td><td data-z="left-hood">Capture d’écran</td><td data-z="right-hood">Lecture / pause</td></tr>
+<tr><td>Palette extérieure</td><td data-z="left-outer">Intensité ERG −</td><td data-z="right-outer">Vitesse −</td></tr>
+<tr><td>Palette intérieure</td><td data-z="left-inner">Intensité ERG +</td><td data-z="right-inner">Vitesse +</td></tr>
+<tr><td>Bouton de cocotte</td><td data-z="left-hood">Intersection · gauche</td><td data-z="right-hood">Intersection · droite</td></tr>
 </tbody></table>
-        <p class="fine">Un exemple de réglage, avec un appui chacun. Chaque appui s’attribue sur la page Boutons.</p>
+        <p class="fine">La configuration de départ de Swift Click pour MyWhoosh : les petites palettes rendent plus dur. Chaque appui se change sur la page Boutons.</p>
+        <img class="shot" style="margin-top:20px" src="../images/fr/app-di2-buttons.webp" alt="Page Boutons pour un Shimano Di2 : les deux leviers dessinés au centre, chaque bouton avec son action" width="1060" height="800" loading="lazy">
       </div>
     </div>
   </div>

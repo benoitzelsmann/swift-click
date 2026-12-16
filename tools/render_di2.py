@@ -33,20 +33,26 @@ with tempfile.TemporaryDirectory() as data:
     w = MainWindow(auto_start=False)
     w.timer.stop()
     w.change_language(args.language)
+    # The first-run question about update checks is not part of the documentation pictures.
+    w.preferences.setValue("updates/automatic", False)
+    w.update_consent.hide()
     if args.theme == "dark":
         apply_theme("dark")
     controller, link = w.controller, w.controller.di2
     config = controller.config
     config.update(address="E0:11:22:33:44:55")
     config["di2"].update(address="F1:22:33:44:55:66", name="RDR8150 4821")
+    # The MyWhoosh layout Swift Click starts with (core/profiles.py), plus a few extras: small
+    # paddles harder, big ones easier, hood buttons for junctions.
     for key, mapping in {"y": {"short": "shift_up"}, "b": {"short": "shift_down"},
-                         "di2_right_outer": {"short": "shift_up", "long": "intensity_up"},
-                         "di2_right_inner": {"short": "shift_down", "long": "intensity_down"},
-                         "di2_left_outer": {"short": "whoosh_left", "hold": "whoosh_left"},
-                         "di2_left_inner": {"short": "whoosh_right", "hold": "whoosh_right"},
-                         "di2_right_hood": {"short": "media_play_pause", "double": "media_next"},
-                         "di2_left_hood": {"short": "capture_screenshot"},
-                         "di2_ch1": {"short": "shift_down"}, "di2_ch3": {"short": "shift_up"}}.items():
+                         "di2_right_inner": {"short": "shift_up"},
+                         "di2_right_outer": {"short": "shift_down"},
+                         "di2_left_inner": {"short": "intensity_up"},
+                         "di2_left_outer": {"short": "intensity_down"},
+                         "di2_left_hood": {"short": "junction_left", "long": "capture_screenshot"},
+                         "di2_right_hood": {"short": "junction_right", "long": "media_play_pause"},
+                         "di2_ch1": {"short": "junction_left"}, "di2_ch2": {"short": "junction_right"},
+                         "di2_ch3": {"short": "intensity_down"}, "di2_ch4": {"short": "intensity_up"}}.items():
         config["buttons"][key].update(mapping)
         config["enabled"][key].update({kind: True for kind in mapping})
     controller.config = validate(config)
@@ -59,7 +65,7 @@ with tempfile.TemporaryDirectory() as data:
     args.output.mkdir(parents=True, exist_ok=True)
     w.show()
 
-    def capture(name, page, devices, size=(940, 760), di2_input="buttons", shown=None):
+    def capture(name, page, devices, size=(940, 760), di2_input="buttons", shown=None, opened=None):
         controller.config["devices"] = devices
         controller.config["di2"]["input"] = di2_input
         link.mode = di2_input
@@ -68,6 +74,12 @@ with tempfile.TemporaryDirectory() as data:
         w.devices_choice.setCurrentIndex(w.devices_choice.findData(devices))
         w.di2_input.setCurrentIndex(w.di2_input.findData(di2_input))
         show_page(w, page)
+        # A card's settings or guide, open as the rider would see them; closed again below.
+        w.di2_settings.set_open(opened == "settings")
+        if opened == "guide":
+            w.controller_guides.open_guide("dfly" if di2_input == "dfly" else "di2")
+        else:
+            w.controller_guides.close_guide()
         w.resize(*size)
         w.refresh()
         qt.processEvents()
@@ -80,6 +92,12 @@ with tempfile.TemporaryDirectory() as data:
     capture("controller-click", PAGE_CONTROLLER, "click", (940, 700))
     capture("controller-di2", PAGE_CONTROLLER, "di2", (940, 700))
     capture("controller-both", PAGE_CONTROLLER, "both", (940, 900))
+    # Setting the Di2 up: its settings (passkey, Forget) open before connecting, then the
+    # D-Fly channel guide beside the card.
+    link.connected = False
+    capture("controller-di2-settings", PAGE_CONTROLLER, "di2", (940, 760), opened="settings")
+    capture("controller-di2-dfly-guide", PAGE_CONTROLLER, "di2", (1240, 700), di2_input="dfly", opened="guide")
+    link.connected = True
     capture("buttons-di2", PAGE_BUTTONS, "di2", (1060, 800))
     capture("buttons-di2-dfly", PAGE_BUTTONS, "di2", (1060, 640), di2_input="dfly")
     capture("buttons-both-di2", PAGE_BUTTONS, "both", (1060, 800), shown="di2")
