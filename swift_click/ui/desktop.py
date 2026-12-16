@@ -3,13 +3,14 @@
 import copy
 
 from PySide6.QtCore import (
+    QEvent,
     QRectF,
     QTimer,
     QSize,
     Qt,
     Signal,
 )
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPixmap
+from PySide6.QtGui import QColor, QFont, QFontInfo, QFontMetrics, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
@@ -316,6 +317,7 @@ class AssignmentButton(KeyboardButton):
     def render_text(self):
         """Words wrapped on up to three lines; a narrow field drops its symbol before cutting a word."""
         symbol = getattr(self, "symbol", None)
+        self.rendering = True
         if self.styleSheet():
             self.setStyleSheet("")
         lines, whole = self.wrap(max(0, self.width() - 36))
@@ -325,7 +327,8 @@ class AssignmentButton(KeyboardButton):
         if not whole:
             # A long word, or a wider font than Segoe UI (macOS): a slightly smaller text before a cut one.
             font = QFont(self.font())
-            for size in range(font.pixelSize() - 1, 10, -1):
+            # A size given in pixels may come back in points (macOS): ask what the font really is.
+            for size in range(QFontInfo(font).pixelSize() - 1, 10, -1):
                 font.setPixelSize(size)
                 lines, whole = self.wrap(max(0, self.width() - 14), QFontMetrics(font))
                 if whole:
@@ -344,10 +347,18 @@ class AssignmentButton(KeyboardButton):
         height = (28, 48, 66)[len(lines) - 1]
         if self.height() != height or self.minimumHeight() != height:
             self.setFixedHeight(height)
+        self.rendering = False
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self.render_text()
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        # The theme's font can arrive after the text was laid out: lay it out again with it.
+        if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange) and not getattr(self, "rendering", False) \
+                and getattr(self, "full_text", ""):
+            self.render_text()
 
 
 class ControllerImage(QWidget):
