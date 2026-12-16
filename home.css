@@ -6,7 +6,7 @@
    MAP     laptop: callouts around the controller with leader lines drawn from the real button spots;
            below 1140 px: the controller alone, tap a button to show its presses */
 @font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/plus-jakarta-sans.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
-:root{--bg:#fbf7f1;--surface:#fff;--sand:#f3e9dc;--chip:#f6efe6;--line:#ece4d8;--line-2:#e3d8c9;--ink:#2a2420;--muted:#6b6259;--accent:#c94820;--accent-2:#a93b17;--link:#b3401c;--ok:#4f8a1f;--y:#0a7bab;--z:#c8460f;--a:#47801a;--b:#c92f70;--plus:#2a2420;--shadow:0 1px 2px rgba(60,40,20,.05),0 12px 32px -16px rgba(60,40,20,.22);color-scheme:light}
+:root{--opt:.06em;--bg:#fbf7f1;--surface:#fff;--sand:#f3e9dc;--chip:#f6efe6;--line:#ece4d8;--line-2:#e3d8c9;--ink:#2a2420;--muted:#6b6259;--accent:#c94820;--accent-2:#a93b17;--link:#b3401c;--ok:#4f8a1f;--y:#0a7bab;--z:#c8460f;--a:#47801a;--b:#c92f70;--plus:#2a2420;--shadow:0 1px 2px rgba(60,40,20,.05),0 12px 32px -16px rgba(60,40,20,.22);color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
@@ -20,7 +20,7 @@ h2{font-size:clamp(28px,3.4vw,42px);margin-bottom:16px}
 h3{font-size:19px;font-weight:700;letter-spacing:-.01em;margin-bottom:6px}
 p{margin:0 0 14px}
 code{font-size:.9em;background:var(--chip);border-radius:6px;padding:1px 6px}
-.in{max-width:1240px;margin:0 auto;padding-left:max(18px,min(5vw,48px),env(safe-area-inset-left,0px));padding-right:max(18px,min(5vw,48px),env(safe-area-inset-right,0px))}
+.in{max-width:1320px;margin:0 auto;padding-left:max(18px,min(5vw,48px),env(safe-area-inset-left,0px));padding-right:max(18px,min(5vw,48px),env(safe-area-inset-right,0px))}
 .band{padding-block:clamp(56px,7vw,104px)}
 .band+.band{border-top:1px solid var(--line)}
 .band.warm{border-top:0}
@@ -46,15 +46,17 @@ header .in{display:flex;align-items:center;gap:16px;height:68px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.02em;text-decoration:none;color:var(--ink);flex:none;white-space:nowrap}
 .brand img{width:32px;height:32px}
 .brand:hover{color:var(--ink)}
-.nav{display:flex;gap:2px;margin-left:auto}
-.nav a{white-space:nowrap;padding:8px 13px;border-radius:999px;text-decoration:none;font-weight:600;font-size:15px;color:var(--muted)}
+.nav{display:flex;gap:4px;margin-left:auto}
+/* Plus Jakarta Sans has a tall ascent (1.038 em) and a short descent (0.222 em), so text centred in its line box
+   sits low in a pill. --opt lifts the label by the difference between the box centre and the letters' optical centre. */
+.nav a{white-space:nowrap;padding:calc(8px - var(--opt)) 13px calc(8px + var(--opt));line-height:24px;border-radius:999px;text-decoration:none;font-weight:600;font-size:15px;color:var(--muted)}
 .nav a:hover,.nav a.on{color:var(--ink);background:var(--sand)}
-.lang{display:inline-flex;align-items:center;min-height:40px;padding:6px 13px;border:1px solid var(--line-2);border-radius:999px;font-weight:700;font-size:14px;text-decoration:none;color:var(--muted)}
+.lang{display:inline-flex;align-items:center;min-height:40px;padding:calc(6px - var(--opt)) 13px calc(6px + var(--opt));border:1px solid var(--line-2);border-radius:999px;font-weight:700;font-size:14px;text-decoration:none;color:var(--muted)}
 .lang:hover{color:var(--ink);border-color:var(--ink)}
 .kofi-btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 14px 4px 5px;border-radius:999px;background:var(--surface);border:1px solid var(--line-2);color:var(--ink);font-weight:700;font-size:15px;text-decoration:none;white-space:nowrap}
 .kofi-btn img{width:30px;height:30px}
 .kofi-btn:hover{border-color:var(--ink);color:var(--ink)}
-.head-cta{min-height:40px;padding:6px 18px;font-size:15px;background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.head-cta{min-height:40px;padding:calc(6px - var(--opt)) 18px calc(6px + var(--opt));font-size:15px;background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .head-cta:hover{background:var(--accent);border-color:var(--accent);color:#fff}
 .menu-btn{display:none;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border:1px solid var(--line-2);border-radius:999px;background:var(--surface);color:var(--ink);font:700 15px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
 .menu-btn svg{width:18px;height:18px}
@@ -103,6 +105,62 @@ header .in{display:flex;align-items:center;gap:16px;height:68px}
 .map-note{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 8px;text-align:center;font-size:14px;color:var(--muted);margin:28px 0 0}
 .map-note img{width:18px;height:18px;border-radius:50%}
 
+/* app switch above the button map */
+.seg-ctl{display:none;gap:4px;width:max-content;max-width:100%;margin:clamp(28px,3.5vw,44px) auto 0;padding:4px;border:1px solid var(--line-2);border-radius:999px;background:var(--surface)}
+.js .seg-ctl{display:flex}
+.seg-ctl button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:calc(6px - var(--opt)) 18px calc(6px + var(--opt));border:0;border-radius:999px;background:transparent;color:var(--muted);font:700 15px/1.3 'Plus Jakarta Sans',"Segoe UI",system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.seg-ctl button:hover{color:var(--ink);background:var(--sand)}
+.seg-ctl button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg-ctl img{width:22px;height:22px;border-radius:6px}
+.seg-ctl svg{width:20px;height:20px;flex:none}
+.mapbox:not([data-app=mw]) .app-mw,.mapbox:not([data-app=inc]) .app-inc,.mapbox:not([data-app=tpv]) .app-tpv{display:none!important}
+.mapbox .map{margin-top:clamp(24px,3vw,40px)}
+.map-note .ic{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--surface);border:1px solid var(--line-2);color:var(--ink)}
+.map-note .ic svg{width:14px;height:14px}
+
+/* works with */
+.apps{list-style:none;margin:0;padding:0}
+.apps li{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.2fr) 164px;gap:4px 20px;align-items:center;padding:16px 0;border-top:1px solid var(--line-2)}
+.apps li:last-child{border-bottom:1px solid var(--line-2)}
+.apps b{display:flex;align-items:center;gap:12px;font-weight:800;font-size:17px;letter-spacing:-.01em}
+.apps .lg{width:28px;height:28px;flex:none;border-radius:8px;display:grid;place-items:center}
+.apps span.lg{background:var(--chip);color:var(--ink)}
+.apps span.lg:empty{background:transparent}
+.apps .lg svg{width:18px;height:18px}
+.apps .how{color:var(--muted);font-size:15px}
+.apps .tag{justify-self:end}
+.apps .tag{white-space:nowrap}
+.tag.ok{background:#e9f2df;color:#35611a}
+.tag.new{background:#fbe3d7;color:var(--accent-2)}
+.tag.soft{background:var(--chip);color:var(--muted)}
+
+/* Shimano Di2 (experimental) */
+h2 .tag{vertical-align:middle;margin-left:10px;position:relative;top:-.15em}
+.di2-fig{display:grid;gap:18px}
+.di2-draw{margin:0;border-radius:20px;background:var(--sand);padding:16px}
+.di2-pic{position:relative;max-width:560px;margin:0 auto}
+.di2-pic img{width:100%;height:auto}
+.dz{position:absolute;padding:0;border:0;border-radius:12px;background:transparent;cursor:pointer;transition:background .15s,box-shadow .15s}
+.dz:hover,.dz.hl{background:rgba(201,72,32,.28);box-shadow:0 0 0 3px var(--accent)}
+.minitable td[data-z]{cursor:pointer}
+.minitable td.hl{background:#fbe3d7;color:var(--accent-2)}
+.minitable{width:100%;border-collapse:collapse;font-size:15px;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow)}
+.minitable th,.minitable td{text-align:left;padding:11px 16px;border-bottom:1px solid var(--line)}
+.minitable tr:last-child td{border-bottom:0}
+.minitable th{font-size:13px;font-weight:700;color:var(--muted)}
+.minitable td:first-child{font-weight:700}
+.di2-fig .fine{margin:0}
+.warn{padding:12px 16px;border-radius:14px;background:#e3edf8;color:#1f4f86;font-weight:600;font-size:15px}
+
+/* the five pages of the app */
+.pages{list-style:none;margin:0;padding:0}
+.row .pages li{padding:14px 0}
+.pages li::before{display:none}
+.pages li{display:grid;grid-template-columns:132px minmax(0,1fr);gap:4px 20px;padding:14px 0;border-top:1px solid var(--line-2)}
+.pages li:last-child{border-bottom:1px solid var(--line-2)}
+.pages b{font-weight:800}
+.pages span{color:var(--muted)}
+
 /* features */
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:40px 64px;align-items:start}
 .feat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}
@@ -125,8 +183,9 @@ header .in{display:flex;align-items:center;gap:16px;height:68px}
 .axis div span:last-child{transform:translateX(-100%)}
 
 /* product rows */
-.row{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px 64px;align-items:center}
+.row{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:40px 64px;align-items:center}
 .row+.row{margin-top:clamp(56px,7vw,96px)}
+.row.flip{grid-template-columns:minmax(0,8fr) minmax(0,4fr)}
 .row.flip>:first-child{order:2}
 .row ul{margin:0;padding:0;list-style:none}
 .row li{position:relative;padding:8px 0 8px 22px}
@@ -147,7 +206,7 @@ header .in{display:flex;align-items:center;gap:16px;height:68px}
 .dl>div{padding:22px 24px}
 .dl>div+div{border-top:1px solid var(--line)}
 .dl h3{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
-.tag{font-size:12.5px;font-weight:700;letter-spacing:0;padding:3px 10px;border-radius:999px;background:var(--sand);color:var(--ink)}
+.tag{font-size:12.5px;font-weight:700;letter-spacing:0;padding:calc(3px - var(--opt)) 10px calc(3px + var(--opt));border-radius:999px;background:var(--sand);color:var(--ink)}
 .tag.beta{background:#e9f2df;color:#35611a}
 .dl p{font-size:15px;color:var(--muted);margin:4px 0 14px}
 .dl .btn{min-height:44px;font-size:15px;padding:8px 18px;white-space:normal}
@@ -179,10 +238,18 @@ footer a{text-decoration:none;color:var(--muted)}
 footer a:hover{color:var(--ink);text-decoration:underline}
 
 @media (max-width:1180px){
+  .row{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+  .row.flip{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+  .kofi-btn{padding:4px}
+  .kofi-btn span{display:none}
+  .drawer .kofi-btn span{display:inline}
+  .map{gap:0 32px}
+}
+/* three links: the menu stays in the header down to tablets */
+@media (max-width:900px){
   .nav,.head-cta{display:none}
   .lang{margin-left:auto}
   .menu-btn{display:inline-flex}
-  .map{gap:0 32px}
 }
 /* the controller alone: tap a button to show its presses */
 @media (max-width:1139px){
@@ -199,6 +266,7 @@ footer a:hover{color:var(--ink);text-decoration:underline}
 }
 @media (max-width:860px){
   .two,.row{grid-template-columns:minmax(0,1fr)}
+  .row.flip{grid-template-columns:minmax(0,1fr)}
   .row.flip>:first-child{order:0}
   .sticky{position:static}
   footer .in{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -206,6 +274,11 @@ footer a:hover{color:var(--ink);text-decoration:underline}
 }
 @media (max-width:600px){
   body{font-size:16px}
+  .apps li{grid-template-columns:minmax(0,1fr) auto}
+  .apps .how{grid-column:1/-1;order:3}
+  .pages li{grid-template-columns:minmax(0,1fr)}
+  .seg-ctl{width:100%}
+  .seg-ctl button{flex:1 1 0;justify-content:center;padding-inline:8px;font-size:14px;white-space:normal;text-align:center}
   header .in{gap:8px;height:62px}
   .brand{font-size:18px}
   .brand img{width:30px;height:30px}
@@ -229,3 +302,7 @@ footer a:hover{color:var(--ink);text-decoration:underline}
   .lang{padding:6px 10px}
   .menu-btn span{display:none}
 }
+
+/* press scene band */
+#demo .demo-head{max-width:760px;margin:0 auto clamp(24px,3vw,40px);text-align:center}
+#demo .demo-head .lead{margin:0}
