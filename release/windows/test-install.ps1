@@ -74,7 +74,10 @@ try {
     Start-Sleep -Seconds 1
     $config = Join-Path $data 'controller.json'
     $migrated = Get-Content -Raw -LiteralPath $config | ConvertFrom-Json
-    if ($migrated.schema -ne 6 -or !(Test-Path -LiteralPath (Join-Path $data 'controller.pre-v3.json'))) { throw 'Migration 1.0 vers 1.2 ou sauvegarde absente.' }
+    # The settings must reach the schema this build writes (CURRENT_SCHEMA in swift_click/core/settings.py).
+    $settingsSource = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '..\..\swift_click\core\settings.py')
+    $schema = [int]([regex]::Match($settingsSource, '(?m)^CURRENT_SCHEMA\s*=\s*(\d+)').Groups[1].Value)
+    if ($schema -lt 2 -or $migrated.schema -ne $schema -or !(Test-Path -LiteralPath (Join-Path $data 'controller.pre-v3.json'))) { throw "Migration 1.0 vers le schéma $schema ou sauvegarde absente." }
     foreach ($key in @('a','b','y','z','plus')) {
         if ($migrated.buttons.$key.short -ne 'volume_up' -or $migrated.buttons.$key.long -ne 'media_play_pause' -or
             $migrated.buttons.$key.hold -ne 'volume_down' -or $migrated.buttons.$key.double -ne 'none' -or
