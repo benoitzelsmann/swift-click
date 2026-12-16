@@ -300,9 +300,9 @@ class AssignmentButton(KeyboardButton):
         if editor is not None:
             editor.queue_arrange()
 
-    def wrap(self, room):
+    def wrap(self, room, metrics=None):
         """The words on lines no wider than room, three at most; True when nothing had to be cut."""
-        metrics, lines = self.fontMetrics(), []
+        metrics, lines = metrics or self.fontMetrics(), []
         for word in self.full_text.split(" "):
             if lines and metrics.horizontalAdvance(lines[-1] + " " + word) <= room:
                 lines[-1] += " " + word
@@ -316,10 +316,23 @@ class AssignmentButton(KeyboardButton):
     def render_text(self):
         """Words wrapped on up to three lines; a narrow field drops its symbol before cutting a word."""
         symbol = getattr(self, "symbol", None)
+        if self.styleSheet():
+            self.setStyleSheet("")
         lines, whole = self.wrap(max(0, self.width() - 36))
         if not whole and symbol is not None and not symbol.isNull():
             lines, whole = self.wrap(max(0, self.width() - 14))
             symbol = None
+        if not whole:
+            # A long word, or a wider font than Segoe UI (macOS): a slightly smaller text before a cut one.
+            font = QFont(self.font())
+            for size in range(font.pixelSize() - 1, 10, -1):
+                font.setPixelSize(size)
+                lines, whole = self.wrap(max(0, self.width() - 14), QFontMetrics(font))
+                if whole:
+                    self.setStyleSheet(f"font-size:{size}px;")
+                    break
+            else:
+                lines, whole = self.wrap(max(0, self.width() - 14))
         if symbol is not None and self.icon().isNull() != symbol.isNull():
             self.setIcon(symbol)
         elif symbol is None and not self.icon().isNull():
