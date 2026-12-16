@@ -357,7 +357,7 @@ class RailTests(unittest.TestCase):
         w.controller.config["devices"] = "di2"
         show_page(w, PAGE_BUTTONS)
         w.refresh()
-        self.assertEqual(set(w.editor.keys), set(DI2_BUTTON_KEYS) - {"di2_left_sat", "di2_right_sat"})
+        self.assertEqual(set(w.editor.keys), set(DI2_BUTTON_KEYS))
         self.assertFalse(w.buttons_note.isVisibleTo(w))
         # The wired fallback answers on D-Fly channels although the setting says buttons.
         w.controller.di2.mode = "dfly"
@@ -369,7 +369,7 @@ class RailTests(unittest.TestCase):
         choose_di2_input(w, "dfly")
         choose_di2_input(w, "buttons")
         self.assertIsNone(w.controller.di2.mode)
-        self.assertEqual(set(w.editor.keys), set(DI2_BUTTON_KEYS) - {"di2_left_sat", "di2_right_sat"})
+        self.assertEqual(set(w.editor.keys), set(DI2_BUTTON_KEYS))
 
     def test_reset_only_restores_the_view_shown(self):
         from swift_click.core import profiles, riding_app
@@ -448,19 +448,15 @@ class RailTests(unittest.TestCase):
         click.assert_not_called()
         di2.assert_called_once()
 
-    def test_an_assigned_satellite_keeps_its_card(self):
+    def test_no_satellite_card(self):
         w = self.window
         config = copy.deepcopy(w.controller.config)
         config["devices"] = "di2"
         w.controller.save(config)
         show_page(w, PAGE_BUTTONS)
         w.refresh()
-        self.assertNotIn("di2_left_sat", w.editor.keys)
-        config["buttons"]["di2_left_sat"]["short"] = "shift_up"
-        w.controller.save(config)
-        w.refresh()
-        self.assertIn("di2_left_sat", w.editor.keys)
-        self.assertTrue(w.editor.cards["di2_left_sat"].isVisibleTo(w.editor))
+        self.assertEqual(len(w.editor.keys), 6)
+        self.assertFalse(any(key.endswith("_sat") for key in w.editor.keys))
 
     def test_di2_status_and_log_lines_are_translated(self):
         set_language("fr")

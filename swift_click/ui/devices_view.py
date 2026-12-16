@@ -35,7 +35,7 @@ DFLY_GUIDE = (
     "channel reach Swift Click. Up to four channels, each with a simple, double and long press.",
     "<b>1. Open E-TUBE PROJECT Cyclist</b> on your phone and connect to the bike.",
     "<b>2. Go to Customize, then Switch function</b>, and pick a switch that does not shift: "
-    "the hood buttons or the satellite buttons are the usual choice.",
+    "the hood buttons are the usual choice.",
     "<b>3. Set it to D-FLY Ch.1</b> (then the next switch to Ch.2, and so on up to Ch.4), and tap <b>Apply</b>.",
     "<b>4. Close E-TUBE PROJECT</b>, choose <b>D-Fly channels</b> above, and click <b>Connect</b>.",
     "<b>5. Press each switch:</b> Button input shows Ch1 to Ch4. Assign them on the Buttons page.",
@@ -157,13 +157,6 @@ def received_text(names, pressed, connected):
     return tr("Last button received") + " · " + names if names else tr("Button input · press a button to test")
 
 
-def satellites_assigned(config):
-    """Whether a satellite switch already has an assignment, so its card stays reachable."""
-    from swift_click.core.settings import DEFAULT, DI2_BUTTON_KEYS
-    return any(config["buttons"][key] != DEFAULT["buttons"][key] or config["enabled"][key] != DEFAULT["enabled"][key]
-               for key in DI2_BUTTON_KEYS if key.endswith("_sat"))
-
-
 def refresh_devices(w, status):
     """Show the cards of the controllers in use and the Di2 state."""
     from swift_click.ui.desktop import action_button, key_name
@@ -239,8 +232,7 @@ def refresh_devices(w, status):
     # The editor follows what the Di2 really sends: a wired unit answers on D-Fly channels even
     # when the setting says buttons.
     effective = link["mode"] or config["di2"]["input"]
-    w.editor.apply_view(shown, config.get("model", "click_v2_right"), effective,
-                        any(key.endswith("_sat") for key in link["seen"]) or satellites_assigned(config))
+    w.editor.apply_view(shown, config.get("model", "click_v2_right"), effective)
     wired = shown == "di2" and effective != config["di2"]["input"]
     w.buttons_note.setText("This Di2 is a wired system: its presses come through the four D-Fly channels, "
                            "so those are the buttons shown here." if wired else "")

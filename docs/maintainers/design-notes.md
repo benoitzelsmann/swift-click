@@ -41,7 +41,7 @@ slot when the service is full; an app restarting on the same device replaces its
 
 A second controller beside the Click (`swift_click/ble/di2.py`, `etube.py`, `pairing.py`). Settings
 schema 7 adds `devices` (click, di2 or both), a `di2` block (address, name, input, passkey) and the keys
-`di2_<side>_<switch>` (outer, inner, hood, sat) and `di2_ch1` to `di2_ch4`. The Di2 has its own router
+`di2_<side>_<switch>` (outer, inner, hood; the satellite keys `_sat` of the first 4.3 builds are dropped on load) and `di2_ch1` to `di2_ch4`. The Di2 has its own router
 (`Controller.di2_router`) so its held keys never mix with the Click's, and both feed the same `emit`,
 hence the one riding app in use.
 
@@ -58,9 +58,11 @@ hence the one riding app in use.
   as expected, with no login. Button mode's login writes to 0x2AF3 get ATT error 0x80 (E-TUBE PROJECT's
   too), yet the derailleur still checks them and answers `10 01 01` / `10 01 02` by indication, so
   `di2.py` reads that verdict instead of stopping at the write error: the login reaches the passkey check.
-- **Unverified:** the button frame on 0x2AF9 (`33 41 18`, side, four switch bytes) is still inferred from
-  public observations. `tools/di2_probe.py` is the diagnostic to confirm it on a bike; until then
-  the feature is labelled experimental everywhere. The Di2 protocol facts come from public
+- **Checked on a bike** (RD-R8150 with Dura-Ace levers, 2026-12-16, from an E-TUBE PROJECT HCI log and a
+  replay): the button frame on 0x2AF9 is `33 41 18`, side (01 right), four switch bytes, `01 ff`. The
+  derailleur only sends it after E-TUBE's `00 0c 01` on 0x2AFA, now the last command of the session
+  opener. Byte order: big paddle, small paddle, an unused third byte (satellites, left out on purpose),
+  hood-top button. Top three bits: 0 pressed, 2 released, 4 held (repeated about every 0.1 s), 7 idle. The Di2 protocol facts come from public
   documentation only; no code was reused.
 
 ## Version 4.1

@@ -11,7 +11,9 @@ CLICK_V1_KEYS = ("plus", "minus")
 CLICK_KEYS = RIGHT_KEYS + ("minus",)
 # Shimano Di2: lever switches in button mode, or the four D-Fly channels.
 DI2_SIDES = ("left", "right")
-DI2_SWITCHES = ("outer", "inner", "hood", "sat")
+DI2_SWITCHES = ("outer", "inner", "hood")
+# Satellite switches were offered before the bike test of 2026-12-16; their keys are dropped on load.
+OBSOLETE_DI2_KEYS = ("di2_left_sat", "di2_right_sat")
 DI2_BUTTON_KEYS = tuple(f"di2_{side}_{switch}" for side in DI2_SIDES for switch in DI2_SWITCHES)
 DI2_CHANNEL_KEYS = tuple(f"di2_ch{channel}" for channel in range(1, 5))
 DI2_KEYS = DI2_BUTTON_KEYS + DI2_CHANNEL_KEYS
@@ -274,6 +276,10 @@ def _validate(config):
                     result[section].setdefault(key,copy.deepcopy(DEFAULT[section][key]))
         result.setdefault("devices","click")
         result.setdefault("di2",copy.deepcopy(DI2_DEFAULTS))
+    for section in ("buttons","enabled"):
+        if isinstance(result.get(section),dict):
+            for key in OBSOLETE_DI2_KEYS:
+                result[section].pop(key,None)
     if result.get("devices") not in DEVICES:
         raise ValueError("Choose which controllers to use")
     di2 = result.get("di2")

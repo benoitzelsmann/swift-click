@@ -12,7 +12,7 @@ progress.
 | Controller | Zwift Click V2 right, Y/A/B/Z/+, tested firmware 1.2.0 |
 | Click V1 | + and −, firmware 1.1.0 or later; keep-awake and idle reconnection not used |
 | Controller choice | Auto-detect, Click V1 or Click V2 right; Forget clears the saved controller |
-| Shimano Di2 (experimental) | 12-speed wireless derailleurs (RDR…, Ultegra R8100 and others) in button mode or D-Fly, and the 11-speed wired system through its EW-WU111 unit in D-Fly. Pairing with the passkey, the derailleur does not shift while connected in button mode. Checked on an Ultegra RD-R8150 (firmware 4.1.0.0): the D-Fly channels work and button mode's login reaches the passkey check. The button messages of button mode are inferred and await confirmation on a bike with `tools/di2_probe.py`. See [Shimano Di2](DI2.md) |
+| Shimano Di2 (experimental) | 12-speed wireless derailleurs (RDR…, Ultegra R8100 and others) in button mode or D-Fly, and the 11-speed wired system through its EW-WU111 unit in D-Fly. Pairing with the passkey, the derailleur does not shift while connected in button mode. Checked on an RD-R8150 (firmware 4.1.0.0) with Dura-Ace levers: the D-Fly channels work, and button mode delivers both paddles and the hood button of each lever. Satellite switches are not used. See [Shimano Di2](DI2.md) |
 | Other controllers | Left Click V2 (needs Zwift's daily server-signed unlock), Play and Ride are not supported |
 | Keyboard shortcuts | Ctrl / Alt / Shift / Win plus one key, sent to the window in front (SendInput on Windows; Win is Command and Alt is Option on a Mac) |
 | Riding app gears and buttons | OpenBikeControl over the local network, to every connected app that accepts the button; independent of foreground focus. See [Riding apps](#riding-apps) |
@@ -101,9 +101,8 @@ Simulated checks do not establish compatibility with every Windows PC.
 
 Shimano Di2 is experimental. Automated tests cover the login, the frame decoders, the write
 whitelist and the press routing. On an Ultegra Di2 rear derailleur (RD-R8150, firmware 4.1.0.0)
-the D-Fly channels work and button mode's login reaches the passkey check. The button frames of
-button mode still come from public observations of other groupsets and have not been confirmed
-on a bike yet.
+the D-Fly channels work, and in button mode every paddle and hood button arrives (checked with
+Dura-Ace levers on 2026-12-16). Other groupsets are not checked yet.
 
 The optional keep-awake method is experimental. It is restricted to the tested
 right controller firmware 1.2.0 and explicit consent. It uses the firmware-update

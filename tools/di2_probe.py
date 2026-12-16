@@ -31,8 +31,8 @@ from swift_click.ble.pairing import PairingError, is_auth_error
 from swift_click.core.settings import DI2_DEFAULTS
 
 # What to press, in order, with the paddle names used by Swift Click.
-BUTTON_STEPS = ("left outer paddle", "left inner paddle", "left hood button", "left satellite button",
-                "right outer paddle", "right inner paddle", "right hood button", "right satellite button")
+BUTTON_STEPS = ("left outer paddle", "left inner paddle", "left hood button",
+                "right outer paddle", "right inner paddle", "right hood button")
 DFLY_STEPS = tuple(f"the button assigned to D-Fly channel {n}" for n in range(1, 5))
 
 

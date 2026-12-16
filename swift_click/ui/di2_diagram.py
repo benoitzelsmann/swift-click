@@ -16,8 +16,8 @@ from swift_click.core.settings import DI2_SIDES, DI2_SWITCHES
 from swift_click.ui.theme import color, current_mode
 
 # Short badges shared by the picture and the assignment cards (translated).
-DI2_BADGES = {"di2_left_outer": "L1", "di2_left_inner": "L2", "di2_left_hood": "LH", "di2_left_sat": "LS",
-              "di2_right_outer": "R1", "di2_right_inner": "R2", "di2_right_hood": "RH", "di2_right_sat": "RS",
+DI2_BADGES = {"di2_left_outer": "L1", "di2_left_inner": "L2", "di2_left_hood": "LH",
+              "di2_right_outer": "R1", "di2_right_inner": "R2", "di2_right_hood": "RH",
               "di2_ch1": "Ch1", "di2_ch2": "Ch2", "di2_ch3": "Ch3", "di2_ch4": "Ch4"}
 DI2_INK = "#253246"
 BADGE_DARK = "#60708f"  # lighter badge so it reads on the dark canvas
@@ -27,13 +27,10 @@ WIDTH, HEIGHT = 1081, 610
 # Zone of each switch, then where its badge sits, in a 1081 x 610 grid laid on the picture.
 ZONES = {("left", "hood"): (305, 12, 399, 69), ("right", "hood"): (686, 12, 779, 70),
          ("left", "outer"): (241, 297, 296, 415), ("right", "outer"): (787, 298, 840, 415),
-         ("left", "inner"): (241, 413, 285, 510), ("right", "inner"): (796, 416, 840, 510),
-         # Satellite switches are not drawn: their badge points at the top of the bar.
-         ("left", "sat"): (82, 152, 108, 178), ("right", "sat"): (973, 152, 999, 178)}
+         ("left", "inner"): (241, 413, 285, 510), ("right", "inner"): (796, 416, 840, 510)}
 BADGES = {("left", "hood"): (240, 30), ("right", "hood"): (841, 30),
           ("left", "outer"): (190, 330), ("right", "outer"): (891, 330),
-          ("left", "inner"): (190, 470), ("right", "inner"): (891, 470),
-          ("left", "sat"): (40, 100), ("right", "sat"): (1041, 100)}
+          ("left", "inner"): (190, 470), ("right", "inner"): (891, 470)}
 # Room around the picture so the outer badges are never cut.
 PADDING = QPointF(16, 10)
 # The empty middle between the two levers, left out so the levers are drawn larger.
@@ -106,7 +103,6 @@ class Di2Image(QWidget):
     def __init__(self):
         super().__init__()
         self.input = "buttons"
-        self.satellites = False
         self.pressed = set()
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
         self.setAccessibleName(tr("Shimano Di2 levers"))
@@ -127,9 +123,9 @@ class Di2Image(QWidget):
         if self.minimumHeight() != wanted:
             self.setMinimumHeight(wanted)
 
-    def set_view(self, di2_input, satellites=False):
-        if (di2_input, satellites) != (self.input, self.satellites):
-            self.input, self.satellites = di2_input, satellites
+    def set_view(self, di2_input):
+        if di2_input != self.input:
+            self.input = di2_input
             self.update()
 
     def set_pressed(self, pressed):
@@ -141,8 +137,7 @@ class Di2Image(QWidget):
     def markers(self):
         if self.input != "buttons":
             return ()
-        switches = tuple(s for s in DI2_SWITCHES if s != "sat" or self.satellites)
-        return tuple((side, switch) for side in DI2_SIDES for switch in switches)
+        return tuple((side, switch) for side in DI2_SIDES for switch in DI2_SWITCHES)
 
     def paintEvent(self, event):
         target, scale = fitted(self.rect())

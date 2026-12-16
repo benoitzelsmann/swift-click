@@ -387,6 +387,17 @@ class DevicesSettingTests(unittest.TestCase):
         config["buttons"]["di2_left_outer"]["hold"] = "whoosh_left"
         self.assertEqual(validate(config)["buttons"]["di2_left_outer"]["hold"], "whoosh_left")
 
+    def test_saved_satellite_keys_are_dropped(self):
+        config = copy.deepcopy(DEFAULT)
+        for section, value in (("buttons", {"short": "shift_up", "double": "none", "long": "none", "hold": "none"}),
+                               ("enabled", {"short": True, "double": False, "long": False, "hold": False})):
+            config[section]["di2_left_sat"] = copy.deepcopy(value)
+            config[section]["di2_right_sat"] = copy.deepcopy(value)
+        result = validate(config)
+        for section in ("buttons", "enabled"):
+            self.assertFalse(any(key.endswith("_sat") for key in result[section]))
+        self.assertEqual(result["buttons"]["di2_left_outer"], DEFAULT["buttons"]["di2_left_outer"])
+
     def test_schema_six_migrates_with_a_backup(self):
         old = copy.deepcopy(DEFAULT)
         old["schema"] = 6

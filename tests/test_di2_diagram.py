@@ -36,19 +36,17 @@ class Di2DiagramTests(unittest.TestCase):
             self.assertLess(left.x(), WIDTH / 2)
             self.assertAlmostEqual(BADGES["left", switch][0] + BADGES["right", switch][0], WIDTH, delta=1)
 
-    def test_widget_markers_follow_satellites(self):
+    def test_widget_markers_follow_the_input(self):
         image = Di2Image()
         self.assertEqual(len(image.markers()), 6)
-        image.set_view("buttons", True)
-        self.assertEqual(len(image.markers()), 8)
-        image.set_view("dfly", True)
+        image.set_view("dfly")
         self.assertEqual(image.markers(), ())
         image.set_pressed({"di2_right_outer", "y"})
         self.assertEqual(image.pressed, {"di2_right_outer"})
-        image.set_view("buttons", True)
+        image.set_view("buttons")
         image.resize(340, 276)
         self.assertFalse(image.grab().isNull())
-        self.assertEqual(len(DI2_BUTTON_KEYS), 8)
+        self.assertEqual(len(DI2_BUTTON_KEYS), 6)
 
 
 if __name__ == "__main__":

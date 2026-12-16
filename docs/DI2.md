@@ -1,12 +1,12 @@
 # Shimano Di2
 
-> **Experimental.** Checked on an Ultegra Di2 rear derailleur (RD-R8150, firmware 4.1.0.0): the
-> D-Fly channels work, and button mode's login reaches the passkey check. The button messages of
-> button mode are still inferred and have not been confirmed on a bike yet. Use it to help us check,
-> and expect rough edges. The Zwift Click is unaffected.
+> **Experimental.** Checked on a rear derailleur RD-R8150 (firmware 4.1.0.0) with Dura-Ace levers:
+> the D-Fly channels work, and in button mode every paddle and hood button arrives, with simple,
+> held and long presses. Other groupsets are not checked yet: expect rough edges. The Zwift Click
+> is unaffected.
 
-Swift Click can use a Shimano Di2 as a second controller: the paddles, hood buttons and satellite
-buttons of your levers become buttons you assign actions to, exactly like the Click's buttons. A press
+Swift Click can use a Shimano Di2 as a second controller: the paddles and hood buttons of your
+levers become buttons you assign actions to, exactly like the Click's buttons. A press
 goes to your riding app the same way a Click press does.
 
 ## What is supported
@@ -23,7 +23,7 @@ on your phone first. Swift Click never writes a setting to the Di2.
 
 | | Buttons | D-Fly channels |
 | --- | --- | --- |
-| What you get | Every switch of both levers: outer paddle, inner paddle, hood button and satellite button, left and right (up to 8 keys) | Four keys, **Channel 1 to 4** |
+| What you get | Every switch of both levers: outer paddle, inner paddle and hood button, left and right (6 keys; satellite switches are not used) | Four keys, **Channel 1 to 4** |
 | Setup in E-TUBE | None | Assign the switches you want to D-Fly Ch1 to Ch4 first |
 | Real shifting | **Stops while Swift Click is connected**; comes back when it disconnects | Stays on |
 | Passkey | Needed | Not needed |
@@ -41,7 +41,7 @@ Do this once, in Shimano's app. Swift Click never writes a setting to the Di2.
 
 1. Open **E-TUBE PROJECT Cyclist** on your phone and connect to the bike.
 2. Go to **Customize**, then **Switch function**, and pick a switch that does not shift. The hood
-   buttons and the satellite buttons are the usual choice; the paddles keep shifting.
+   buttons are the usual choice; the paddles keep shifting.
 3. Set it to **D-FLY Ch.1**, the next switch to **Ch.2**, and so on up to **Ch.4**, then tap **Apply**.
 4. Close E-TUBE PROJECT, choose **D-Fly channels** on the Di2 card, and click **Connect**.
 5. Press each switch: **Button input** shows **Ch1** to **Ch4**. Assign them on **Buttons**; each

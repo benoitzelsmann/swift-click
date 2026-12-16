@@ -31,12 +31,14 @@ REPLY_TIMEOUT_S = 3
 HEALTH_INTERVAL_S = 15
 # Time a login verdict may still arrive after the link dropped.
 DROP_GRACE_S = .2
+# Raw notifications written to the log per connection, to check frame formats on a real bike.
+FRAME_LOG_LIMIT = 400
 # Login writes rejected this many times in a row: stop and say so instead of searching forever.
 MAX_LOGIN_REFUSALS = 3
 LOGIN_REFUSED = ("The Di2 refused the login · press the button on the rear derailleur, "
                  "check the passkey set in E-TUBE PROJECT, then click Connect")
 SIDE_LABELS = {"left": "Left", "right": "Right"}
-SWITCH_LABELS = {"outer": "outer paddle", "inner": "inner paddle", "hood": "hood button", "sat": "satellite"}
+SWITCH_LABELS = {"outer": "outer paddle", "inner": "inner paddle", "hood": "hood button"}
 
 
 def key_label(key):
@@ -89,6 +91,7 @@ class Di2Link:
         self.last_pressed = ()
         self.connected_at = None
         self.paired_this_run = False
+        self.frames_logged = 0
 
     @property
     def config(self):
@@ -310,6 +313,9 @@ class Di2Link:
         def received(_, data):
             data = bytes(data)
             self.frames.append(f"{time.strftime('%H:%M:%S')} {source[4:8]} {data.hex(' ')}")
+            if self.frames_logged < FRAME_LOG_LIMIT:
+                self.frames_logged += 1
+                LOG.info("Di2 frame %s: %s", source[4:8], data.hex(" "))
             try:
                 self.queue.put_nowait((source, data))
             except asyncio.QueueFull:

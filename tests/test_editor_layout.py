@@ -14,9 +14,8 @@ from swift_click.core.i18n import set_language, tr
 from swift_click.core.settings import ACTIONS, ASSIGNABLE
 from swift_click.ui.desktop import PAGE_BUTTONS, show_page
 
-VIEWS = (("click", "click_v2_right", "buttons", False), ("click", "click_v1", "buttons", False),
-         ("di2", "click_v2_right", "buttons", False), ("di2", "click_v2_right", "buttons", True),
-         ("di2", "click_v2_right", "dfly", False))
+VIEWS = (("click", "click_v2_right", "buttons"), ("click", "click_v1", "buttons"),
+         ("di2", "click_v2_right", "buttons"), ("di2", "click_v2_right", "dfly"))
 FIXED = [action for action in ASSIGNABLE if action not in ("mouse_position", "routine", "key_shortcut", "switch_windows")]
 
 
@@ -90,7 +89,7 @@ class EditorLayoutTests(unittest.TestCase):
     def test_default_assignments_show_cards_around_the_picture(self):
         for language in ("en", "fr"):
             for width in (940, 1100, 1400):
-                for view in (VIEWS[0], VIEWS[1], VIEWS[2], VIEWS[4]):
+                for view in VIEWS:
                     with self.subTest(language=language, width=width, view=view):
                         self.show_view(view, language, width)
                         self.assertEqual(self.window.editor.mode, "around")

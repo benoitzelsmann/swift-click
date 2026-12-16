@@ -108,14 +108,28 @@ def frame(side, *switches):
 class ButtonFrameTests(unittest.TestCase):
     def test_decodes_each_switch_state(self):
         self.assertEqual(decode_button_frame(frame(1, 0xE5, 0xE4, 0xE0, 0xE0)),
-                         ("right", {"outer": False, "inner": False, "hood": False, "sat": False}))
+                         ("right", {"outer": False, "inner": False, "hood": False}))
         self.assertEqual(decode_button_frame(frame(1, 0x05, 0xE4, 0xE0, 0xE0))[1]["outer"], True)
         self.assertEqual(decode_button_frame(frame(0, 0xE2, 0x03, 0xE0, 0xE0)),
-                         ("left", {"outer": False, "inner": True, "hood": False, "sat": False}))
+                         ("left", {"outer": False, "inner": True, "hood": False}))
         self.assertEqual(decode_button_frame(frame(0, 0xE2, 0x23, 0xE0, 0xE0))[1]["inner"], False)
-        # A held paddle keeps a non-idle state; an absent switch is left out.
-        self.assertTrue(decode_button_frame(frame(1, 0x45, 0xE4, 0x00, 0xFF))[1]["hood"])
-        self.assertNotIn("sat", decode_button_frame(frame(1, 0x45, 0xE4, 0x00, 0xFF))[1])
+        # A held paddle keeps a non-idle state; an absent switch is left out, and the third byte
+        # (satellite switches) is never read, pressed or not.
+        self.assertTrue(decode_button_frame(frame(1, 0x45, 0xE4, 0x00, 0x00))[1]["hood"])
+        self.assertEqual(set(decode_button_frame(frame(1, 0x45, 0xE4, 0x00, 0x00))[1]), {"outer", "inner", "hood"})
+        self.assertNotIn("hood", decode_button_frame(frame(1, 0x45, 0xE4, 0x00, 0xFF))[1])
+
+    def test_frames_from_a_dura_ace_lever(self):
+        # Captured on an RD-R8150 (2026-12-16), one press each: the hood-top button is the 4th byte.
+        presses = {"33411801" "05e4e4f5" "01ff": ("right", "outer"), "33411801" "e504e4f5" "01ff": ("right", "inner"),
+                   "33411801" "e5e4e415" "01ff": ("right", "hood"), "33411800" "02e3e5f4" "01ff": ("left", "outer"),
+                   "33411800" "e203e5f4" "01ff": ("left", "inner"), "33411800" "e2e3e514" "01ff": ("left", "hood")}
+        for raw, (side, switch) in presses.items():
+            decoded_side, states = decode_button_frame(bytes.fromhex(raw))
+            self.assertEqual((decoded_side, [k for k, down in states.items() if down]), (side, [switch]), raw)
+        # Held (4x) still counts as pressed; released (2x) does not.
+        self.assertTrue(decode_button_frame(bytes.fromhex("33411801e5e4e45501ff"))[1]["hood"])
+        self.assertFalse(decode_button_frame(bytes.fromhex("33411801e5e4e43501ff"))[1]["hood"])
 
     def test_other_frames_ignored(self):
         for other in (b"", bytes.fromhex("3341"), bytes.fromhex("33412201031100"),
@@ -130,7 +144,8 @@ class ButtonFrameTests(unittest.TestCase):
         self.assertIsNone(state.feed(bytes.fromhex("250005")))
         self.assertEqual(state.feed(frame(0, 0xE2, 0x23, 0xE0, 0xE0)), set())
         self.assertTrue(state.seen <= set(DI2_BUTTON_KEYS))
-        self.assertIn("di2_left_sat", state.seen)
+        self.assertIn("di2_left_hood", state.seen)
+        self.assertEqual(len(DI2_BUTTON_KEYS), 6)
         state.feed(frame(1, 0x05, 0xE4, 0xE0, 0xE0))
         state.reset()
         self.assertEqual(state.pressed, set())

@@ -18,9 +18,11 @@ bytes spell "SHIMANO_BLE". Sources, protocol facts only, no code reused:
 - Shimano dealer's manual DM-RARD010: the rear derailleur does not shift while a
   Bluetooth LE E-TUBE connection is open, and shifts again once it ends.
 - Button frames on 0x2AF9 (33 41 18, side, four switch bytes, 01 ff; the top
-  three bits of each switch byte are its state) are inferred from public
-  observations of 105 and Dura-Ace derailleurs and still need checking on an
-  Ultegra R8100 with tools/di2_probe.py.
+  three bits of each switch byte are its state: 0 pressed, 2 released, 4 held,
+  7 idle) confirmed on the RD-R8150 (2026-12-16) from an E-TUBE PROJECT HCI log
+  and a replay: they only come after E-TUBE's 00 0c 01 on 0x2AFA. Side 01 is
+  the right lever; switch bytes are big paddle, small paddle, a third one
+  left unused (satellite switches, not supported), hood-top button.
 
 Nothing in this module ever writes a setting: every write goes through
 guard_write(), which accepts only the login and E-TUBE's own session opener.
@@ -67,14 +69,20 @@ SESSION_OPENER = (
     (PCE_COMMAND, bytes.fromhex("0013012c00")),  # firmware version
     (PCE_COMMAND, bytes.fromhex("000300")),      # protocol mode
     (PCE_COMMAND, bytes.fromhex("0004")),
+    # Switch reports on: without it the Di2 sends no 33 41 18 frame at all. E-TUBE sends it on
+    # every connection; checked on an RD-R8150, firmware 4.1.0.0 (2026-12-16).
+    (PCE_COMMAND, bytes.fromhex("000c01")),
 )
 ALLOWED_WRITES = frozenset((COMMAND_MODE,) + SESSION_OPENER)
 # A lever's switch assignment is written with this prefix: never sent, whatever happens.
 SWITCH_SETTING_PREFIX = bytes.fromhex("00134120")
 
-# Switch bytes in a button frame follow DI2_SWITCHES. Which paddle is which is still
-# to be confirmed on a real lever; the saved keys stay the same if the order changes.
-SIDES, SWITCHES = DI2_SIDES, DI2_SWITCHES
+# Switch bytes in a button frame, in frame order. Checked one press at a time on Dura-Ace
+# levers with an RD-R8150 (2026-12-16): big paddle, small paddle, then the hood-top button
+# in the fourth byte. The third byte (None) is not used: Swift Click leaves satellite switches out.
+SIDES = DI2_SIDES
+SWITCHES = ("outer", "inner", None, "hood")
+assert set(SWITCHES) - {None} == set(DI2_SWITCHES)
 CHANNEL_KEYS = DI2_CHANNEL_KEYS
 BUTTON_FRAME = bytes.fromhex("334118")
 SWITCH_IDLE, SWITCH_RELEASED, SWITCH_ABSENT = 0xE0, 0x20, 0xFF
@@ -213,7 +221,7 @@ def decode_button_frame(frame):
         return None
     states = {}
     for switch, value in zip(SWITCHES, frame[4:4 + len(SWITCHES)]):
-        if value == SWITCH_ABSENT:
+        if switch is None or value == SWITCH_ABSENT:
             continue
         state = value & 0xE0
         states[switch] = state not in (SWITCH_IDLE, SWITCH_RELEASED)

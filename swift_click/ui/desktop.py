@@ -64,8 +64,7 @@ AROUND_PLACES = {
     "click_v2_right": {"y": (1, 1, 4), "z": (2, 0, 1), "a": (2, 4, 5), "b": (3, 0, 2), "plus": (3, 3, 5)},
     "click_v1": {"plus": (1, 1, 4), "minus": (3, 1, 4)},
     "di2": {"di2_left_hood": (1, 0, 1), "di2_left_outer": (2, 0, 1), "di2_left_inner": (3, 0, 1),
-            "di2_left_sat": (4, 0, 1), "di2_right_hood": (1, 4, 5), "di2_right_outer": (2, 4, 5),
-            "di2_right_inner": (3, 4, 5), "di2_right_sat": (4, 4, 5),
+            "di2_right_hood": (1, 4, 5), "di2_right_outer": (2, 4, 5), "di2_right_inner": (3, 4, 5),
             "di2_ch1": (1, 0, 1), "di2_ch2": (2, 0, 1), "di2_ch3": (1, 4, 5), "di2_ch4": (2, 4, 5)}}
 AROUND_STRETCH = {"click_v2_right": (4, 3, 3, 3, 3, 4), "click_v1": (4, 3, 3, 3, 3, 4), "di2": (5, 5, 6, 6, 5, 5)}
 # Every card has the same width, within these bounds, and leans towards the picture.
@@ -984,25 +983,23 @@ class ControllerEditor(QWidget):
         return frame
 
     def apply_model(self, model):
-        self.apply_view(getattr(self, "device", "click"), model, getattr(self, "di2_input", "buttons"),
-                        getattr(self, "satellites", False))
+        self.apply_view(getattr(self, "device", "click"), model, getattr(self, "di2_input", "buttons"))
 
-    def apply_view(self, device, model, di2_input="buttons", satellites=False):
+    def apply_view(self, device, model, di2_input="buttons"):
         """Show the cards of one controller: a Click model, or the Di2 levers or channels."""
-        view = (device, model, di2_input, satellites)
+        view = (device, model, di2_input)
         if getattr(self, "view", None) == view:
             return
         self.view = view
-        self.device, self.model, self.di2_input, self.satellites = view
+        self.device, self.model, self.di2_input = view
         from swift_click.core.settings import model_keys
         if device == "di2":
-            keys = DI2_CHANNEL_KEYS if di2_input == "dfly" else tuple(
-                key for key in DI2_BUTTON_KEYS if satellites or not key.endswith("_sat"))
+            keys = DI2_CHANNEL_KEYS if di2_input == "dfly" else DI2_BUTTON_KEYS
         else:
             keys = model_keys({"model": model})
         self.keys = keys
         self.arrange(force=True)
-        self.di2_image.set_view(di2_input, satellites)
+        self.di2_image.set_view(di2_input)
         if device != "di2":
             self.photo.set_source(*CONTROLLER_PHOTOS.get(model, CONTROLLER_PHOTOS["click_v2_right"]))
 

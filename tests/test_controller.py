@@ -39,7 +39,7 @@ class DecoderTests(unittest.TestCase):
         # Five Click V2 buttons plus the Click V1 minus, then the Di2 switches and D-Fly channels.
         from swift_click.core.settings import DI2_KEYS
         self.assertEqual(set(DEFAULT["buttons"]),{"a","b","y","z","plus","minus",*DI2_KEYS})
-        self.assertEqual(len(DI2_KEYS),12)
+        self.assertEqual(len(DI2_KEYS),10)
         self.assertTrue(all(value == "none" for mapping in DEFAULT["buttons"].values() for value in mapping.values()))
 
 
