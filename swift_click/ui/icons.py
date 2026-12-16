@@ -352,6 +352,14 @@ def _render_icon(name, color):
         painter.drawLine(12,7,12,16)
         painter.drawLine(QPointF(8.5,12.5),QPointF(12,16))
         painter.drawLine(QPointF(12,16),QPointF(15.5,12.5))
+    elif name == "help":
+        painter.drawEllipse(QPointF(12,12),9,9)
+        path = QPainterPath(QPointF(9.4,9.6))
+        path.cubicTo(9.4,6.4,14.6,6.4,14.6,9.6)
+        path.cubicTo(14.6,11.8,12,11.8,12,14.2)
+        painter.drawPath(path)
+        painter.setBrush(QColor(color))
+        painter.drawEllipse(QPointF(12,17.4),.6,.6)
     elif name == "info":
         painter.drawEllipse(QPointF(12,12),9,9)
         painter.drawLine(12,11,12,17)

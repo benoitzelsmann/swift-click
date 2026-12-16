@@ -2,13 +2,12 @@
 
 from dataclasses import dataclass
 
-from PySide6.QtCore import QRectF, QSettings, QSize, Qt
+from PySide6.QtCore import QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QPainter, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
     QDialogButtonBox,
-    QFrame,
     QHBoxLayout,
     QLabel,
     QSizePolicy,
@@ -16,10 +15,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from swift_click.core.paths import config_dir, resource
+from swift_click.core.paths import resource
 from swift_click.core.i18n import apply_widgets
 from swift_click.ui.controls import KeyboardButton
-from swift_click.ui.icons import icon
 
 ASSETS = resource("assets")
 
@@ -50,7 +48,7 @@ MYWHOOSH_STEPS = (
          "help/mywhoosh-settings.png", "Compact view · labels and switches are shown closer together.", True),
     Step("Check that LAN is blue",
          "Return to the MyWhoosh pairing screen and check that <b>LAN is blue</b>. "
-         "Click <b>Connect</b> above to start the Swift Click connection. "
+         "Click <b>Connect</b> on the card to start the Swift Click connection. "
          "If using two devices, connect both to the same local network.",
          "help/mywhoosh-lan.png", "Blue LAN means networking is enabled. The handlebar icon may still be white."),
     Step("Install the connection service",
@@ -78,7 +76,7 @@ CONTROLLER_STEPS = (
          "other app that may already be connected to it.",
          "click-right.png", "Pressing a button wakes the right Click V2. The left controller is not supported."),
     Step("Connect and check button input",
-         "Click <b>Connect</b> above and wait for <b>Connected</b>. Press a button: "
+         "Click <b>Connect</b> on the card and wait for <b>Connected</b>. Press a button: "
          "the Button input indicator confirms reception even if no action is assigned yet.",
          "click-right.png", "The battery level appears when the controller reports it."),
     Step("Assign actions",
@@ -178,78 +176,43 @@ class GuideImage(QWidget):
             super().keyPressEvent(event)
 
 
-def disclosure_button(title, object_name):
-    button = KeyboardButton(title)
-    button.setObjectName(object_name)
-    button.setCheckable(True)
-    button.setIconSize(QSize(16, 16))
-    button.setAccessibleName(title)
-    button.setCursor(Qt.CursorShape.PointingHandCursor)
-    button.toggled.connect(lambda expanded: set_disclosure_icon(button, expanded))
-    set_disclosure_icon(button, False)
-    return button
+class StepGuide(QWidget):
+    """A guide in steps, each with its screenshot; shown in the guide panel beside the page."""
 
+    finished = Signal()
 
-def set_disclosure_icon(button, expanded):
-    button.setIcon(icon("chevron_down" if expanded else "chevron_right"))
-
-
-class GuidePanel(QFrame):
-    def __init__(self, key, steps, *, title="Connection guide"):
+    def __init__(self, steps):
         super().__init__()
-        self.setObjectName("disclosure")
         self.steps = steps
         self.index = 0
-        self.key = f"guides/{key}/expanded-v2"
-        self.preferences = QSettings(str(config_dir() / "interface.ini"), QSettings.Format.IniFormat)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(8)
-        self.toggle = disclosure_button(title, "quiet")
-        self.toggle.setStyleSheet("text-align:left")
-        layout.addWidget(self.toggle)
-        self.content = QWidget()
-        body = QVBoxLayout(self.content)
-        body.setContentsMargins(10, 0, 10, 8)
-        body.setSpacing(8)
+        body = QVBoxLayout(self)
+        body.setContentsMargins(0, 0, 0, 0)
+        body.setSpacing(10)
         self.counter = text_label("", "eyebrow")
         self.title = text_label("")
-        self.title.setStyleSheet("font-size:18px;font-weight:600")
+        self.title.setStyleSheet("font-size:17px;font-weight:600")
         self.description = text_label("")
         self.description.setTextFormat(Qt.TextFormat.RichText)
         self.image = GuideImage()
-        self.image.setMaximumHeight(140)
+        self.image.setMinimumHeight(120)
+        self.image.setMaximumHeight(200)
         self.caption = text_label("", "muted")
         self.caption.setStyleSheet("font-size:12px")
-        for item in (self.counter, self.title, self.description, self.image, self.caption):
+        for item in (self.counter, self.title, self.image, self.caption, self.description):
             body.addWidget(item)
         controls = QHBoxLayout()
+        controls.setSpacing(8)
         self.previous = KeyboardButton("Previous")
         self.previous.clicked.connect(lambda: self.go(self.index - 1))
-        self.enlarge = KeyboardButton("Enlarge image")
-        self.enlarge.setObjectName("quiet")
-        self.enlarge.clicked.connect(self.image.enlarge)
         self.next = KeyboardButton()
         self.next.setObjectName("primary")
         self.next.clicked.connect(self.advance)
         controls.addWidget(self.previous)
-        controls.addWidget(self.enlarge)
         controls.addStretch()
         controls.addWidget(self.next)
+        body.addSpacing(4)
         body.addLayout(controls)
-        layout.addWidget(self.content)
-        self.toggle.setChecked(self.preferences.value(self.key, False, type=bool))
-        self.set_expanded(self.toggle.isChecked(), remember=False)
-        self.toggle.toggled.connect(self.set_expanded)
         self.go(0)
-
-    def set_expanded(self, expanded, *, remember=True):
-        focused = QApplication.focusWidget()
-        if not expanded and focused is not None and self.content.isAncestorOf(focused):
-            self.toggle.setFocus(Qt.FocusReason.OtherFocusReason)
-        self.content.setVisible(expanded)
-        if remember:
-            self.preferences.setValue(self.key, expanded)
 
     def go(self, index):
         self.index = max(0, min(index, len(self.steps) - 1))
@@ -267,29 +230,4 @@ class GuidePanel(QFrame):
         if self.index < len(self.steps) - 1:
             self.go(self.index + 1)
         else:
-            self.toggle.setChecked(False)
-
-
-class Disclosure(QFrame):
-    def __init__(self, title):
-        super().__init__()
-        self.setObjectName("disclosure")
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(8)
-        self.toggle = disclosure_button(title, "quiet")
-        self.toggle.setStyleSheet("text-align:left")
-        layout.addWidget(self.toggle)
-        self.content = QWidget()
-        self.body = QVBoxLayout(self.content)
-        self.body.setContentsMargins(10, 0, 10, 8)
-        self.body.setSpacing(8)
-        layout.addWidget(self.content)
-        self.content.hide()
-        self.toggle.toggled.connect(self.set_expanded)
-
-    def set_expanded(self, expanded):
-        focused = QApplication.focusWidget()
-        if not expanded and focused is not None and self.content.isAncestorOf(focused):
-            self.toggle.setFocus(Qt.FocusReason.OtherFocusReason)
-        self.content.setVisible(expanded)
+            self.finished.emit()

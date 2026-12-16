@@ -84,7 +84,7 @@ class RidingAppWindowTests(unittest.TestCase):
         w.refresh()
         self.assertFalse(w.open_game_button.isHidden())
         self.assertEqual(w.open_game_button.text(), "Open TPV")
-        self.assertTrue(w.game_guide.isHidden())
+        self.assertEqual(w.app_guide_button.toolTip(), "TPV guide")
         self.assertTrue(w.mywhoosh_options.isHidden())
         w.is_ready = True
         w.refresh()
@@ -265,9 +265,10 @@ class RidingAppWindowTests(unittest.TestCase):
         w.refresh()
         self.assertEqual(w.open_game_button.text(), "Open Incyclist")
         self.assertEqual(w.app_title.text(), "Incyclist")
-        self.assertFalse(w.incyclist_guide.isHidden())
-        self.assertTrue(w.game_guide.isHidden())
-        self.assertTrue(w.tpv_guide.isHidden())
+        self.assertEqual(w.app_guide_button.toolTip(), "Incyclist guide")
+        w.app_guide_button.click()
+        self.assertIs(w.app_guides.stack.currentWidget(), w.incyclist_guide)
+        w.app_guides.close_guide()
         self.assertTrue(w.mywhoosh_options.isHidden())
         w.is_ready = True
         w.refresh()

@@ -22,7 +22,7 @@ Many smart trainers ship with Zwift Cog and Click hardware. [MyWhoosh is free to
 
 ## How it works
 
-1. **Connect** your controller on the **Controller** page: choose *Zwift Click*, *Shimano Di2* or *Both*, then **Connect**. Under **Advanced**, choose *Auto-detect*, *Zwift Click V1* or *Zwift Click V2 · right side*; **Forget this controller** clears the saved one.
+1. **Connect** your controller on the **Controller** page: choose *Zwift Click*, *Shimano Di2* or *Both*, then **Connect**. Each controller card has a **?** button that opens its guide beside the page, and a **⚙** button that opens its rarer settings inside the card: for the Click, *Auto-detect*, *Zwift Click V1* or *Zwift Click V2 · right side* and **Forget this controller**; for the Di2, its passkey and **Forget this Di2**.
 2. **Connect** your riding app on the **Riding app** page: choose the app you ride with, *MyWhoosh*, *Incyclist* or *TrainingPeaks Virtual* (new, being tested), then **Connect**. *MyWhoosh* also works for the other OpenBikeControl apps. A new installation asks this once at first launch.
 3. **Assign** an action to each gesture of each button, on the **Buttons** page.
 4. **Ride.** Swift Click runs in the background and sends each action the moment you press.
@@ -149,9 +149,9 @@ More detail in the [windows, clicks and routines guide](docs/ACTIONS.md).
 - **Settings backup**: export everything to one local file and restore it later; a recovery copy is kept before every restore.
 - **Updates**: checked when you ask, or once a day if you accept when Swift Click asks. A new version shows a notice at the top of the Controller page with its release notes; download it, skip that version or be reminded at the next start. Nothing is downloaded or installed for you. Copies from the Microsoft Store are updated by the Store and don't show this card.
 
-**Gesture timings** (double-press window, long-press and hold thresholds, repeat speed for volume and video) sit beside what they change, under the button editor on **Buttons**.
+**Gesture timings** (double-press window, long-press and hold thresholds, repeat speed for volume and video) open from **Timings**, beside **Manage presses** on **Buttons**.
 
-**Help** holds the guides (controller, Di2, and the one for your riding app), **Connection trouble?**, the **Activity log**, **About Swift Click**, and:
+**Help** holds links to the guides (controller, Di2, and the one for your riding app), **Connection trouble?** with one line per symptom, the **Activity log** (**Show all**, **Copy**), **About Swift Click**, and:
 
 - **Feedback and support**: report a problem or suggest an improvement; *Copy technical details* adds versions and connection states without any personal data. The same page links to the community and to Ko-fi if you'd like to support the project.
 

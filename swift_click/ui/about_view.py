@@ -46,6 +46,25 @@ def open_link(url):
     return QDesktopServices.openUrl(QUrl(url))
 
 
+ACTIVITY_HEIGHTS = {False: 96, True: 320}
+
+
+def expand_activity(w):
+    expanded = w.activity_more.isChecked()
+    w.activity.setFixedHeight(ACTIVITY_HEIGHTS[expanded])
+    w.activity_more.setText("Show less" if expanded else "Show all")
+    bar = w.activity.verticalScrollBar()
+    bar.setValue(bar.maximum())
+
+
+def copy_activity(w):
+    from PySide6.QtWidgets import QApplication
+    QApplication.clipboard().setText(w.activity.toPlainText())
+    w.activity_copy.setText("Copied")
+    from PySide6.QtCore import QTimer
+    QTimer.singleShot(1600, lambda: w.activity_copy.setText("Copy"))
+
+
 def build_settings_page(w):
     from PySide6.QtWidgets import QButtonGroup, QHBoxLayout
     from swift_click.ui.desktop import card, label, make_page, push, scroll_page
@@ -171,19 +190,26 @@ class ButtonRow(QWidget):
         """Nothing to push: a wrapping row starts at the left."""
 
 
-def open_guide(w, page, guide):
-    """Go to the page that holds a guide and unfold it."""
-    from PySide6.QtCore import QTimer
+def open_guide(w, page, drawer, key):
+    """Go to the page that holds a guide and open it in the panel beside the page."""
     from swift_click.ui.desktop import show_page
     show_page(w, page)
-    guide.toggle.setChecked(True)
-    scroll = w.pages.widget(page)
-    QTimer.singleShot(0, lambda: scroll.ensureWidgetVisible(guide))
+    drawer.open_guide(key)
+
+
+# What to check when the link does not come up, one line per symptom.
+TROUBLE = (
+    ("Grey LAN", "Check Direct Connect under Connectivity and allow Bonjour if MyWhoosh asks."),
+    ("No prompt", "Start the Swift Click connection, then click the OpenBikeControl handlebar in MyWhoosh."),
+    ("Two devices", "Use the same local network. If discovery fails, check the selected network and network permissions."),
+    ("Connected but not shifting", "Check the controller, assignments on the Buttons page and Virtual Shifting in MyWhoosh."),
+    ("TPV", "Choose TrainingPeaks Virtual on the Riding app page, then pair Swift Click in TPV's pairing screen."),
+    ("Incyclist", "Choose Incyclist on the Riding app page, then turn on Swift Click under Controller in Incyclist's pairing screen."),
+)
 
 
 def build_help_page(w):
-    from PySide6.QtWidgets import QHBoxLayout, QTextEdit
-    from swift_click.ui.connection_help import Disclosure
+    from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QTextEdit
     from swift_click.ui.desktop import PAGE_CONTROLLER, PAGE_RIDING_APP, card, label, make_page, push, scroll_page
     info = metadata()
     page, box = make_page("Help")
@@ -192,12 +218,12 @@ def build_help_page(w):
     row = ButtonRow()
     row.setSpacing(18)
     w.guide_links = {}
-    for key, title, target, guide in (("controller", "Controller", PAGE_CONTROLLER, lambda: w.controller_guide),
-                                      ("di2", "Shimano Di2", PAGE_CONTROLLER, lambda: w.di2_guide),
-                                      ("mywhoosh", "MyWhoosh", PAGE_RIDING_APP, lambda: w.game_guide),
-                                      ("incyclist", "Incyclist", PAGE_RIDING_APP, lambda: w.incyclist_guide),
-                                      ("tpv", "TPV", PAGE_RIDING_APP, lambda: w.tpv_guide)):
-        link = push(title, lambda _=False, page=target, find=guide: open_guide(w, page, find()))
+    for key, title, target, drawer in (("controller", "Controller", PAGE_CONTROLLER, lambda: w.controller_guides),
+                                       ("di2", "Shimano Di2", PAGE_CONTROLLER, lambda: w.controller_guides),
+                                       ("mywhoosh", "MyWhoosh", PAGE_RIDING_APP, lambda: w.app_guides),
+                                       ("incyclist", "Incyclist", PAGE_RIDING_APP, lambda: w.app_guides),
+                                       ("tpv", "TPV", PAGE_RIDING_APP, lambda: w.app_guides)):
+        link = push(title, lambda _=False, page=target, find=drawer, guide=key: open_guide(w, page, find(), guide))
         link.setObjectName("link")
         w.guide_links[key] = link
         row.addWidget(link)
@@ -205,24 +231,40 @@ def build_help_page(w):
     guides_box.addWidget(row)
     box.addWidget(guides)
 
-    trouble = Disclosure("Connection trouble?")
-    trouble.body.addWidget(label(
-        "<b>Grey LAN:</b> check Direct Connect under Connectivity and allow Bonjour if MyWhoosh asks.<br>"
-        "<b>No prompt:</b> start the Swift Click connection, then click the OpenBikeControl handlebar in MyWhoosh.<br>"
-        "<b>Two devices:</b> use the same local network. If discovery fails, check the selected network and network permissions.<br>"
-        "<b>Connected but not shifting:</b> check the controller, assignments on the Buttons page and Virtual Shifting in MyWhoosh.<br>"
-        "<b>TPV:</b> choose TrainingPeaks Virtual on the Riding app page, then pair Swift Click in TPV's pairing screen.<br>"
-        "<b>Incyclist:</b> choose Incyclist on the Riding app page, then turn on Swift Click under Controller in Incyclist's pairing screen."
-    ))
+    # Always shown: a short line per symptom reads faster than a folded paragraph.
+    trouble, trouble_box = card()
+    trouble_box.addWidget(label("Connection trouble?", size=18))
+    grid = QGridLayout()
+    grid.setHorizontalSpacing(18)
+    grid.setVerticalSpacing(10)
+    for line, (symptom, remedy) in enumerate(TROUBLE):
+        title = label(symptom)
+        title.setStyleSheet("font-weight:600")
+        grid.addWidget(title, line, 0, Qt.AlignmentFlag.AlignTop)
+        grid.addWidget(label(remedy, "muted"), line, 1)
+    grid.setColumnStretch(1, 1)
+    trouble_box.addLayout(grid)
     box.addWidget(trouble)
-    w.activity_panel = Disclosure("Activity log")
+
+    # The log shows its last lines; Show all makes room for the rest, Copy takes it for a report.
+    log_surface, log_box = card()
+    w.activity_panel = log_surface
+    log_head = QHBoxLayout()
+    log_head.setSpacing(8)
+    log_head.addWidget(label("Activity log", size=18), 1)
+    w.activity_copy = push("Copy", lambda: copy_activity(w))
+    w.activity_more = push("Show all", lambda: expand_activity(w))
+    w.activity_more.setCheckable(True)
+    log_head.addWidget(w.activity_copy)
+    log_head.addWidget(w.activity_more)
+    log_box.addLayout(log_head)
     w.activity = QTextEdit()
     w.activity.setReadOnly(True)
-    w.activity.setMaximumHeight(130)
+    w.activity.setFixedHeight(ACTIVITY_HEIGHTS[False])
     w.activity.setAccessibleName("Connection diagnostics")
     w.activity.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-    w.activity_panel.body.addWidget(w.activity)
-    box.addWidget(w.activity_panel)
+    log_box.addWidget(w.activity)
+    box.addWidget(log_surface)
 
     from swift_click.ui.desktop import card, label, push
     surface, content = card()

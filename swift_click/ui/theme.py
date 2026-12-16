@@ -124,7 +124,14 @@ QPushButton#primary:disabled { color:@disabled; background:@disabled_surface; bo
 QPushButton#danger { color:@danger; }
 QPushButton#link { border:0; background:transparent; color:@accent; padding:6px 0; font-weight:500; }
 QPushButton#link:hover { background:transparent; text-decoration:underline; }
-QFrame#disclosure { border-top:1px solid @border; }
+QPushButton#iconButton { padding:0; min-width:36px; max-width:36px; min-height:36px; max-height:36px; border-radius:10px; }
+QPushButton#iconButton:checked { background:@selection; border-color:@accent; }
+QFrame#cardTray, QFrame#cardFooter { border:0; border-top:1px solid @border; background:transparent; }
+QLabel#trayLabel { color:@muted; font-size:12px; font-weight:600; }
+QLabel#footnote { color:@muted; font-size:13px; }
+QFrame#guideDrawer { background:@surface; border:0; border-left:1px solid @border; }
+QScrollArea#drawerScroll, QWidget#drawerBody { background:@surface; }
+QLabel#drawerTitle { font-size:18px; font-weight:700; }
 QLabel#question { font-size:15px; font-weight:600; }
 QToolButton#support { background:@surface; color:@text; border:1px solid @border; border-radius:10px; padding:0 16px; font-weight:500; }
 QToolButton#support:hover { color:@text; background:@hover; border-color:@strong_border; }

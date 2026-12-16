@@ -62,13 +62,13 @@ On the Ultegra RD-R8150 we tested, the two hood buttons came already set to Ch1 
 5. Press each paddle: **Button input** on the card shows what Swift Click receives.
 6. Assign actions on **Buttons**. With **Both**, the chips **Zwift Click | Shimano Di2** at the top switch the editor.
 
-The passkey is **000000** unless you changed it in E-TUBE PROJECT. **Passkey** on the card changes the one
-Swift Click uses; it does not change the Di2's. The passkey is saved in plain text in `controller.json`, so it is
+The passkey is **000000** unless you changed it in E-TUBE PROJECT. The card's settings button (**⚙**) shows it and
+changes the one Swift Click uses; it does not change the Di2's. The passkey is saved in plain text in `controller.json`, so it is
 also in settings backups you export: keep those files private.
 
 ## Forget the Di2
 
-**Forget this Di2** clears the saved device so the next **Connect** searches again. Your button
+**Forget this Di2**, under the card's settings button, clears the saved device so the next **Connect** searches again. Your button
 assignments stay. It does not remove the Windows pairing bond: to remove that too, open Windows Settings,
 Bluetooth & devices, choose the Di2 and **Remove device** (on a Mac, forget it in System Settings, Bluetooth).
 

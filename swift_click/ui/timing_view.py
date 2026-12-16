@@ -1,8 +1,8 @@
 """Editable gesture thresholds and repetition intervals, saved as one transaction."""
 import copy
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QVBoxLayout
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import QDialog, QFrame, QGridLayout, QHBoxLayout, QVBoxLayout
 
 from swift_click.ui.desktop import label, push
 from swift_click.core.settings import TIMING_DEFAULTS, TIMING_LIMITS
@@ -10,6 +10,8 @@ from swift_click.ui.controls import NumericSpin, number_stepper
 
 
 class TimingSettings(QFrame):
+    saved = Signal()
+
     def __init__(self, owner):
         super().__init__()
         self.owner=owner
@@ -81,3 +83,26 @@ class TimingSettings(QFrame):
         except (ValueError,OSError) as exc:
             self.error.setText(str(exc))
             self.error.show()
+            return False
+        self.saved.emit()
+        return True
+
+
+def timing_dialog(owner):
+    """The window that holds the timings, made once; Save closes it."""
+    dialog = getattr(owner, 'timing_dialog', None)
+    if dialog is None:
+        dialog = QDialog(owner)
+        dialog.setObjectName('timingDialog')
+        dialog.setWindowTitle('Gesture timings')
+        dialog.setMinimumWidth(460)
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(12, 12, 12, 12)
+        # The window is the frame: the timings lose their card border inside it.
+        owner.timing_settings.setObjectName('')
+        layout.addWidget(owner.timing_settings)
+        owner.timing_settings.saved.connect(dialog.accept)
+        owner.timing_dialog = dialog
+        from swift_click.core.i18n import apply_widgets
+        apply_widgets(dialog)
+    return dialog

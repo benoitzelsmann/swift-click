@@ -262,9 +262,9 @@ class RailTests(unittest.TestCase):
         self.assertEqual([w.devices_choice.itemText(i) for i in range(w.devices_choice.count())],
                          ["Zwift Click", "Shimano Di2", "Both"])
         visible = lambda widget: widget.isVisibleTo(w)
-        self.assertEqual((visible(w.click_card), visible(w.click_advanced), visible(w.di2_card)), (True, True, False))
+        self.assertEqual((visible(w.click_card), visible(w.click_settings_button), visible(w.di2_card)), (True, True, False))
         w.devices_choice.choose(w.devices_choice.findData("di2"))
-        self.assertEqual((visible(w.click_card), visible(w.click_advanced), visible(w.di2_card)), (False, False, True))
+        self.assertEqual((visible(w.click_card), visible(w.click_settings_button), visible(w.di2_card)), (False, False, True))
         w.devices_choice.choose(w.devices_choice.findData("both"))
         self.assertEqual((visible(w.click_card), visible(w.di2_card)), (True, True))
         # The Click card comes first, the Di2 card below it.
@@ -272,14 +272,25 @@ class RailTests(unittest.TestCase):
                         w.di2_card.mapTo(w, w.di2_card.rect().topLeft()).y())
         self.assertEqual(w.controller.config["devices"], "both")
 
-    def test_advanced_holds_the_model_and_forget_controls(self):
+    def test_settings_button_opens_the_model_and_forget_controls_in_the_card(self):
         w = self.window
         show_page(w, PAGE_CONTROLLER)
         self.assertFalse(w.model_choice.isVisibleTo(w))
         self.assertFalse(w.forget_button.isVisibleTo(w))
-        w.click_advanced.toggle.click()
+        w.click_settings_button.click()
+        self.assertTrue(w.click_settings_button.isChecked())
+        self.assertTrue(w.click_card.isAncestorOf(w.model_choice))
         self.assertTrue(w.model_choice.isVisibleTo(w))
         self.assertTrue(w.forget_button.isVisibleTo(w))
+        self.assertEqual(w.forget_button.objectName(), "danger")
+        self.assertFalse(w.click_settings_hint.isVisibleTo(w))
+        w.controller.connected = True
+        w.refresh()
+        self.assertFalse(w.model_choice.isEnabled())
+        self.assertTrue(w.click_settings_hint.isVisibleTo(w))
+        w.controller.connected = False
+        w.click_settings_button.click()
+        self.assertFalse(w.model_choice.isVisibleTo(w))
 
     def test_buttons_page_chips_switch_the_editor_only_with_both_controllers(self):
         w = self.window
@@ -470,18 +481,42 @@ class RailTests(unittest.TestCase):
             for word in ("reconnecting", "unknown", "click Connect", "disconnected"):
                 self.assertNotIn(word, translated, text)
 
-    def test_every_disclosure_is_the_same_bare_line(self):
-        from swift_click.ui.connection_help import Disclosure, GuidePanel
+    def test_both_controller_cards_are_built_alike_and_nothing_folds_under_them(self):
+        from swift_click.ui.card_parts import CardFooter, CardTray, GuideDrawer
         w = self.window
-        panels = w.findChildren(Disclosure) + w.findChildren(GuidePanel)
-        self.assertGreaterEqual(len(panels), 8, [p.toggle.text() for p in panels])
-        for panel in panels:
-            self.assertEqual(panel.objectName(), "disclosure", panel.toggle.text())
-            self.assertEqual(panel.toggle.objectName(), "quiet", panel.toggle.text())
-            self.assertEqual(panel.layout().contentsMargins().left(), 0)
-        # Guides sit on the page itself, not in a card of their own.
-        for guide in (w.controller_guide, w.game_guide, w.di2_guide):
-            self.assertNotEqual(guide.parent().objectName(), "card")
+        w.devices_choice.choose(w.devices_choice.findData("both"))
+        for surface, guide, settings, connect in ((w.click_card, w.click_guide_button, w.click_settings_button,
+                                                   w.connect_button),
+                                                  (w.di2_card, w.di2_guide_button, w.di2_settings_button,
+                                                   w.di2_connect)):
+            for button in (guide, settings, connect):
+                self.assertTrue(surface.isAncestorOf(button))
+            self.assertEqual(guide.objectName(), settings.objectName())
+            self.assertEqual(guide.size(), settings.size())
+            self.assertEqual(len(surface.findChildren(CardTray)), 1)
+            self.assertEqual(len(surface.findChildren(CardFooter)), 1)
+        self.assertEqual(w.click_guide_button.size(), w.di2_guide_button.size())
+        # The guides live in the panels beside the pages, never in a card.
+        self.assertEqual(len(w.findChildren(GuideDrawer)), 2)
+        for guide in (w.controller_guide, w.game_guide, w.di2_guide, w.dfly_guide, w.tpv_guide):
+            self.assertTrue(w.controller_guides.isAncestorOf(guide) or w.app_guides.isAncestorOf(guide))
+            self.assertFalse(w.click_card.isAncestorOf(guide) or w.di2_card.isAncestorOf(guide))
+
+    def test_di2_guide_button_opens_the_guide_of_the_input_chosen(self):
+        w = self.window
+        w.devices_choice.choose(w.devices_choice.findData("di2"))
+        w.di2_guide_button.click()
+        self.assertEqual(w.controller_guides.current, "di2")
+        w.di2_input.choose(w.di2_input.findData("dfly"))
+        # Choosing D-Fly shows how to set the channels up; the button stays checked on it.
+        self.assertEqual(w.controller_guides.current, "dfly")
+        self.assertTrue(w.di2_guide_button.isChecked())
+        w.di2_input.choose(w.di2_input.findData("buttons"))
+        self.assertEqual(w.controller_guides.current, "di2")
+        # A controller no longer in use takes its guide with it.
+        w.devices_choice.choose(w.devices_choice.findData("click"))
+        self.assertIsNone(w.controller_guides.current)
+        self.assertFalse(w.controller_guides.isVisibleTo(w))
 
     # Riding app page
 
@@ -492,8 +527,8 @@ class RailTests(unittest.TestCase):
                          ["mywhoosh", "incyclist", "tpv"])
         w.refresh()
         self.assertFalse(w.mywhoosh_options.isHidden())
-        self.assertTrue(w.game_guide.isVisibleTo(w))
-        self.assertFalse(w.tpv_guide.isVisibleTo(w))
+        w.app_guide_button.click()
+        self.assertEqual(w.app_guides.current, "mywhoosh")
         self.assertEqual(w.open_game_button.text(), "Open MyWhoosh")
         w.service_choice.choose(w.service_choice.findData("tpv"))
         self.assertTrue(w.mywhoosh_options.isHidden())
@@ -501,6 +536,8 @@ class RailTests(unittest.TestCase):
         self.assertTrue(w.open_game_button.isVisibleTo(w))
         self.assertEqual(w.open_game_button.text(), "Open TPV")
         self.assertEqual(w.app_title.text(), "TPV")
+        # The open guide follows the app chosen.
+        self.assertEqual(w.app_guides.current, "tpv")
         self.assertTrue(w.tpv_guide.isVisibleTo(w))
         self.assertFalse(w.game_guide.isVisibleTo(w))
 
@@ -524,7 +561,8 @@ class RailTests(unittest.TestCase):
                       w.route_duration, w.intensity_clicks, w.network, w.update_button, w.automatic_updates):
             self.assertTrue(page.isAncestorOf(owned))
         self.assertFalse(page.isAncestorOf(w.timing_settings))
-        self.assertTrue(w.pages.widget(PAGE_BUTTONS).isAncestorOf(w.timing_settings))
+        self.assertTrue(w.timing_dialog.isAncestorOf(w.timing_settings))
+        self.assertTrue(w.pages.widget(PAGE_BUTTONS).isAncestorOf(w.timing_button))
         self.assertFalse(w.pages.widget(PAGE_RIDING_APP).isAncestorOf(w.route_via))
 
     def test_help_holds_guides_trouble_network_and_about(self):
@@ -539,11 +577,13 @@ class RailTests(unittest.TestCase):
         show_page(w, PAGE_HELP)
         w.guide_links["mywhoosh"].click()
         self.assertEqual(w.pages.currentIndex(), PAGE_RIDING_APP)
-        self.assertTrue(w.game_guide.toggle.isChecked())
+        self.assertEqual(w.app_guides.current, "mywhoosh")
+        self.assertTrue(w.app_guide_button.isChecked())
         show_page(w, PAGE_HELP)
         w.guide_links["controller"].click()
         self.assertEqual(w.pages.currentIndex(), PAGE_CONTROLLER)
-        self.assertTrue(w.controller_guide.toggle.isChecked())
+        self.assertEqual(w.controller_guides.current, "controller")
+        self.assertTrue(w.click_guide_button.isChecked())
 
     # Settings keep their keys: only where they are edited moves
 
@@ -579,7 +619,7 @@ class RailTests(unittest.TestCase):
         for text in ("Which controller do you use?", "Which app do you ride with?", "My actions", "Ready to ride",
                      "Session running", "Start session", "Stop session",
                      "Directions sent by", "Direction key duration", "Gesture timings",
-                     "Advanced · model, forget this controller", "TPV guide", "Open {app}",
+                     "Zwift Click settings", "Shimano Di2 guide", "Disconnect to change these settings.", "TPV guide", "Open {app}",
                      "Also for the other OpenBikeControl apps.", "Activity log", "About Swift Click", "Controller", "Riding app", "Buttons", "Settings", "Help"):
             self.assertIn(text, i18n._french, text)
         set_language("fr")

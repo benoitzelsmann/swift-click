@@ -8,8 +8,10 @@ the [README](../../README.md#codebase); for day-to-day development see [DEVELOPM
 Windows and macOS (Apple Silicon) app connecting the **right-hand Zwift Click V2** or a **Zwift Click V1**
 to MyWhoosh, media controls and named mouse targets. The interface supports English and French: the language is
 asked at first launch and can be changed under Settings. The installer is in English.
-Choose the controller on the Controller page (Zwift Click, Shimano Di2 or Both; under Advanced, Auto-detect, Click V1 or Click V2 right side); **Forget this
-controller** clears the saved one. Click V1 support (+ and −) uses manufacturer
+Choose the controller on the Controller page (Zwift Click, Shimano Di2 or Both; the card's settings button opens Auto-detect, Click V1 or Click V2 right side); **Forget this
+controller** clears the saved one. Every controller card is built alike (card_parts.py): Guide, Settings and Connect
+at the top right, the everyday option, a settings tray opened in place and the Button input line at its foot. Guides open
+in a panel at the page's right edge, over the page when the window is too narrow for both. Click V1 support (+ and −) uses manufacturer
 byte 0x09 and the 0x37 ClickKeyPadStatus message; it is not yet qualified on real hardware and
 keep-awake/idle reconnection stay Click V2 only.
 

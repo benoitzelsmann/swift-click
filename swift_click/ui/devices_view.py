@@ -1,7 +1,7 @@
 """Controllers in use (Zwift Click, Shimano Di2 or both) and the Di2 card on the Controller page.
 
 Kept apart from desktop.py: desktop.py only calls build_devices(), build_di2_card(),
-build_di2_guide() and refresh_devices().
+build_di2_guides() and refresh_devices().
 """
 import copy
 
@@ -37,7 +37,7 @@ DFLY_GUIDE = (
     "<b>2. Go to Customize, then Switch function</b>, and pick a switch that does not shift: "
     "the hood buttons are the usual choice.",
     "<b>3. Set it to D-FLY Ch.1</b> (then the next switch to Ch.2, and so on up to Ch.4), and tap <b>Apply</b>.",
-    "<b>4. Close E-TUBE PROJECT</b>, choose <b>D-Fly channels</b> above, and click <b>Connect</b>.",
+    "<b>4. Close E-TUBE PROJECT</b>, choose <b>D-Fly channels</b> on the Di2 card, and click <b>Connect</b>.",
     "<b>5. Press each switch:</b> Button input shows Ch1 to Ch4. Assign them on the Buttons page.",
     "A wired 11-speed system with the EW-WU111 unit is set up the same way in E-TUBE PROJECT.",
 )
@@ -66,18 +66,18 @@ def build_devices(w):
 
 
 def build_di2_card(w):
+    """The Di2 card, built like the Click card: Guide, Settings and Connect at the top right."""
+    from swift_click.ui.card_parts import CardFooter, CardTray, card_label, icon_button, sectioned_card
     from swift_click.ui.controls import ChoiceGroup
+    from swift_click.ui.desktop import PhotoTile, card_buttons, danger_button
     card, label, push = _widgets()
-    surface, content = card()
-    content.setContentsMargins(20, 18, 20, 18)
-    content.setSpacing(14)
+    surface, content, outer = sectioned_card(card)
     line = QHBoxLayout()
     line.setSpacing(16)
-    from swift_click.ui.desktop import PhotoTile
     w.di2_photo = PhotoTile(levers=True)
     line.addWidget(w.di2_photo, 0, Qt.AlignmentFlag.AlignTop)
     info = QVBoxLayout()
-    info.setSpacing(2)
+    info.setSpacing(3)
     w.di2_title = label("Shimano Di2", size=16)
     w.di2_title.setProperty("i18nUserText", True)
     info.addWidget(w.di2_title)
@@ -89,59 +89,54 @@ def build_di2_card(w):
     # Name and state at the top, as on the Click card, not spread down the picture's height.
     info.addStretch()
     line.addLayout(info, 1)
+    w.di2_guide_button = icon_button("help", "Shimano Di2 guide")
+    w.di2_settings_button = icon_button("settings", "Shimano Di2 settings")
     w.di2_connect = push("Connect", lambda: toggle_di2(w), True)
     w.di2_connect.setToolTip("Press a shifter to wake the Di2.")
     w.di2_connect.setAccessibleName("Connect the Di2")
-    line.addWidget(w.di2_connect, 0, Qt.AlignmentFlag.AlignTop)
+    line.addLayout(card_buttons(w.di2_guide_button, w.di2_settings_button, w.di2_connect))
     content.addLayout(line)
-    w.di2_note = label("", "muted")
-    content.addWidget(w.di2_note)
-    choice = QHBoxLayout()
-    choice.setSpacing(12)
+    # The everyday choice stays on the card, as Keep awake does on the Click card.
     w.di2_input = ChoiceGroup(translate=True)
     w.di2_input.setAccessibleName("How the Di2 sends its buttons")
     for text, value in DI2_INPUT_CHOICES:
         w.di2_input.addItem(text, value)
     w.di2_input.setCurrentIndex(w.di2_input.findData(w.controller.config["di2"]["input"]))
     w.di2_input.currentIndexChanged.connect(lambda _: choose_di2_input(w, w.di2_input.currentData()))
-    choice.addWidget(w.di2_input, 1)
+    content.addWidget(w.di2_input, 0, Qt.AlignmentFlag.AlignLeft)
+    w.di2_note = label("", "muted")
+    content.addWidget(w.di2_note)
+    w.di2_settings = CardTray(w.di2_settings_button)
+    w.di2_settings.body.addWidget(card_label("Passkey"))
     w.di2_passkey = push("Passkey", lambda: change_passkey(w))
-    w.di2_passkey.setObjectName("quiet")
     from swift_click.ui.icons import icon
     w.di2_passkey.setIcon(icon("edit"))
     w.di2_passkey.setProperty("i18nUserText", True)
-    choice.addWidget(w.di2_passkey)
-    w.di2_forget = push("Forget this Di2", lambda: forget_di2(w))
+    w.di2_settings.body.addWidget(w.di2_passkey, alignment=Qt.AlignmentFlag.AlignLeft)
+    w.di2_forget = danger_button(push("Forget this Di2", lambda: forget_di2(w)))
     w.di2_forget.setToolTip("Clear the saved Di2 so the next Connect searches again.")
-    choice.addWidget(w.di2_forget)
-    content.addLayout(choice)
+    w.di2_settings.body.addWidget(w.di2_forget, alignment=Qt.AlignmentFlag.AlignLeft)
+    w.di2_settings_hint = label("Disconnect to change these settings.", "muted")
+    w.di2_settings.body.addWidget(w.di2_settings_hint)
+    outer.addWidget(w.di2_settings)
     w.di2_received = label("Button input · waiting for a connection", "muted")
     w.di2_received.setProperty("i18nUserText", True)
-    content.addWidget(w.di2_received)
+    outer.addWidget(CardFooter(w.di2_received))
     w.di2_card = surface
     return surface
 
 
-def build_di2_guide(w):
-    from swift_click.ui.connection_help import Disclosure
-    _, label, _ = _widgets()
-    w.di2_guide = Disclosure("Di2 guide")
-    for step in DI2_GUIDE:
-        text = label(step)
-        text.setTextFormat(Qt.TextFormat.RichText)
-        w.di2_guide.body.addWidget(text)
-    return w.di2_guide
+def build_di2_guides(w, drawer):
+    """The Di2 guide and, for D-Fly channels, how to set them up in E-TUBE; the card's guide
+    button opens the one that matches the input chosen."""
+    from swift_click.ui.card_parts import TextGuide
+    w.di2_guide = drawer.add("di2", "Shimano Di2 guide", TextGuide(DI2_GUIDE))
+    w.dfly_guide = drawer.add("dfly", "Set up the D-Fly channels", TextGuide(DFLY_GUIDE))
+    drawer.attach(w.di2_guide_button, ("di2", "dfly"), lambda: di2_guide_key(w))
 
 
-def build_dfly_guide(w):
-    from swift_click.ui.connection_help import Disclosure
-    _, label, _ = _widgets()
-    w.dfly_guide = Disclosure("Set up the D-Fly channels")
-    for step in DFLY_GUIDE:
-        text = label(step)
-        text.setTextFormat(Qt.TextFormat.RichText)
-        w.dfly_guide.body.addWidget(text)
-    return w.dfly_guide
+def di2_guide_key(w):
+    return "dfly" if w.controller.config["di2"]["input"] == "dfly" else "di2"
 
 
 def _di2_name(config):
@@ -166,10 +161,14 @@ def refresh_devices(w, status):
         blocked = w.devices_choice.blockSignals(True)
         w.devices_choice.setCurrentIndex(w.devices_choice.findData(config.get("devices", "click")))
         w.devices_choice.blockSignals(blocked)
-    for widget in (w.click_card, w.click_advanced, w.controller_guide, w.rail.rows["click"]):
+    for widget in (w.click_card, w.rail.rows["click"]):
         widget.setVisible(click)
-    for widget in (w.di2_card, w.di2_guide, w.dfly_guide, w.rail.rows["di2"]):
+    for widget in (w.di2_card, w.rail.rows["di2"]):
         widget.setVisible(di2)
+    # The guide of a controller no longer in use closes with its card.
+    drawer = w.controller_guides
+    if (drawer.current == "controller" and not click) or (drawer.current in ("di2", "dfly") and not di2):
+        drawer.close_guide()
     links = getattr(w, "guide_links", {})
     if links:
         links["controller"].setVisible(click)
@@ -200,8 +199,7 @@ def refresh_devices(w, status):
     w.di2_details.setVisible(bool(details))
     buttons_mode = (link["mode"] or config["di2"]["input"]) == "buttons"
     w.di2_note.setText("While connected, the paddles act as buttons and the derailleur does not shift."
-                       if buttons_mode else "Real shifting stays on; only switches set to D-Fly channels reach Swift Click. "
-                       "See Set up the D-Fly channels below.")
+                       if buttons_mode else "Real shifting stays on; only switches set to D-Fly channels reach Swift Click.")
     busy = link["running"] or link["connected"]
     action_button(w.di2_connect, "Searching…" if connecting else "Disconnect" if busy else "Connect",
                   not busy and not connecting, not (connecting or stopping))
@@ -209,7 +207,9 @@ def refresh_devices(w, status):
     w.di2_input.setEnabled(idle)
     w.di2_forget.setEnabled(idle and bool(config["di2"]["address"]))
     w.di2_passkey.setEnabled(idle)
-    w.di2_passkey.setText(tr("Passkey {passkey}").format(passkey=config["di2"]["passkey"]))
+    w.di2_settings_hint.setVisible(busy or connecting)
+    # The tray names the setting; the button shows its value and changes it.
+    w.di2_passkey.setText(config["di2"]["passkey"])
     w.di2_passkey.setAccessibleName(tr("Change the Di2 passkey"))
     w.devices_choice.setEnabled(not (connecting or stopping))
     names = " · ".join(key_name(key) for key in sorted(link["pressed"] or link["last_pressed"]))
@@ -288,7 +288,9 @@ def choose_di2_input(w, value):
         w.di2_input.setCurrentIndex(w.di2_input.findData(w.controller.config["di2"]["input"]))
         w.di2_input.blockSignals(blocked)
     elif value == "dfly":
-        w.dfly_guide.toggle.setChecked(True)  # the channels need setting up once in E-TUBE
+        w.controller_guides.open_guide("dfly")  # the channels need setting up once in E-TUBE
+    elif w.controller_guides.current == "dfly":
+        w.controller_guides.open_guide("di2")
     w.refresh()
 
 

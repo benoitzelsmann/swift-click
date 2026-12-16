@@ -224,7 +224,7 @@ BUTTON_ICONS = {
     "Capture position": "target", "Manage presses": "sliders", "Manage routines": "routine",
     "Advanced routines": "routine", "Open settings": "settings", "Choose destination": "window",
     "Back": "back", "Action types": "back", "Change folder": "folder", "Open folder": "open",
-    "Take a screenshot": "camera", "Start recording": "record",
+    "Take a screenshot": "camera", "Start recording": "record", "Copy": "copy",
 }
 DANGER_BUTTONS = {"Delete", "Remove"}
 
@@ -1275,9 +1275,11 @@ def action_button(button, text, primary, enabled=True):
 
 
 def build_controller_page(w):
-    from swift_click.ui.connection_help import CONTROLLER_STEPS, Disclosure, GuidePanel
+    from swift_click.ui.card_parts import (CardFooter, CardTray, GuideDrawer, GuideHost, card_label, icon_button,
+                                           sectioned_card)
+    from swift_click.ui.connection_help import CONTROLLER_STEPS, StepGuide
     from swift_click.ui.controls import ChoiceGroup
-    from swift_click.ui.devices_view import build_devices, build_di2_card, build_di2_guide, build_dfly_guide
+    from swift_click.ui.devices_view import build_devices, build_di2_card, build_di2_guides
     page, box = make_page("Controller")
     box.setSpacing(14)
     # The landing page carries the new-version notices: the question asked once, then the offer.
@@ -1285,10 +1287,11 @@ def build_controller_page(w):
     build_update_notices(w, box)
     box.addWidget(question("Which controller do you use?"))
     box.addWidget(build_devices(w))
-    surface, content = card()
+    # Every controller card: name and state with its Guide, Settings and Connect buttons, the
+    # everyday option, the rare settings opened in place, and what the controller sends at its foot.
+    w.controller_guides = GuideDrawer()
+    surface, content, outer = sectioned_card(card)
     w.click_card = surface
-    content.setContentsMargins(20, 18, 20, 18)
-    content.setSpacing(14)
     line = QHBoxLayout()
     line.setSpacing(16)
     w.click_photo = PhotoTile()
@@ -1302,25 +1305,22 @@ def build_controller_page(w):
     info.addWidget(w.ble_status)
     w.ble_details = label("", "muted")
     info.addWidget(w.ble_details)
-    w.received_buttons = label("Button input · waiting for a connection", "muted")
-    w.received_buttons.setStyleSheet("font-size:13px")
-    info.addSpacing(6)
-    info.addWidget(w.received_buttons)
     info.addStretch()
     line.addLayout(info, 1)
+    w.click_guide_button = icon_button("help", "Zwift Click guide")
+    w.click_settings_button = icon_button("settings", "Zwift Click settings")
     w.connect_button = push("Connect", lambda: toggle_click(w), True)
     w.connect_button.setToolTip("Press a button to wake the controller.")
-    line.addWidget(w.connect_button, 0, Qt.AlignmentFlag.AlignTop)
+    line.addLayout(card_buttons(w.click_guide_button, w.click_settings_button, w.connect_button))
     content.addLayout(line)
     w.maintenance = ToggleSwitch("Keep awake")
     w.maintenance.setChecked(w.controller.maintenance_allowed)
     w.maintenance.clicked.connect(w.choose_maintenance)
     content.addWidget(w.maintenance)
-    box.addWidget(surface)
 
     # Click V2 left pods need Zwift's daily server-signed unlock, so only the
     # right pod and the Click V1 are offered.
-    w.click_advanced = Disclosure("Advanced · model, forget this controller")
+    w.click_settings = CardTray(w.click_settings_button)
     w.model_choice = ChoiceGroup(translate=True)
     w.model_choice.setAccessibleName("Controller")
     for text, value in (("Auto-detect", "auto"), ("Zwift Click V1", "click_v1"),
@@ -1328,26 +1328,52 @@ def build_controller_page(w):
         w.model_choice.addItem(text, value)
     w.model_choice.setCurrentIndex(max(0, w.model_choice.findData(w.controller.config.get("preferred_model", "auto"))))
     w.model_choice.currentIndexChanged.connect(lambda _: w.choose_preferred_model(w.model_choice.currentData()))
-    w.click_advanced.body.addWidget(label("Model", "muted"))
-    w.click_advanced.body.addWidget(w.model_choice)
+    w.click_settings.body.addWidget(card_label("Model"))
+    w.click_settings.body.addWidget(w.model_choice)
     w.forget_button = push("Forget this controller", w.forget_controller)
+    danger_button(w.forget_button)
     w.forget_button.setToolTip("Clear the saved controller so the next Connect searches again.")
-    w.click_advanced.body.addWidget(w.forget_button, alignment=Qt.AlignmentFlag.AlignLeft)
-    box.addWidget(w.click_advanced)
-    w.controller_guide = GuidePanel("controller", CONTROLLER_STEPS, title="Controller guide")
+    w.click_settings.body.addWidget(w.forget_button, alignment=Qt.AlignmentFlag.AlignLeft)
+    w.click_settings_hint = label("Disconnect to change these settings.", "muted")
+    w.click_settings.body.addWidget(w.click_settings_hint)
+    outer.addWidget(w.click_settings)
+    w.received_buttons = label("Button input · waiting for a connection", "muted")
+    outer.addWidget(CardFooter(w.received_buttons))
+    box.addWidget(surface)
     box.addWidget(build_di2_card(w))
-    # Both guides after both cards, so the Di2 card sits right below the Click card.
-    box.addWidget(w.controller_guide)
-    box.addWidget(build_di2_guide(w))
-    box.addWidget(build_dfly_guide(w))
     box.addStretch(1)
-    return scroll_page(page)
+
+    drawer = w.controller_guides
+    drawer.add("controller", "Zwift Click guide", StepGuide(CONTROLLER_STEPS))
+    w.controller_guide = drawer.guides["controller"]
+    build_di2_guides(w, drawer)
+    drawer.attach(w.click_guide_button, ("controller",), lambda: "controller")
+    return GuideHost(scroll_page(page), drawer)
+
+
+def danger_button(button):
+    """A button that erases something: red ink and a bin."""
+    button.setObjectName("danger")
+    button.setIcon(icon("trash", role="danger"))
+    button.setIconSize(QSize(16, 16))
+    return button
+
+
+def card_buttons(*buttons):
+    """The buttons at the top right of a card, side by side."""
+    row = QHBoxLayout()
+    row.setSpacing(8)
+    for button in buttons:
+        row.addWidget(button, 0, Qt.AlignmentFlag.AlignTop)
+    row.setAlignment(Qt.AlignmentFlag.AlignTop)
+    return row
 
 
 def build_riding_app_page(w):
     from swift_click.core import riding_app
     from swift_click.ui.app_link import APP_CHOICES, INCYCLIST_GUIDE, TPV_GUIDE, choose_app, current_app
-    from swift_click.ui.connection_help import MYWHOOSH_STEPS, Disclosure, GuidePanel
+    from swift_click.ui.card_parts import GuideDrawer, GuideHost, TextGuide, icon_button
+    from swift_click.ui.connection_help import MYWHOOSH_STEPS, StepGuide
     from swift_click.ui.controls import ChoiceGroup
     from swift_click.ui.icons import app_logo, badge
     riding_app.set_current(current_app(w.preferences))
@@ -1393,16 +1419,12 @@ def build_riding_app_page(w):
     w.game_hint.hide()
     info.addWidget(w.game_hint)
     line.addLayout(info, 1)
-    buttons = QHBoxLayout()
-    buttons.setSpacing(8)
     # Opens the app chosen above.
+    w.app_guide_button = icon_button("help", "Riding app guide")
     w.open_game_button = push("Open MyWhoosh", lambda: w.launch(w.open_riding_app()))
     w.open_game_button.setIconSize(QSize(18, 18))
     w.start_button = push("Connect", lambda: toggle_link(w), True)
-    buttons.addWidget(w.open_game_button)
-    buttons.addWidget(w.start_button)
-    line.addLayout(buttons)
-    line.setAlignment(buttons, Qt.AlignmentFlag.AlignTop)
+    line.addLayout(card_buttons(w.app_guide_button, w.open_game_button, w.start_button))
     items.addLayout(line)
     # Only when the link is in error: it normally mends itself.
     w.recover_button = push("Restore the app link", lambda: w.launch(w.recover_link()))
@@ -1411,23 +1433,14 @@ def build_riding_app_page(w):
     items.addWidget(w.recover_button, alignment=Qt.AlignmentFlag.AlignLeft)
     box.addWidget(frame)
 
-    # The guide of the app chosen above; its options and the network adapter are in Settings.
-    w.game_guide = GuidePanel("mywhoosh", MYWHOOSH_STEPS, title="MyWhoosh guide")
-    box.addWidget(w.game_guide)
-    w.tpv_guide = Disclosure("TPV guide")
-    for step in TPV_GUIDE:
-        text = label(step)
-        text.setTextFormat(Qt.TextFormat.RichText)
-        w.tpv_guide.body.addWidget(text)
-    box.addWidget(w.tpv_guide)
-    w.incyclist_guide = Disclosure("Incyclist guide")
-    for step in INCYCLIST_GUIDE:
-        text = label(step)
-        text.setTextFormat(Qt.TextFormat.RichText)
-        w.incyclist_guide.body.addWidget(text)
-    box.addWidget(w.incyclist_guide)
     box.addStretch(1)
-    return scroll_page(page)
+    # The guide of the app chosen above, beside the page; its options and the network adapter are in Settings.
+    w.app_guides = GuideDrawer()
+    w.game_guide = w.app_guides.add("mywhoosh", "MyWhoosh guide", StepGuide(MYWHOOSH_STEPS))
+    w.tpv_guide = w.app_guides.add("tpv", "TPV guide", TextGuide(TPV_GUIDE))
+    w.incyclist_guide = w.app_guides.add("incyclist", "Incyclist guide", TextGuide(INCYCLIST_GUIDE))
+    w.app_guides.attach(w.app_guide_button, tuple(w.app_guides.guides), lambda: current_app(w.preferences))
+    return GuideHost(scroll_page(page), w.app_guides)
 
 
 def build_riding_settings(w, box):
@@ -1496,9 +1509,8 @@ def build_riding_settings(w, box):
 
 
 def build_buttons_page(w):
-    from swift_click.ui.connection_help import Disclosure
     from swift_click.ui.controls import ChoiceGroup
-    from swift_click.ui.timing_view import TimingSettings
+    from swift_click.ui.timing_view import TimingSettings, timing_dialog
     from swift_click.ui.profiles_view import ProfileBar
     page, box = make_page("Controller buttons", "")
     # Saved sets of assignments, each for one riding app.
@@ -1532,14 +1544,34 @@ def build_buttons_page(w):
     w.editor = ControllerEditor(w.bindings, w)
     w.editor.restore.clicked.connect(w.restore_assignments)
     content.addWidget(w.editor, 1)
-    # The timings that tell a double press or a long press from a simple one.
-    w.timing_disclosure = Disclosure("Gesture timings")
+    # The timings that tell a double press or a long press from a simple one: a button beside
+    # Manage presses opens them in a window of their own.
     w.timing_settings = TimingSettings(w)
-    w.timing_disclosure.body.addWidget(w.timing_settings)
-    box.addWidget(w.timing_disclosure)
+    timing_dialog(w)
+    w.timing_button = push("Timings", lambda: open_timings(w))
+    w.timing_button.setAccessibleName("Gesture timings")
+    w.timing_button.setIcon(icon("clock"))
+    w.timing_button.setIconSize(QSize(16, 16))
+    grid = w.editor.grid
+    grid.removeWidget(w.editor.manage)
+    presses = QWidget()
+    presses_row = QHBoxLayout(presses)
+    presses_row.setContentsMargins(0, 0, 0, 0)
+    presses_row.setSpacing(8)
+    presses_row.addWidget(w.editor.manage)
+    presses_row.addWidget(w.timing_button)
+    grid.addWidget(presses, 0, 0, 1, 3, Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
     # The editor hugs its cards; a tall window leaves the free space below, not inside the card.
     box.addStretch(1)
     return scroll_page(page)
+
+
+def open_timings(w):
+    """The gesture timings in their own window, starting from the saved values."""
+    from swift_click.core.settings import TIMING_DEFAULTS
+    from swift_click.ui.timing_view import timing_dialog
+    w.timing_settings.load(w.controller.config.get("timings", TIMING_DEFAULTS))
+    timing_dialog(w).open()
 
 
 def toggle_click(w):
@@ -1659,9 +1691,6 @@ def refresh_ui(w):
         w.windows_page.set_result(w.controller.windows.result)
     if w.routines_page.testing:
         w.routines_page.result.setText(w.controller.windows.result)
-    t = config["timings"]
-    w.timing_disclosure.toggle.setText(
-        f"Gesture timings · double press {t['double_ms']} ms, long press {t['long_ms']} ms")
     from swift_click.core import riding_app
     w.open_game_button.setEnabled(not w.opening_game and not w.closing)
     w.open_game_button.setText("Opening…" if w.opening_game else "Open {app}".format(app=riding_app.name()))
@@ -1701,6 +1730,7 @@ def refresh_ui(w):
                   not busy and not w.connecting_ble, not (w.connecting_ble or stopping))
     idle = not (busy or w.connecting_ble or stopping or w.controller.oad_pending)
     w.model_choice.setEnabled(idle)
+    w.click_settings_hint.setVisible(busy or w.connecting_ble)
     w.forget_button.setEnabled(idle and bool(w.controller.config["address"]))
     set_live(w.click_card, status["connected"])
     w.click_photo.show_model(model, status["connected"])

@@ -20,12 +20,12 @@ HINTS = {riding_app.MYWHOOSH: "In MyWhoosh, click the OpenBikeControl handlebar,
          riding_app.INCYCLIST: "In Incyclist, open the pairing screen and turn on Swift Click under Controller.",
          riding_app.TPV: "In TPV, open the pairing screen and choose Swift Click."}
 TPV_GUIDE = (
-    "<b>1. Click Connect</b> above to start the Swift Click connection.",
+    "<b>1. Click Connect</b> on the card to start the Swift Click connection.",
     "<b>2. In TPV,</b> open the pairing screen and choose <b>Swift Click</b>.",
     "<b>3. Check</b> that Swift Click shows <b>Connected</b>, then assign gears under <b>Buttons</b>.",
 )
 INCYCLIST_GUIDE = (
-    "<b>1. Click Connect</b> above to start the Swift Click connection.",
+    "<b>1. Click Connect</b> on the card to start the Swift Click connection.",
     ("<b>2. In Incyclist,</b> open the pairing screen: <b>Swift Click</b> appears under <b>Controller</b>. "
      "Turn it on."),
     "<b>3. Check</b> that Swift Click shows <b>Connected</b>, then assign buttons under <b>Buttons</b>.",
@@ -180,10 +180,12 @@ def refresh_app_card(w, running):
     # The same card for every app; only MyWhoosh has a picture guide and options of its own.
     whoosh = app == riding_app.MYWHOOSH
     w.service_note.setVisible(whoosh)
-    w.game_guide.setVisible(whoosh)
     w.mywhoosh_options.setVisible(whoosh)
-    w.incyclist_guide.setVisible(app == riding_app.INCYCLIST)
-    w.tpv_guide.setVisible(app == riding_app.TPV)
+    # An open guide follows the app chosen.
+    w.app_guides.follow(app)
+    guide_name = "{app} guide".format(app=riding_app.name())
+    w.app_guide_button.setToolTip(guide_name)
+    w.app_guide_button.setAccessibleName(guide_name)
     links = getattr(w, "guide_links", {})
     if links:
         for key, link in links.items():

@@ -258,12 +258,14 @@ class DesktopTests(unittest.TestCase):
 
     def test_timing_editor_saves_and_resets_without_resetting_buttons(self):
         from swift_click.core.settings import TIMING_DEFAULTS
-        # The timings live under the button editor, folded until asked for.
+        # A button beside Manage presses opens the timings in their own window.
         show_page(self.window,PAGE_BUTTONS)
-        self.assertFalse(self.window.timing_disclosure.content.isVisible())
-        self.assertIn("double press 300 ms", self.window.timing_disclosure.toggle.text())
-        self.window.timing_disclosure.toggle.click()
+        self.assertFalse(self.window.timing_dialog.isVisible())
+        self.assertTrue(self.window.timing_button.isVisible())
+        self.assertEqual(self.window.timing_button.accessibleName(), "Gesture timings")
+        self.window.timing_button.click()
         self.qt.processEvents()
+        self.assertTrue(self.window.timing_dialog.isVisible())
         panel=self.window.timing_settings
         for field in panel.fields.values():
             self.assertGreater(field.lineEdit().width(),50)
@@ -290,6 +292,11 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(self.window.controller.config['timings'],TIMING_DEFAULTS)
         panel.fields['long_ms'].setValue(2000)
         self.assertGreaterEqual(panel.fields['hold_ms'].value(),2100)
+        # Save closed the window; opening it again starts from the saved values.
+        self.assertFalse(self.window.timing_dialog.isVisible())
+        self.window.timing_button.click()
+        self.assertEqual(panel.values(),TIMING_DEFAULTS)
+        self.window.timing_dialog.reject()
 
     def test_browser_tab_target_is_saved_without_a_temporary_handle(self):
         from swift_click.ui.desktop import PAGE_WINDOWS
@@ -1016,48 +1023,57 @@ class DesktopTests(unittest.TestCase):
         self.assertTrue(self.window.nav[PAGE_MOUSE].isChecked())
         self.assertTrue(self.window.mouse_page.edit.isVisible())
 
-    def test_guides_preserve_real_connection_state_and_remember_visibility(self):
-        from swift_click.ui.connection_help import MYWHOOSH_STEPS, GuidePanel
-        guide = self.window.game_guide
-        self.assertFalse(guide.toggle.isChecked())
-        guide.toggle.click()
+    def test_guides_open_beside_the_page_and_leave_the_connection_alone(self):
+        w = self.window
+        show_page(w, PAGE_RIDING_APP)
+        drawer = w.app_guides
+        self.assertFalse(drawer.isVisible())
+        w.app_guide_button.click()
+        self.assertTrue(drawer.isVisible())
+        self.assertEqual(drawer.current, "mywhoosh")
+        self.assertTrue(w.app_guide_button.isChecked())
+        guide = w.game_guide
         self.assertFalse(guide.previous.isEnabled())
         for index in range(len(guide.steps)):
             self.assertEqual(guide.index, index)
             self.assertFalse(guide.image.source.isNull())
             guide.next.click()
-        self.assertFalse(guide.toggle.isChecked())
-        self.assertEqual(self.window.game_status.text(), "Not connected")
-        reopened = GuidePanel("mywhoosh", MYWHOOSH_STEPS)
-        self.assertFalse(reopened.toggle.isChecked())
-        reopened.toggle.click()
-        self.assertTrue(reopened.toggle.isChecked())
-        reopened.deleteLater()
+        # Close guide, on the last step, closes the panel.
+        self.assertFalse(drawer.isVisible())
+        self.assertFalse(w.app_guide_button.isChecked())
+        self.assertEqual(w.game_status.text(), "Not connected")
+        # Opened again, it starts over.
+        w.app_guide_button.click()
+        self.assertEqual(guide.index, 0)
+        w.app_guide_button.click()
+        self.assertFalse(drawer.isVisible())
 
     def test_controller_help_stays_out_of_the_connection_controls(self):
-        show_page(self.window, PAGE_CONTROLLER)
-        guide = self.window.controller_guide
-        self.assertFalse(guide.content.isVisible())
-        self.assertTrue(self.window.connect_button.isVisible())
-        self.assertTrue(self.window.maintenance.isVisible())
-        guide.toggle.click()
-        self.assertTrue(guide.content.isVisible())
-        self.assertEqual(self.window.ble_status.text(), "Not connected")
+        w = self.window
+        show_page(w, PAGE_CONTROLLER)
+        self.assertFalse(w.controller_guides.isVisible())
+        w.click_guide_button.click()
+        self.assertTrue(w.controller_guides.isVisible())
+        # The page stays usable beside the guide.
+        self.assertTrue(w.connect_button.isVisible())
+        self.assertTrue(w.maintenance.isVisible())
+        self.assertEqual(w.ble_status.text(), "Not connected")
 
-    def test_closing_a_guide_keeps_focus_on_its_header(self):
-        show_page(self.window,PAGE_CONTROLLER)
-        guide = self.window.controller_guide
-        guide.toggle.click()
-        guide.go(len(guide.steps)-1)
+    def test_closing_a_guide_gives_focus_back_to_its_card_button(self):
+        w = self.window
+        show_page(w, PAGE_CONTROLLER)
+        w.click_guide_button.click()
+        guide = w.controller_guide
+        guide.go(len(guide.steps) - 1)
         guide.next.setFocus(Qt.FocusReason.OtherFocusReason)
         guide.next.click()
-        self.assertFalse(guide.content.isVisible())
-        self.assertEqual(self.qt.focusWidget(),guide.toggle)
+        self.assertFalse(w.controller_guides.isVisible())
+        self.assertEqual(self.qt.focusWidget(), w.click_guide_button)
 
     def test_pointer_has_no_outline_and_keyboard_focus_remains_visible(self):
         show_page(self.window, PAGE_CONTROLLER)
         self.qt.processEvents()
-        toggle = self.window.controller_guide.toggle
+        toggle = self.window.click_settings_button
         before = toggle.grab().toImage()
         for _ in range(3):
             QTest.mouseClick(toggle, Qt.MouseButton.LeftButton)
@@ -1065,10 +1081,10 @@ class DesktopTests(unittest.TestCase):
             QTest.mouseClick(toggle, Qt.MouseButton.LeftButton)
             self.qt.processEvents()
             QTest.qWait(30)
-        self.assertFalse(self.window.controller_guide.content.isVisible())
+        self.assertFalse(self.window.click_settings.isVisible())
         self.assertEqual(toggle.grab().toImage(), before)
-        self.window.click_advanced.toggle.setFocus(Qt.FocusReason.OtherFocusReason)
-        QTest.keyClick(self.window.click_advanced.toggle, Qt.Key.Key_Tab)
+        self.window.click_guide_button.setFocus(Qt.FocusReason.OtherFocusReason)
+        QTest.keyClick(self.window.click_guide_button, Qt.Key.Key_Tab)
         self.assertEqual(self.qt.focusWidget(), toggle)
         self.assertNotEqual(toggle.grab().toImage(),before)
         self.window.maintenance.setFocus(Qt.FocusReason.TabFocusReason)

@@ -79,7 +79,7 @@ switch windows manually, the routine stops instead of pulling focus back.
 
 Choose **Manage presses** on the Buttons page: a check box appears beside each gesture.
 Enable only the gestures you need, then choose **Done**. Simple reacts on release.
-The following durations are defaults; edit them under **Gesture timings**, below the button editor.
+The following durations are defaults; edit them under **Timings**, beside **Manage presses** on the Buttons page.
 Double adds up to 300 ms of waiting to Simple. Long reacts on release after 650 ms.
 Continuous hold begins at 1.5 seconds and excludes the other gestures. Without
 Long, an earlier release remains Simple; without Long or Hold, a prolonged press
@@ -91,7 +91,7 @@ and do not depend on the foreground window.
 
 Media also includes **Mute / unmute**, which toggles the system output mute once.
 Assign it to Simple, Double or Long; it is excluded from Continuous hold. Gesture
-timing details are displayed under **Gesture timings** on the Buttons page. The old direct Switch
+timing details are displayed under **Timings** on the Buttons page. The old direct Switch
 windows shortcut is no longer offered; add a Switch step to a named routine instead.
 
 ## Keyboard shortcuts
@@ -135,8 +135,8 @@ and **Take a screenshot** and **Start recording** to try the settings without a 
 
 ## Adjustable durations
 
-Use **Gesture timings** on the Buttons page to change the following values and
-choose **Save**. **Reset timings** fills in the defaults; save to confirm the reset.
+Use **Timings** on the Buttons page to change the following values and
+choose **Save**, which closes the window. **Reset timings** fills in the defaults; save to confirm the reset.
 
 | Setting | Default | Range |
 | --- | --- | --- |
