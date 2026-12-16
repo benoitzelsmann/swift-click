@@ -3,7 +3,6 @@
 import copy
 
 from PySide6.QtCore import (
-    QEvent,
     QRectF,
     QTimer,
     QSize,
@@ -317,7 +316,6 @@ class AssignmentButton(KeyboardButton):
     def render_text(self):
         """Words wrapped on up to three lines; a narrow field drops its symbol before cutting a word."""
         symbol = getattr(self, "symbol", None)
-        self.rendering = True
         if self.styleSheet():
             self.setStyleSheet("")
         lines, whole = self.wrap(max(0, self.width() - 36))
@@ -347,18 +345,10 @@ class AssignmentButton(KeyboardButton):
         height = (28, 48, 66)[len(lines) - 1]
         if self.height() != height or self.minimumHeight() != height:
             self.setFixedHeight(height)
-        self.rendering = False
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self.render_text()
-
-    def changeEvent(self, event):
-        super().changeEvent(event)
-        # The theme's font can arrive after the text was laid out: lay it out again with it.
-        if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange) and not getattr(self, "rendering", False) \
-                and getattr(self, "full_text", ""):
-            self.render_text()
 
 
 class ControllerImage(QWidget):
@@ -1082,6 +1072,19 @@ class ControllerEditor(QWidget):
                 frame.setFixedWidth(width)
             # Narrower cards make a narrower page: let it follow, even if they changed while it was hidden.
             refit_page(self)
+        # The fields learn their final width once the cards' layouts settle: lay the names out then.
+        if not getattr(self, "relabel_queued", False):
+            self.relabel_queued = True
+            QTimer.singleShot(0, self, self.relabel)
+
+    def relabel(self):
+        self.relabel_queued = False
+        for frame in self.cards.values():
+            if frame.layout() is not None:
+                frame.layout().activate()
+        for caption, field in self.gesture_rows.values():
+            if field.full_text:
+                field.render_text()
 
     def arrange(self, force=False):
         """Place the cards around the picture, always: their labels wrap rather than move away."""
