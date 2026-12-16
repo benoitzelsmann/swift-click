@@ -27,6 +27,10 @@ class ProfileBar(QFrame):
         self.choice.setAccessibleName("Configuration")
         self.choice.currentIndexChanged.connect(self.chosen)
         row.addWidget(self.choice, 1)
+        # A single configuration reads as its name: there is nothing to choose between.
+        self.single = label("")
+        self.single.setWordWrap(False)
+        row.addWidget(self.single, 1, Qt.AlignmentFlag.AlignVCenter)
         self.actions = {}
         for name, text, callback in (("plus", "New", self.new), ("edit", "Rename", self.rename),
                                      ("trash", "Delete", self.delete)):
@@ -55,61 +59,89 @@ class ProfileBar(QFrame):
         self.trailing = (line, widget)
 
     def reload(self):
-        """Rebuild the chips when the configurations or their names change."""
+        """Rebuild the chips when the chosen app's configurations or their names change.
+
+        Only the riding app in use has its configurations shown; the others stay saved."""
         from swift_click.ui.icons import app_logo
         config = self.w.controller.config
-        shown = tuple((ident, profile["name"], profile["app"]) for ident, profile in profiles.ordered(config))
+        app = riding_app.current()
+        shown = tuple((ident, profiles.label(profile), profiles.is_default(profile))
+                      for ident, profile in profiles.ordered(config, app))
         if shown != self.shown:
             self.shown = shown
             blocked = self.choice.blockSignals(True)
             self.choice.clear()
-            for ident, name, app in shown:
+            for ident, name, default in shown:
                 self.choice.addItem(name, ident)
                 chip = self.choice.buttons[-1]
                 chip.setIcon(app_logo(app))
                 chip.setIconSize(QSize(18, 18))
-                chip.setToolTip(tr("{name} · for {app}").format(name=name, app=riding_app.name(app)))
+                show_name(chip, name, default, app)
             self.choice.blockSignals(blocked)
+            if len(shown) == 1:
+                show_name(self.single, *shown[0][1:], app)
         blocked = self.choice.blockSignals(True)
         self.choice.setCurrentIndex(self.choice.findData(config["profile"]))
         self.choice.blockSignals(blocked)
+        self.choice.setVisible(len(shown) > 1)
+        self.single.setVisible(len(shown) == 1)
         self.actions["trash"].setEnabled(len(shown) > 1)
+        self.actions["trash"].setVisible(len(shown) > 1)
         self.setVisible(bool(shown))
+
+    def shown_name(self):
+        """The active configuration's name as shown, in the interface language."""
+        current = profiles.active(self.w.controller.config)
+        return tr(profiles.DEFAULT_LABEL) if profiles.is_default(current) else current["name"]
 
     def chosen(self, index):
         if index >= 0:
             choose_profile(self.w, self.choice.itemData(index))
 
     def new(self):
+        """A new configuration for the riding app in use."""
         app = riding_app.current()
-        names = {profile["name"] for profile in self.w.controller.config["profiles"].values()}
-        suggestion = next(name for number in range(1, 100)
-                          for name in [riding_app.name(app) if number == 1 else f"{riding_app.name(app)} {number}"]
-                          if name not in names)
+        config = self.w.controller.config
+        mine = profiles.ordered(config, app)
+        names = {profile["name"] for _, profile in mine} | {tr(profiles.DEFAULT_LABEL)}
+        suggestion = next(name for number in range(len(mine) + 1, len(mine) + 200)
+                          for name in [tr("Configuration {number}").format(number=number)] if name not in names)
         name = ask_name(self.w, "New configuration", suggestion)
         if name:
-            config, _ = profiles.create(self.w.controller.config, name, app)
+            config, _ = profiles.create(config, name, app)
             apply(self.w, config)
 
     def rename(self):
         config = self.w.controller.config
-        current = profiles.active(config)
-        if current is None:
+        if profiles.active(config) is None:
             return
-        name = ask_name(self.w, "Rename configuration", current["name"])
-        if name and name != current["name"]:
+        shown = self.shown_name()
+        name = ask_name(self.w, "Rename configuration", shown)
+        if name and name != shown:
             apply(self.w, profiles.rename(config, config["profile"], name), reload_bindings=False)
 
     def delete(self):
         from swift_click.ui.controls import confirm_dialog
         config = self.w.controller.config
         current = profiles.active(config)
-        if current is None or len(config["profiles"]) < 2:
+        if current is None or len(profiles.ordered(config, current["app"])) < 2:
             return
         if confirm_dialog(self.w, "Delete configuration",
-                          tr("Delete “{name}” and its button assignments?").format(name=current["name"]),
+                          tr("Delete “{name}” and its button assignments?").format(name=self.shown_name()),
                           accept="Delete"):
             apply(self.w, profiles.delete(config, config["profile"]))
+
+
+def show_name(widget, name, default, app):
+    """A configuration's name on a chip or label: "Default" follows the interface language, a name
+    the rider chose stays as typed."""
+    from swift_click.core.i18n import apply_widgets
+    widget.setText(name)
+    widget.setProperty("i18nUserText", not default)
+    # English sources, translated by apply_widgets now and again when the language changes.
+    app_name = riding_app.name(app)
+    widget.setToolTip(f"Default configuration for {app_name}" if default else f"{name} · for {app_name}")
+    apply_widgets(widget)
 
 
 def ask_name(w, title, current):

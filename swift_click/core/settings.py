@@ -54,7 +54,7 @@ OBC_ACTIONS = {"obc_brake": (0x1A,"Brake"), "obc_pause": (0x33,"Pause"), "obc_re
 ACTIONS.update(OBC_ACTIONS)
 ASSIGNABLE = tuple(ACTIONS)
 REPEATABLE = ("volume_down","volume_up","seek_back","seek_forward","whoosh_left","whoosh_right","obc_brake","none")
-CURRENT_SCHEMA = 7
+CURRENT_SCHEMA = 8
 # Screenshots and recordings: an empty folder means the default Videos/Swift Click folder.
 CAPTURE_SOURCES = ("mywhoosh", "screen")
 # folder_confirmed: the person has been asked where captures go (first Capture action).
@@ -210,7 +210,7 @@ def _validate(config):
     if timings['hold_ms'] < timings['long_ms']+100:
         raise ValueError("Continuous hold must start at least 100 ms after Long")
     schema = result.get("schema",1)
-    if type(schema) is not int or schema not in (1,2,3,4,5,6,7):
+    if type(schema) is not int or schema not in (1,2,3,4,5,6,7,8):
         raise ValueError("Unsupported configuration version")
     navigation = result.setdefault("navigation", {"press_ms":500})
     if not isinstance(navigation,dict):
@@ -386,6 +386,8 @@ def _validate(config):
         for kind,binding in gestures.items():
             check_binding(kind, binding, points, routines)
     validate_profiles(result, points, routines)
+    if schema < 8:
+        mark_default_profiles(result)
     return result
 
 
@@ -434,6 +436,7 @@ def validate_profiles(result, points, routines):
     profiles = result.setdefault("profiles", {})
     if not isinstance(profiles, dict):
         raise ValueError("Invalid configurations")
+    flagged = set()
     for ident, profile in profiles.items():
         if not isinstance(ident, str) or str(uuid.UUID(ident)) != ident or not isinstance(profile, dict):
             raise ValueError("Invalid configuration")
@@ -446,9 +449,27 @@ def validate_profiles(result, points, routines):
         if type(used) is not int or used < 0:
             raise ValueError("Invalid configuration")
         buttons, enabled = stored_assignments(profile.get("buttons"), profile.get("enabled"), points, routines)
-        profiles[ident] = {"name": name, "app": profile["app"], "used": used, "buttons": buttons, "enabled": enabled}
+        clean = {"name": name, "app": profile["app"], "used": used, "buttons": buttons, "enabled": enabled}
+        # The built-in configuration of its app, shown as "Default": one per app at most.
+        if profile.get("default") is True and profile["app"] not in flagged:
+            flagged.add(profile["app"])
+            clean["default"] = True
+        profiles[ident] = clean
     if result.setdefault("profile", "") not in profiles:
         result["profile"] = ""
+
+
+def mark_default_profiles(result):
+    """Schema 8: the configuration Swift Click made for each app was named after the app; it now
+    shows as "Default". The stored name and the assignments stay; configurations the rider named
+    keep their names."""
+    from swift_click.core.riding_app import NAMES
+    flagged = {profile["app"] for profile in result["profiles"].values() if profile.get("default")}
+    for profile in result["profiles"].values():
+        app = profile["app"]
+        if app not in flagged and profile["name"].strip() == NAMES[app]:
+            flagged.add(app)
+            profile["default"] = True
 
 
 def write_config(path, config):

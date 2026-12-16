@@ -161,37 +161,82 @@ class RidingAppWindowTests(unittest.TestCase):
         # TPV starts from its own defaults; the junction button stays with the MyWhoosh configuration.
         self.assertEqual(w.bindings["a", "short"].action, "obc_hud")
         self.assertEqual(w.bindings["z", "short"].action, "obc_camera")
-        self.assertEqual(w.profile_bar.choice.currentText(), "TPV")
+        # Only TPV's configuration is offered, under the name "Default".
+        self.assertEqual(w.profile_bar.choice.count(), 1)
+        self.assertEqual(w.profile_bar.single.text(), "Default")
+        self.assertIn("TPV", w.profile_bar.single.toolTip())
         w.service_choice.choose(w.service_choice.findData("mywhoosh"))
         self.assertEqual(w.bindings["a", "short"].action, "junction_left")
+        self.assertEqual(w.profile_bar.choice.count(), 1)
+        self.assertEqual(w.profile_bar.choice.currentText(), "Default")
 
-    def test_choosing_a_configuration_of_the_other_app_switches_the_app(self):
+    def test_a_configuration_of_the_other_app_coming_back_switches_the_app(self):
         from swift_click.core import profiles
+        from swift_click.ui.profiles_view import choose_profile
         w = self.window
         config = profiles.for_app(w.controller.config, "tpv", "TPV")
         config = profiles.for_app(config, "mywhoosh", "MyWhoosh")
         w.controller.save(config)
         w.profile_bar.reload()
         tpv = next(ident for ident, p in config["profiles"].items() if p["app"] == "tpv")
-        w.profile_bar.choice.choose(w.profile_bar.choice.findData(tpv))
+        # Hidden while MyWhoosh rides.
+        self.assertEqual(w.profile_bar.choice.findData(tpv), -1)
+        choose_profile(w, tpv)
         self.assertEqual(w.controller.config["profile"], tpv)
         self.assertEqual(current_service(w.preferences), DIRECT_CONNECT)
         self.assertEqual(w.service_choice.currentData(), "tpv")
         self.assertEqual(w.open_game_button.text(), "Open TPV")
+        self.assertEqual(w.profile_bar.choice.findData(tpv), 0)
+        self.assertEqual(w.profile_bar.choice.count(), 1)
 
     def test_new_rename_and_delete_a_configuration(self):
         w = self.window
-        with patch("swift_click.ui.profiles_view.ask_name", return_value="ERG"):
-            w.profile_bar.actions["plus"].click()
-        self.assertEqual(w.profile_bar.choice.currentText(), "ERG")
-        self.assertTrue(w.profile_bar.actions["trash"].isEnabled())
+        bar = w.profile_bar
+        # A single configuration reads as its name, with nothing to delete.
+        self.assertTrue(bar.choice.isHidden())
+        self.assertFalse(bar.single.isHidden())
+        self.assertEqual(bar.single.text(), "Default")
+        self.assertTrue(bar.actions["trash"].isHidden())
+        with patch("swift_click.ui.profiles_view.ask_name", return_value="ERG") as ask:
+            bar.actions["plus"].click()
+        self.assertEqual(ask.call_args.args[2], "Configuration 2")
+        self.assertEqual(bar.choice.currentText(), "ERG")
+        self.assertEqual([button.text() for button in bar.choice.buttons], ["Default", "ERG"])
+        self.assertFalse(bar.choice.isHidden())
+        self.assertTrue(bar.single.isHidden())
+        self.assertTrue(bar.actions["trash"].isEnabled())
+        self.assertFalse(bar.actions["trash"].isHidden())
+        self.assertEqual(w.controller.config["profiles"][w.controller.config["profile"]]["app"], "mywhoosh")
         with patch("swift_click.ui.profiles_view.ask_name", return_value="Free ride"):
-            w.profile_bar.actions["edit"].click()
-        self.assertEqual(w.profile_bar.choice.currentText(), "Free ride")
+            bar.actions["edit"].click()
+        self.assertEqual(bar.choice.currentText(), "Free ride")
         with patch("swift_click.ui.controls.confirm_dialog", return_value=True):
-            w.profile_bar.actions["trash"].click()
-        self.assertEqual(w.profile_bar.choice.currentText(), "MyWhoosh")
-        self.assertFalse(w.profile_bar.actions["trash"].isEnabled())
+            bar.actions["trash"].click()
+        self.assertEqual(bar.single.text(), "Default")
+        self.assertFalse(bar.actions["trash"].isEnabled())
+        self.assertTrue(bar.actions["trash"].isHidden())
+
+    def test_renaming_the_default_configuration_keeps_the_new_name(self):
+        w = self.window
+        with patch("swift_click.ui.profiles_view.ask_name", return_value="Default") as ask:
+            w.profile_bar.actions["edit"].click()
+        # Unchanged: still the built-in configuration.
+        self.assertEqual(ask.call_args.args[2], "Default")
+        self.assertTrue(w.controller.config["profiles"][w.controller.config["profile"]].get("default"))
+        with patch("swift_click.ui.profiles_view.ask_name", return_value="Hills"):
+            w.profile_bar.actions["edit"].click()
+        self.assertEqual(w.profile_bar.single.text(), "Hills")
+        self.assertNotIn("default", w.controller.config["profiles"][w.controller.config["profile"]])
+
+    def test_the_default_configuration_follows_the_language(self):
+        w = self.window
+        w.change_language("fr")
+        try:
+            self.assertEqual(w.profile_bar.single.text(), "Par défaut")
+            self.assertIn("par défaut", w.profile_bar.single.toolTip())
+        finally:
+            w.change_language("en")
+        self.assertEqual(w.profile_bar.single.text(), "Default")
 
     def test_first_launch_question_defaults_to_mywhoosh(self):
         with patch("swift_click.ui.app_link.QDialog.exec", return_value=1):

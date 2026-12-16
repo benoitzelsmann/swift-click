@@ -552,7 +552,7 @@ class RailTests(unittest.TestCase):
     # Settings keep their keys: only where they are edited moves
 
     def test_no_settings_key_changed(self):
-        self.assertEqual(CURRENT_SCHEMA, 7)
+        self.assertEqual(CURRENT_SCHEMA, 8)
         self.assertEqual(set(DEFAULT), TOP_LEVEL_KEYS)
         self.assertEqual(set(DEFAULT["navigation"]), {"press_ms", "route_via", "intensity_clicks"})
         self.assertEqual(set(DEFAULT["timings"]), {"double_ms", "long_ms", "hold_ms", "volume_repeat_ms",
@@ -571,7 +571,7 @@ class RailTests(unittest.TestCase):
         self.assertEqual(saved["navigation"]["press_ms"], 700)
         self.assertEqual(saved["navigation"]["intensity_clicks"], 5)
         self.assertEqual(set(saved), set(before))
-        self.assertEqual(saved["schema"], 7)
+        self.assertEqual(saved["schema"], CURRENT_SCHEMA)
         w.timing_settings.fields["double_ms"].setValue(420)
         w.timing_settings.persist()
         saved = json.loads((Path(self.temp.name) / "controller.json").read_text(encoding="utf8"))

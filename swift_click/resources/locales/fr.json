@@ -912,6 +912,8 @@
   "Delete configuration": "Supprimer la configuration",
   "Delete “{name}” and its button assignments?": "Supprimer « {name} » et ses affectations de boutons ?",
   "{name} · for {app}": "{name} · pour {app}",
+  "Default": "Par défaut",
+  "Default configuration for {app}": "Configuration par défaut pour {app}",
   "Keep at least one configuration.": "Gardez au moins une configuration.",
   "This configuration no longer exists.": "Cette configuration n’existe plus.",
   "Configuration name required (40 characters maximum)": "Nom de configuration requis (40 caractères maximum)",

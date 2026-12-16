@@ -82,6 +82,87 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(config["buttons"]["b"]["short"], "shift_down")
         self.assertEqual(list(config["profiles"]), [first])
 
+    def test_each_app_keeps_its_last_configuration(self):
+        config = fresh()
+        config = profiles.for_app(validate(config), "tpv", "TPV")
+        mywhoosh = next(ident for ident, p in config["profiles"].items() if p["app"] == "mywhoosh")
+        # The other app's only configuration is not deleted either.
+        with self.assertRaises(ValueError):
+            profiles.delete(config, mywhoosh)
+
+    def test_the_configurations_swift_click_makes_show_as_default(self):
+        config = fresh()
+        mywhoosh = profiles.active(config)
+        self.assertTrue(profiles.is_default(mywhoosh))
+        self.assertEqual(profiles.label(mywhoosh), "Default")
+        self.assertEqual(mywhoosh["name"], "MyWhoosh")
+        config = profiles.for_app(validate(config), "tpv", "TPV")
+        self.assertEqual(profiles.label(profiles.active(config)), "Default")
+        # One the rider makes keeps the name given.
+        config, erg = profiles.create(config, "ERG", "tpv")
+        self.assertFalse(profiles.is_default(config["profiles"][erg]))
+        self.assertEqual(profiles.label(config["profiles"][erg]), "ERG")
+        # The flag survives saving and loading.
+        loaded = validate(config)
+        self.assertEqual([profiles.label(p) for _, p in profiles.ordered(loaded)], ["Default", "Default", "ERG"])
+
+    def test_renaming_the_default_configuration_makes_it_the_riders(self):
+        config = fresh()
+        ident = config["profile"]
+        config = validate(profiles.rename(config, ident, "Mine"))
+        self.assertFalse(profiles.is_default(config["profiles"][ident]))
+        self.assertEqual(profiles.label(config["profiles"][ident]), "Mine")
+
+    def test_only_the_chosen_apps_configurations_are_listed(self):
+        config = fresh()
+        config, erg = profiles.create(config, "ERG", "mywhoosh")
+        config = profiles.for_app(validate(config), "tpv", "TPV")
+        self.assertEqual([p["name"] for _, p in profiles.ordered(config, "mywhoosh")], ["MyWhoosh", "ERG"])
+        self.assertEqual([p["app"] for _, p in profiles.ordered(config, "tpv")], ["tpv"])
+        self.assertEqual(len(profiles.ordered(config)), 3)
+
+    def test_schema_7_configurations_named_after_their_app_become_default(self):
+        config = fresh()
+        config = profiles.for_app(validate(config), "tpv", "TPV")
+        config = profiles.for_app(validate(config), "incyclist", "Incyclist")
+        config, mine = profiles.create(config, "Free ride", "mywhoosh")
+        config["buttons"]["a"]["short"] = "volume_up"
+        config = profiles.activate(config, mine)
+        for profile in config["profiles"].values():
+            profile.pop("default", None)
+        old = copy.deepcopy(config)
+        old["schema"] = 7
+        loaded = validate(old)
+        self.assertEqual(loaded["schema"], 8)
+        by_name = {p["name"]: p for p in loaded["profiles"].values()}
+        self.assertEqual(set(by_name), {"MyWhoosh", "TPV", "Incyclist", "Free ride"})
+        for name in ("MyWhoosh", "TPV", "Incyclist"):
+            self.assertTrue(profiles.is_default(by_name[name]), name)
+            self.assertEqual(profiles.label(by_name[name]), "Default")
+        # A configuration the rider named keeps its name; assignments are untouched.
+        self.assertFalse(profiles.is_default(by_name["Free ride"]))
+        self.assertEqual(loaded["profile"], mine)
+        for ident, profile in old["profiles"].items():
+            self.assertEqual(loaded["profiles"][ident]["buttons"], profile["buttons"])
+            self.assertEqual(loaded["profiles"][ident]["enabled"], profile["enabled"])
+        self.assertEqual(loaded["buttons"], old["buttons"])
+        # Once migrated, a renamed default is not turned back.
+        tpv = next(ident for ident, p in loaded["profiles"].items() if p["name"] == "TPV")
+        renamed = validate(profiles.rename(loaded, tpv, "TPV"))
+        self.assertFalse(profiles.is_default(renamed["profiles"][tpv]))
+
+    def test_one_default_per_app_and_a_malformed_flag_is_dropped(self):
+        config = fresh()
+        config, second = profiles.create(config, "Second", "mywhoosh")
+        config["profiles"][second]["default"] = True
+        first = next(iter(config["profiles"]))
+        loaded = validate(config)
+        self.assertTrue(profiles.is_default(loaded["profiles"][first]))
+        self.assertNotIn("default", loaded["profiles"][second])
+        config["profiles"][first]["default"] = "yes"
+        config["profiles"][second].pop("default")
+        self.assertNotIn("default", validate(config)["profiles"][first])
+
     def test_saved_configurations_are_repaired_rather_than_refused(self):
         config = fresh()
         stored = config["profiles"][config["profile"]]

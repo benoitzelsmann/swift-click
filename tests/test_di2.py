@@ -410,7 +410,7 @@ class DevicesSettingTests(unittest.TestCase):
             self.assertEqual(set(controller.config["buttons"]) & set(DI2_KEYS), set(DI2_KEYS))
             self.assertEqual(controller.config["di2"]["passkey"], "000000")
             self.assertEqual(path.with_name("controller.pre-v7.json").read_bytes(), raw)
-            self.assertEqual(json.loads(path.read_text(encoding="utf8"))["schema"], 7)
+            self.assertEqual(json.loads(path.read_text(encoding="utf8"))["schema"], CURRENT_SCHEMA)
 
 
 class ControllerTests(unittest.IsolatedAsyncioTestCase):

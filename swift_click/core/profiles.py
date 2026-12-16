@@ -1,14 +1,22 @@
-"""Named button configurations ("Free ride", "ERG", "TPV", "Incyclist"), each tied to one riding app.
+"""Named button configurations, each tied to one riding app.
 
 The active configuration's assignments are the live "buttons" and "enabled": they are what the
 controller uses and what the Buttons page edits. Its stored copy is brought up to date whenever
 another configuration becomes active, so editing never has to touch two places.
+
+The configuration Swift Click makes for an app is its built-in one, flagged "default": it shows as
+"Default" in the interface language until the rider renames it; its stored name (the app's name)
+is only a fallback. Only the chosen riding app's configurations are offered: the others stay saved,
+hidden, until their app is chosen again.
 """
 import copy
 import uuid
 
 from swift_click.core import riding_app
 from swift_click.core.settings import action_id
+
+# English source of a built-in configuration's name, translated where it is shown.
+DEFAULT_LABEL = "Default"
 
 
 # Ready-to-ride assignments, single presses only: a double press would delay every single one.
@@ -102,9 +110,19 @@ def _store_active(config):
         active.update(assignments(config))
 
 
-def ordered(config):
-    """Configurations in creation order, as (id, configuration)."""
-    return list(config["profiles"].items())
+def ordered(config, app=None):
+    """Configurations in creation order, as (id, configuration); only app's when app is given."""
+    return [(ident, profile) for ident, profile in config["profiles"].items() if app is None or profile["app"] == app]
+
+
+def is_default(profile):
+    """Whether this is the configuration Swift Click made for its app, never renamed."""
+    return profile.get("default") is True
+
+
+def label(profile):
+    """The name to show: "Default" (an English source string) for a built-in configuration."""
+    return DEFAULT_LABEL if is_default(profile) else profile["name"]
 
 
 def active(config):
@@ -117,16 +135,19 @@ def latest(config, app):
     return max(candidates)[1] if candidates else None
 
 
-def create(config, name, app, start=None):
+def create(config, name, app, start=None, default=False):
     """A new configuration made active, starting from start, or the current assignments usable with app.
 
-    A setup where no button does anything yet starts from the app's defaults."""
+    A setup where no button does anything yet starts from the app's defaults. default marks the
+    app's built-in configuration, the one Swift Click makes itself."""
     result = copy.deepcopy(config)
     _store_active(result)
     ident = str(uuid.uuid4())
     if start is None:
         start = defaults(app, result.get("model")) if unassigned(result) else adapted(assignments(result), app)
     result["profiles"][ident] = {"name": name.strip(), "app": app, "used": _next_use(result), **copy.deepcopy(start)}
+    if default:
+        result["profiles"][ident]["default"] = True
     result.update(start)
     result["profile"] = ident
     return result, ident
@@ -136,7 +157,7 @@ def ensure(config, app, name):
     """A configuration with an active one: the first is made from the assignments already in use."""
     if config["profile"] in config["profiles"]:
         return config
-    return create(config, name, app)[0]
+    return create(config, name, app, default=True)[0]
 
 
 def activate(config, ident):
@@ -156,26 +177,28 @@ def for_app(config, app, name):
     ident = latest(config, app)
     if ident is None:
         # A first configuration for this app starts ready to ride with it.
-        return create(config, name, app, defaults(app, config.get("model")))[0]
+        return create(config, name, app, defaults(app, config.get("model")), default=True)[0]
     return config if ident == config["profile"] else activate(config, ident)
 
 
 def rename(config, ident, name):
+    """A renamed configuration is the rider's own: a built-in one stops showing as "Default"."""
     result = copy.deepcopy(config)
     result["profiles"][ident]["name"] = name.strip()
+    result["profiles"][ident].pop("default", None)
     return result
 
 
 def delete(config, ident):
-    """Remove a configuration; deleting the active one switches to the last one used with its app."""
-    if len(config["profiles"]) < 2:
+    """Remove a configuration; deleting the active one switches to the last one used with its app.
+
+    Each app keeps at least one, since only the chosen app's configurations are offered."""
+    app = config["profiles"][ident]["app"]
+    same = [(p["used"], key) for key, p in config["profiles"].items() if p["app"] == app and key != ident]
+    if not same:
         raise ValueError("Keep at least one configuration.")
     result = copy.deepcopy(config)
     if ident == result["profile"]:
-        app = result["profiles"][ident]["app"]
-        others = {key: value for key, value in result["profiles"].items() if key != ident}
-        same = [(p["used"], key) for key, p in others.items() if p["app"] == app]
-        choice = max(same or [(p["used"], key) for key, p in others.items()])[1]
-        result = activate(result, choice)
+        result = activate(result, max(same)[1])
     del result["profiles"][ident]
     return result
