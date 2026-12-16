@@ -124,7 +124,7 @@ class OadSafetyTests(unittest.IsolatedAsyncioTestCase):
                                        (CONTROL, bytes([3])), (CONTROL, bytes([5]))])
         self.assertFalse(controller.oad_pending)
 
-    async def test_reconnect_closes_the_session_and_does_not_reopen_it(self):
+    async def test_reconnect_closes_the_session_then_opens_a_new_one(self):
         from tools.simulated_endurance import Peer
         client = Peer()
         controller = Controller(AsyncMock())
@@ -133,14 +133,13 @@ class OadSafetyTests(unittest.IsolatedAsyncioTestCase):
         controller.firmware = "1.2.0"
         await controller.prepare_maintenance(client)
         self.assertTrue(controller.monitor_oad)
-        # A reconnection in the same Connect cancels the session, then relies on
-        # preventive reconnection: each opening may erase the secondary slot.
+        # A reconnection cancels the session it may have left, then opens a new one.
         await controller.prepare_maintenance(client)
         self.assertEqual([data for _, data in client.writes],
-                         [bytes([1]), HEADER, bytes([3]), bytes([5])])
-        self.assertFalse(controller.monitor_oad)
+                         [bytes([1]), HEADER, bytes([3]), bytes([5]), bytes([1]), HEADER, bytes([3])])
+        self.assertTrue(controller.monitor_oad)
         controller.last_button_at -= 100
-        self.assertTrue(controller.idle_recovery_due(controller.last_button_at + 100))
+        self.assertFalse(controller.idle_recovery_due(controller.last_button_at + 100))
 
     async def test_a_new_connect_may_open_one_new_session(self):
         from tools.simulated_endurance import Peer
@@ -169,11 +168,12 @@ class OadSafetyTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(controller.oad_status, "Keep awake not confirmed")
         controller.last_button_at -= 100
         self.assertTrue(controller.idle_recovery_due(controller.last_button_at + 100))
+        # The next link tries again.
         with patch("swift_click.ble.controller.open_session", new=AsyncMock()) as again:
             await controller.prepare_maintenance(AsyncMock())
-        again.assert_not_awaited()
+        again.assert_awaited_once()
 
-    async def test_ended_session_is_never_reopened_and_hands_over_to_reconnection(self):
+    async def test_ended_session_is_renewed_every_three_minutes(self):
         import time
 
         from swift_click.ble.controller import KEEP_AWAKE_ENDED
@@ -193,16 +193,26 @@ class OadSafetyTests(unittest.IsolatedAsyncioTestCase):
             await controller.inspect_maintenance(client)
         self.assertTrue(controller.monitor_oad)
         with patch("swift_click.ble.controller.image_status", new=AsyncMock(return_value=5)):
+            # Ended soon after opening: keep checking, no new session yet.
             await controller.inspect_maintenance(client)
+            self.assertEqual(len(client.writes), 3)
+            self.assertTrue(controller.monitor_oad)
+            self.assertEqual(controller.oad_status, "Keep awake active")
+            # Three minutes on, a new session is opened.
             controller.oad_started_at = time.monotonic() - 1000
             await controller.inspect_maintenance(client)
-        self.assertEqual(len(client.writes), 3)
+            self.assertEqual([data for _, data in client.writes].count(HEADER), 2)
+            self.assertTrue(controller.monitor_oad)
+            self.assertFalse(controller.idle_recovery_due(time.monotonic()))
+            # A renewal that fails hands over to preventive reconnection.
+            controller.oad_started_at = time.monotonic() - 1000
+            with patch("swift_click.ble.controller.open_session", new=AsyncMock(side_effect=TimeoutError)):
+                await controller.inspect_maintenance(client)
         self.assertFalse(controller.monitor_oad)
         self.assertEqual(controller.oad_status, KEEP_AWAKE_ENDED)
         self.assertTrue(controller.idle_recovery_due(time.monotonic()))
 
-    async def test_switch_applies_on_the_live_link_once_per_connect(self):
-        from swift_click.ble.controller import KEEP_AWAKE_ENDED
+    async def test_switch_applies_on_the_live_link(self):
         from tools.simulated_endurance import Peer
         client = Peer()
         controller = Controller(AsyncMock())
@@ -223,11 +233,11 @@ class OadSafetyTests(unittest.IsolatedAsyncioTestCase):
             controller.set_maintenance(False)
             await settled(lambda: not controller.oad_pending)
             self.assertFalse(controller.monitor_oad)
-            # Switching on again in the same Connect does not open a second session.
+            # Switching on again opens a new session on the same link.
             controller.set_maintenance(True)
-            await settled(lambda: controller.oad_status == KEEP_AWAKE_ENDED)
+            await settled(lambda: controller.monitor_oad)
             self.assertEqual([data for _, data in client.writes],
-                             [bytes([1]), HEADER, bytes([3]), bytes([5])])
+                             [bytes([1]), HEADER, bytes([3]), bytes([5]), bytes([1]), HEADER, bytes([3])])
         finally:
             worker.cancel()
             await asyncio.gather(worker, return_exceptions=True)

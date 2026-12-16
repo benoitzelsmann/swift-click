@@ -93,8 +93,10 @@ press, then only that the video still has focus: re-reading the browser tabs at 
 repeat was slow and failed in fullscreen, where the tab strip is hidden. A fullscreen
 browser is accepted when this session already verified the site in that window or its
 caption names the service. Error messages no longer freeze Bluetooth input and the
-MyWhoosh link. Keep-awake opens one session per Connect, never reopening it every three
-minutes; preventive reconnection takes over when it ends. A client that does not
+MyWhoosh link. Keep-awake opened one session per Connect, never reopening it every three
+minutes; preventive reconnection took over when it ended. 4.3 reopens it every three minutes
+again (`OAD_RENEW_S`): on the bike, preventive reconnection alone dropped the Click for about
+6 s every 52 s. A client that does not
 identify within 10 s is closed, and a full server makes room by closing a client that is
 not MyWhoosh. macOS builds use `requirements/macos.lock.txt` and ship the license notices.
 

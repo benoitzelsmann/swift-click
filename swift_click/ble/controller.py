@@ -58,6 +58,10 @@ LEFT_POD_MESSAGE = ("Click V2 left side found: it needs Zwift's daily unlock. "
                     "Press a button on the right side instead.")
 BUTTON_MESSAGES = (b"\x23", b"\x37")
 KEEP_AWAKE_ENDED = "Keep awake ended · preventive reconnection"
+# The controller ends an OAD session about 15 s after it opens (08 05) but stays awake while its
+# status is read every 15 s, and a new session is opened every three minutes. With one session per
+# Connect (29/11 to 16/12/2026), preventive reconnection dropped the link for about 6 s every 52 s.
+OAD_RENEW_S = 180
 # OpenBikeControl navigation Left/Right. Used when MyWhoosh advertises them, so
 # junction choices no longer depend on keyboard focus. Keyboard A / D remain the fallback.
 # OpenBikeControl Steer Left/Right; 0x12/0x13 only navigate menus or look around.
@@ -320,9 +324,6 @@ class Controller:
         self.monitor_oad = False
         self.oad_attempted = False
         self.oad_status = ""
-        # Keep-awake opens at most one OAD session per Connect: each opening may erase
-        # the secondary firmware slot. Preventive reconnection covers the rest.
-        self.keep_awake_opened = False
         # Set while a link is up, so the switch can be changed without reconnecting.
         self.maintenance_change = None
         self.last_exit_result = ""
@@ -456,7 +457,6 @@ class Controller:
         if self.shutdown_lock.locked():
             raise ValueError("Still disconnecting the controller; try again in a moment")
         if not self.task or self.task.done():
-            self.keep_awake_opened = False
             self.oad_pending = self.oad_marker().exists()
             self.oad_attempted = self.oad_pending
             self.oad_status = "Keep awake needs checking" if self.oad_pending else ""
@@ -591,7 +591,7 @@ class Controller:
             self.maintenance_change.set()
 
     async def apply_maintenance_changes(self, client):
-        """Apply the switch on the live link; the one-session-per-Connect rule still holds."""
+        """Apply the switch on the live link, without reconnecting."""
         while True:
             await self.maintenance_change.wait()
             self.maintenance_change.clear()
@@ -623,12 +623,8 @@ class Controller:
                 # A marker records a possible start, never proof of a live session.
                 # Establish a known idle state before identifying another image.
                 await self.finish_oad(client)
-            if self.maintenance_allowed and not self.keep_awake_opened:
-                # Counted before the attempt: a failed opening is not retried either.
-                self.keep_awake_opened = True
+            if self.maintenance_allowed:
                 await self.activate_maintenance(client)
-            elif self.maintenance_allowed:
-                self.oad_status = KEEP_AWAKE_ENDED
         except Exception as exc:
             self.oad_status = "Keep awake not confirmed"
             self.event(f"{self.oad_status} · {exc or type(exc).__name__}")
@@ -651,10 +647,17 @@ class Controller:
                 self.event(f"Keep-awake check · response 08 {code:02x}")
             self.last_oad_code = code
             if code == 5:
-                # Never reopen: preventive reconnection takes over until the next Connect.
-                self.monitor_oad = False
-                self.oad_status = KEEP_AWAKE_ENDED
-                self.event("Keep-awake ended by the controller · preventive reconnection instead")
+                # The session ended on the controller's side: keep checking, and open a new one
+                # every OAD_RENEW_S. A failed opening hands over to preventive reconnection.
+                self.oad_status = "Keep awake active"
+                if time.monotonic() - self.oad_started_at >= OAD_RENEW_S:
+                    try:
+                        await self.activate_maintenance(client)
+                    except Exception as exc:
+                        self.monitor_oad = False
+                        self.oad_status = KEEP_AWAKE_ENDED
+                        self.event(f"Keep-awake renewal failed · preventive reconnection instead · "
+                                   f"{exc or type(exc).__name__}")
             elif code in (0, 6):
                 self.oad_status = "Keep awake active" if code == 6 else "Keep awake requested"
             else:

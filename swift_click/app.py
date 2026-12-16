@@ -273,7 +273,7 @@ class MainWindow(QMainWindow):
             checked = confirm_dialog(self, "Keep awake",
                 "Right Click V2, firmware 1.2.0.\n\n"
                 "This mode uses the firmware-update mechanism and can erase the secondary firmware slot.\n\n"
-                "It opens one session per connection; when the controller ends it, preventive reconnection takes over.\n\n"
+                "It opens a new session every three minutes; if one cannot be opened, preventive reconnection takes over.\n\n"
                 "Long-term wear is unknown. Enable this mode?",accept="Enable")
         try:
             self.controller.set_maintenance(checked)

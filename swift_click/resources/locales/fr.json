@@ -774,7 +774,7 @@
   "Unknown action template": "Modèle d’action inconnu",
   "Settings could not be read: defaults loaded. {error}": "Réglages illisibles : valeurs par défaut chargées. {error}",
   "Unreadable settings kept as {name}": "Réglages illisibles conservés dans {name}",
-  "It opens one session per connection; when the controller ends it, preventive reconnection takes over.": "Il ouvre une seule session par connexion ; quand la manette l’arrête, la reconnexion préventive prend le relais.",
+  "It opens a new session every three minutes; if one cannot be opened, preventive reconnection takes over.": "Il ouvre une nouvelle session toutes les trois minutes ; si l’ouverture échoue, la reconnexion préventive prend le relais.",
   "Too many clients: closing the oldest one that is not a known app": "Trop de clients : fermeture du plus ancien qui n’est pas une appli connue",
   "Screenshot": "Capture d’écran",
   "Start / stop recording": "Démarrer / arrêter l’enregistrement",
