@@ -24,6 +24,7 @@ private val Dark = darkColorScheme(
 )
 
 @Composable
-fun SwiftClickTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, content = content)
+fun SwiftClickTheme(mode: String = "system", content: @Composable () -> Unit) {
+    val dark = when (mode) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
+    MaterialTheme(colorScheme = if (dark) Dark else Light, content = content)
 }

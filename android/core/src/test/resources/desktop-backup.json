@@ -1,0 +1,450 @@
+{
+  "format": "swift-click-backup",
+  "version": 1,
+  "created_at": "2026-12-17T10:00:00+00:00",
+  "configuration": {
+    "schema": 8,
+    "address": "",
+    "model": "click_v2_right",
+    "preferred_model": "auto",
+    "idle_recovery_s": 45,
+    "devices": "click",
+    "di2": {
+      "address": "",
+      "name": "",
+      "input": "buttons",
+      "passkey": "000000"
+    },
+    "buttons": {
+      "a": {
+        "short": "junction_right",
+        "double": "none",
+        "long": "media_next",
+        "hold": "whoosh_right"
+      },
+      "b": {
+        "short": "shift_down",
+        "double": "none",
+        "long": "intensity_down",
+        "hold": "none"
+      },
+      "y": {
+        "short": "shift_up",
+        "double": "junction_straight",
+        "long": "intensity_up",
+        "hold": "none"
+      },
+      "z": {
+        "short": "junction_left",
+        "double": "none",
+        "long": "media_previous",
+        "hold": "whoosh_left"
+      },
+      "plus": {
+        "short": "media_play_pause",
+        "double": "capture_screenshot",
+        "long": "capture_replay",
+        "hold": "none"
+      },
+      "minus": {
+        "short": "shift_down",
+        "double": "none",
+        "long": "volume_up",
+        "hold": "none"
+      },
+      "di2_left_outer": {
+        "short": "intensity_down",
+        "double": "none",
+        "long": "none",
+        "hold": "none"
+      },
+      "di2_left_inner": {
+        "short": "intensity_up",
+        "double": "none",
+        "long": "none",
+        "hold": "none"
+      },
+      "di2_left_hood": {
+        "short": "junction_left",
+        "double": "none",
+        "long": "none",
+        "hold": "none"
+      },
+      "di2_right_outer": {
+        "short": "shift_down",
+        "double": "none",
+        "long": "none",
+        "hold": "none"
+      },
+      "di2_right_inner": {
+        "short": "shift_up",
+        "double": "none",
+        "long": "none",
+        "hold": "none"
+      },
+      "di2_right_hood": {
+        "short": "junction_right",
+        "double": "none",
+        "long": "none",
+        "hold": "none"
+      },
+      "di2_ch1": {
+        "short": "junction_left",
+        "double": "none",
+        "long": "none",
+        "hold": "none"
+      },
+      "di2_ch2": {
+        "short": "junction_right",
+        "double": "none",
+        "long": "none",
+        "hold": "none"
+      },
+      "di2_ch3": {
+        "short": "none",
+        "double": "none",
+        "long": "none",
+        "hold": "none"
+      },
+      "di2_ch4": {
+        "short": "none",
+        "double": "none",
+        "long": "none",
+        "hold": "none"
+      }
+    },
+    "enabled": {
+      "a": {
+        "short": true,
+        "double": false,
+        "long": true,
+        "hold": true
+      },
+      "b": {
+        "short": true,
+        "double": false,
+        "long": true,
+        "hold": false
+      },
+      "y": {
+        "short": true,
+        "double": true,
+        "long": true,
+        "hold": false
+      },
+      "z": {
+        "short": true,
+        "double": false,
+        "long": true,
+        "hold": true
+      },
+      "plus": {
+        "short": true,
+        "double": true,
+        "long": true,
+        "hold": false
+      },
+      "minus": {
+        "short": true,
+        "double": false,
+        "long": false,
+        "hold": false
+      },
+      "di2_left_outer": {
+        "short": true,
+        "double": false,
+        "long": false,
+        "hold": false
+      },
+      "di2_left_inner": {
+        "short": true,
+        "double": false,
+        "long": false,
+        "hold": false
+      },
+      "di2_left_hood": {
+        "short": true,
+        "double": false,
+        "long": false,
+        "hold": false
+      },
+      "di2_right_outer": {
+        "short": true,
+        "double": false,
+        "long": false,
+        "hold": false
+      },
+      "di2_right_inner": {
+        "short": true,
+        "double": false,
+        "long": false,
+        "hold": false
+      },
+      "di2_right_hood": {
+        "short": true,
+        "double": false,
+        "long": false,
+        "hold": false
+      },
+      "di2_ch1": {
+        "short": true,
+        "double": false,
+        "long": false,
+        "hold": false
+      },
+      "di2_ch2": {
+        "short": true,
+        "double": false,
+        "long": false,
+        "hold": false
+      },
+      "di2_ch3": {
+        "short": true,
+        "double": false,
+        "long": false,
+        "hold": false
+      },
+      "di2_ch4": {
+        "short": true,
+        "double": false,
+        "long": false,
+        "hold": false
+      }
+    },
+    "positions": {},
+    "windows": {
+      "mywhoosh": {
+        "path": "C:\\MyWhoosh\\mywhoosh.exe",
+        "title": "MyWhoosh",
+        "name": "MyWhoosh",
+        "kind": "application"
+      }
+    },
+    "window_roles": {
+      "mywhoosh": "mywhoosh"
+    },
+    "routines": {},
+    "timings": {
+      "double_ms": 300,
+      "long_ms": 650,
+      "hold_ms": 1500,
+      "volume_repeat_ms": 150,
+      "video_repeat_ms": 400
+    },
+    "navigation": {
+      "press_ms": 500,
+      "route_via": "network",
+      "intensity_clicks": 1
+    },
+    "capture": {
+      "folder": "",
+      "source": "mywhoosh",
+      "folder_confirmed": false
+    },
+    "profiles": {
+      "bd813acf-30e6-4259-afce-10acb3951ea9": {
+        "name": "MyWhoosh",
+        "app": "mywhoosh",
+        "used": 1,
+        "buttons": {
+          "a": {
+            "short": "junction_right",
+            "double": "none",
+            "long": "media_next",
+            "hold": "whoosh_right"
+          },
+          "b": {
+            "short": "shift_down",
+            "double": "none",
+            "long": "intensity_down",
+            "hold": "none"
+          },
+          "y": {
+            "short": "shift_up",
+            "double": "junction_straight",
+            "long": "intensity_up",
+            "hold": "none"
+          },
+          "z": {
+            "short": "junction_left",
+            "double": "none",
+            "long": "media_previous",
+            "hold": "whoosh_left"
+          },
+          "plus": {
+            "short": "media_play_pause",
+            "double": "capture_screenshot",
+            "long": "capture_replay",
+            "hold": "none"
+          },
+          "minus": {
+            "short": "shift_down",
+            "double": "none",
+            "long": "none",
+            "hold": "none"
+          },
+          "di2_left_outer": {
+            "short": "intensity_down",
+            "double": "none",
+            "long": "none",
+            "hold": "none"
+          },
+          "di2_left_inner": {
+            "short": "intensity_up",
+            "double": "none",
+            "long": "none",
+            "hold": "none"
+          },
+          "di2_left_hood": {
+            "short": "junction_left",
+            "double": "none",
+            "long": "none",
+            "hold": "none"
+          },
+          "di2_right_outer": {
+            "short": "shift_down",
+            "double": "none",
+            "long": "none",
+            "hold": "none"
+          },
+          "di2_right_inner": {
+            "short": "shift_up",
+            "double": "none",
+            "long": "none",
+            "hold": "none"
+          },
+          "di2_right_hood": {
+            "short": "junction_right",
+            "double": "none",
+            "long": "none",
+            "hold": "none"
+          },
+          "di2_ch1": {
+            "short": "junction_left",
+            "double": "none",
+            "long": "none",
+            "hold": "none"
+          },
+          "di2_ch2": {
+            "short": "junction_right",
+            "double": "none",
+            "long": "none",
+            "hold": "none"
+          },
+          "di2_ch3": {
+            "short": "none",
+            "double": "none",
+            "long": "none",
+            "hold": "none"
+          },
+          "di2_ch4": {
+            "short": "none",
+            "double": "none",
+            "long": "none",
+            "hold": "none"
+          }
+        },
+        "enabled": {
+          "a": {
+            "short": true,
+            "double": false,
+            "long": true,
+            "hold": true
+          },
+          "b": {
+            "short": true,
+            "double": false,
+            "long": true,
+            "hold": false
+          },
+          "y": {
+            "short": true,
+            "double": true,
+            "long": true,
+            "hold": false
+          },
+          "z": {
+            "short": true,
+            "double": false,
+            "long": true,
+            "hold": true
+          },
+          "plus": {
+            "short": true,
+            "double": true,
+            "long": true,
+            "hold": false
+          },
+          "minus": {
+            "short": true,
+            "double": false,
+            "long": false,
+            "hold": false
+          },
+          "di2_left_outer": {
+            "short": true,
+            "double": false,
+            "long": false,
+            "hold": false
+          },
+          "di2_left_inner": {
+            "short": true,
+            "double": false,
+            "long": false,
+            "hold": false
+          },
+          "di2_left_hood": {
+            "short": true,
+            "double": false,
+            "long": false,
+            "hold": false
+          },
+          "di2_right_outer": {
+            "short": true,
+            "double": false,
+            "long": false,
+            "hold": false
+          },
+          "di2_right_inner": {
+            "short": true,
+            "double": false,
+            "long": false,
+            "hold": false
+          },
+          "di2_right_hood": {
+            "short": true,
+            "double": false,
+            "long": false,
+            "hold": false
+          },
+          "di2_ch1": {
+            "short": true,
+            "double": false,
+            "long": false,
+            "hold": false
+          },
+          "di2_ch2": {
+            "short": true,
+            "double": false,
+            "long": false,
+            "hold": false
+          },
+          "di2_ch3": {
+            "short": true,
+            "double": false,
+            "long": false,
+            "hold": false
+          },
+          "di2_ch4": {
+            "short": true,
+            "double": false,
+            "long": false,
+            "hold": false
+          }
+        },
+        "default": true
+      }
+    },
+    "profile": "bd813acf-30e6-4259-afce-10acb3951ea9"
+  }
+}

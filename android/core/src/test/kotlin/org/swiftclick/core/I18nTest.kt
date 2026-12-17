@@ -1,0 +1,23 @@
+package org.swiftclick.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.io.File
+
+class I18nTest {
+    private val desktop = File("../../swift_click/resources/locales/fr.json").readText()
+    private val i18n = I18n(desktop, """{"Only on Android": "Seulement sur Android"}""").apply { enabled = true }
+
+    @Test fun exactPatternedAndJoinedSentences() {
+        assertEquals("Vitesse +", i18n.tr("Gear up"))
+        assertEquals("Batterie 80 %", i18n.tr("Battery {percent}%", "percent" to 80))
+        assertEquals("Vitesse + · Connecter", i18n.tr("Gear up · Connect"))
+        assertEquals("Seulement sur Android", i18n.tr("Only on Android"))
+        assertEquals("Unknown text", i18n.tr("Unknown text"))
+    }
+
+    @Test fun englishIsUnchanged() {
+        i18n.enabled = false
+        assertEquals("Gear up", i18n.tr("Gear up"))
+    }
+}

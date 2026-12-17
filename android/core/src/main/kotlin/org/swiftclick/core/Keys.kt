@@ -75,7 +75,7 @@ object ObcButtons {
         "obc_skip_interval" to 0x32, "obc_previous_interval" to 0x36,
         "obc_difficulty_up" to 0x30, "obc_difficulty_down" to 0x31,
         "obc_u_turn" to 0x37, "obc_camera" to 0x40, "obc_hud" to 0x44, "obc_map" to 0x45,
-        "obc_power_up_3" to 0x52, "obc_cruise" to 0x3C,
+        "obc_power_up_1" to 0x50, "obc_power_up_2" to 0x51, "obc_power_up_3" to 0x52, "obc_cruise" to 0x3C,
     )
     /** Held for as long as the press lasts rather than tapped. */
     val HELD = setOf("whoosh_left", "whoosh_right")

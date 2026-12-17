@@ -1,0 +1,106 @@
+package org.swiftclick.core
+
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SettingsTest {
+    private fun desktop() = javaClass.getResource("/desktop-backup.json")!!.readText()
+
+    @Test fun defaultsRoundTrip() {
+        val settings = Settings.defaults()
+        val again = Settings.parse(settings.toText())
+        assertEquals(settings.json, again.json)
+        assertEquals(Timings(), again.timings)
+        assertEquals(listOf("a", "b", "y", "z", "plus"), again.activeKeys())
+    }
+
+    /** A backup exported by Swift Click 4.3 on a computer (written by the Python code). */
+    @Test fun aDesktopBackupIsReadAndKeptWhole() {
+        val settings = Settings.parse(desktop())
+        assertEquals("shift_up", settings.binding("y", Gesture.SHORT).action)
+        assertEquals("capture_screenshot", settings.binding("plus", Gesture.DOUBLE).action)
+        assertEquals(1, settings.profiles(RidingApp.MYWHOOSH).size)
+        assertTrue(settings.profiles().single().isDefault)
+        // Keys only the computer uses come back unchanged in an Android backup.
+        val back = Settings.parse(settings.toBackup("2026-12-17T11:00:00Z"))
+        assertEquals(settings.json["windows"], back.json["windows"])
+        assertEquals(settings.json, back.json)
+    }
+
+    @Test fun oldOrBrokenFilesAreRefused() {
+        val five = Settings.defaults().json.toMutableMap().apply { put("schema", JsonPrimitive(5)) }
+        assertThrows(SettingsError::class.java) { Settings.validate(kotlinx.serialization.json.JsonObject(five)) }
+        assertThrows(SettingsError::class.java) { Settings.parse("not json") }
+        assertThrows(SettingsError::class.java) { Settings.parse("""{"format":"swift-click-backup","version":2}""") }
+        val badHold = Settings.defaults().assign("y", Gesture.HOLD, "volume_up").toText().replace("\"volume_up\"", "\"shift_up\"")
+        assertThrows(SettingsError::class.java) { Settings.parse(badHold) }
+    }
+
+    @Test fun assigningTurnsTheGestureOn() {
+        val settings = Settings.defaults().assign("y", Gesture.LONG, "obc_pause")
+        assertTrue(settings.enabled("y", Gesture.LONG))
+        assertEquals(Binding("obc_pause"), settings.buttonMap().binding("y", Gesture.LONG))
+        assertThrows(SettingsError::class.java) { settings.assign("y", Gesture.HOLD, "shift_up") }
+    }
+
+    @Test fun timingsAreChecked() {
+        val settings = Settings.defaults().withTimings(Timings(longMs = 900, holdMs = 2000))
+        assertEquals(900, Settings.parse(settings.toText()).timings.longMs)
+        assertThrows(SettingsError::class.java) { settings.withTimings(Timings(longMs = 900, holdMs = 950)) }
+        assertThrows(SettingsError::class.java) { settings.withTimings(Timings(doubleMs = 50)) }
+    }
+
+    @Test fun controllersAndDi2() {
+        val settings = Settings.defaults().withDevices("both").withClick("AA:BB:CC:DD:EE:FF", "click_v1")
+            .withDi2(address = "11:22:33:44:55:66", name = "RD-R8150", input = "dfly")
+        assertEquals(listOf("plus", "minus") + Keys.DI2_CHANNELS, settings.activeKeys())
+        assertThrows(SettingsError::class.java) { settings.withDi2(passkey = "12345") }
+        assertEquals("", settings.forgetDi2().di2Address)
+        assertEquals("", settings.forgetClick().address)
+    }
+
+    @Test fun eachAppGetsAReadyToRideConfiguration() {
+        var settings = Settings.defaults().forApp(RidingApp.TPV)
+        assertEquals("obc_camera", settings.binding("z", Gesture.SHORT).action)
+        assertEquals("shift_up", settings.binding("y", Gesture.SHORT).action)
+        val tpv = settings.activeProfileId
+        settings = settings.assign("y", Gesture.SHORT, "obc_pause").forApp(RidingApp.MYWHOOSH)
+        assertEquals("whoosh_left", settings.binding("z", Gesture.HOLD).action)
+        // Coming back to TPV brings back its configuration, with the change made before leaving.
+        settings = settings.forApp(RidingApp.TPV)
+        assertEquals(tpv, settings.activeProfileId)
+        assertEquals("obc_pause", settings.binding("y", Gesture.SHORT).action)
+    }
+
+    @Test fun profilesAreCreatedRenamedAndDeleted() {
+        var settings = Settings.defaults().forApp(RidingApp.INCYCLIST)
+        val first = settings.activeProfileId
+        assertThrows(SettingsError::class.java) { settings.deleteProfile(first) }
+        val (withSecond, second) = settings.createProfile("Workouts", RidingApp.INCYCLIST)
+        settings = withSecond
+        assertEquals(second, settings.activeProfileId)
+        settings = settings.renameProfile(first, "Rides")
+        assertFalse(settings.profiles().first { it.id == first }.isDefault)
+        settings = settings.deleteProfile(second)
+        assertEquals(first, settings.activeProfileId)
+        assertEquals(listOf("Rides"), settings.profiles().map { it.name })
+    }
+
+    @Test fun anotherAppsOwnActionsAreClearedInANewConfiguration() {
+        val settings = Settings.parse(desktop()).assign("a", Gesture.SHORT, "junction_right")
+        val (tpv, _) = settings.createProfile("TPV", RidingApp.TPV)
+        assertEquals("none", tpv.binding("a", Gesture.SHORT).action)
+        assertEquals(JsonPrimitive("junction_right"), settings.json["buttons"]!!.jsonObject["a"]!!.jsonObject["short"])
+    }
+
+    @Test fun clickV1DefaultsShiftOnPlusAndMinus() {
+        val settings = Settings.defaults().withClick("", "click_v1").forApp(RidingApp.MYWHOOSH)
+        assertEquals("shift_up", settings.binding("plus", Gesture.SHORT).action)
+        assertEquals("shift_down", settings.binding("minus", Gesture.SHORT).action)
+    }
+}

@@ -164,6 +164,13 @@ class PressRouter(
         }
     }
 
+    val heldKeys: Set<String> get() = held.keys.toSet()
+    fun isPending(key: String) = key in pending
+    /** A press or an action is under way: a preventive reconnection would cut it. */
+    val busy get() = held.isNotEmpty() || stops.isNotEmpty()
+    fun timings() = config().timings
+    fun now() = clock()
+
     /** Keys held, or pressed a moment ago: a tap stays visible long enough to see. */
     fun lit(now: Double = clock(), linger: Double = .45): Set<String> =
         held.keys + pressedAt.filter { now - it.value < linger }.keys

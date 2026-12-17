@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The interface's sentences come from the desktop's fr.json and assets/android-fr.json. -->
 <resources>
-    <string name="app_name">Swift Click</string>
-    <string name="welcome">Swift Click for Android is on its way.</string>
+    <string name="app_name" translatable="false">Swift Click</string>
 </resources>

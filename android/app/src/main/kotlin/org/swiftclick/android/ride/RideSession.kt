@@ -1,0 +1,211 @@
+package org.swiftclick.android.ride
+
+import android.content.Context
+import android.util.Log
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.swiftclick.android.ble.ClickLink
+import org.swiftclick.android.ble.Di2Link
+import org.swiftclick.android.ble.Scanner
+import org.swiftclick.android.net.ObcServer
+import org.swiftclick.core.Actions
+import org.swiftclick.core.Binding
+import org.swiftclick.core.Gesture
+import org.swiftclick.core.I18n
+import org.swiftclick.core.ObcButtons
+import org.swiftclick.core.ObcHub
+import org.swiftclick.core.PressRouter
+import org.swiftclick.core.RidingApp
+import org.swiftclick.core.Settings
+import org.swiftclick.core.Stop
+import java.security.SecureRandom
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Everything a ride needs, for the life of the process (Controller in swift_click/ble/controller.py):
+ * settings, the controllers, the network service and the actions. The interface watches its flows;
+ * RideService keeps the process alive while a session runs.
+ */
+class RideSession(context: Context) {
+    val context: Context = context.applicationContext
+
+    /** One thread for the gesture routers and the links: no locks needed between them. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val dispatcher = Dispatchers.Default.limitedParallelism(1)
+    val scope = CoroutineScope(SupervisorJob() + dispatcher +
+        CoroutineExceptionHandler { _, e -> Log.e(TAG, "unexpected error", e); event(e.message ?: e.javaClass.simpleName) })
+
+    private val prefs = this.context.getSharedPreferences("swift_click", Context.MODE_PRIVATE)
+    private val store = SettingsStore(this.context)
+    private val _settings: MutableStateFlow<Settings>
+    val settings: StateFlow<Settings>
+    val i18n = I18n(asset("fr.json"), asset("android-fr.json"))
+
+    val scanner = Scanner(this.context)
+    val hub = ObcHub(log = { Log.i(TAG, it) })
+    private val media = MediaActions(this.context)
+    private fun now() = System.nanoTime() / 1e9
+    val clickRouter = PressRouter(scope, emit = { _, _, _, _ -> null }, config = { settings.value.buttonMap() }, clock = ::now)
+    val di2Router = PressRouter(scope, emit = { _, _, _, _ -> null }, config = { settings.value.buttonMap() }, clock = ::now)
+    val click = ClickLink(this, clickRouter)
+    val di2 = Di2Link(this, di2Router)
+    val server = ObcServer(this, hub)
+
+    private val _events = MutableStateFlow<List<String>>(emptyList())
+    val events = _events.asStateFlow()
+
+    data class Command(val text: String = "", val error: Boolean = false)
+    val lastCommand = MutableStateFlow(Command())
+
+    /** The session is on: network service plus the controllers chosen. */
+    val active = MutableStateFlow(false)
+
+    /** A stable identity for the network announcement (the computer uses its MAC address). */
+    val node: Long
+
+    init {
+        val (loaded, problem) = store.load()
+        _settings = MutableStateFlow(loaded)
+        settings = _settings.asStateFlow()
+        i18n.enabled = language == "fr"
+        node = prefs.getLong("node", 0L).takeIf { it != 0L } ?: (SecureRandom().nextLong() and 0xFFFFFFFFFFFFL or 0x020000000000L).also {
+            prefs.edit().putLong("node", it).apply()
+        }
+        clickRouter.emit = ::emit
+        di2Router.emit = ::emit
+        problem?.let(::event)
+    }
+
+    private fun asset(name: String) = context.assets.open(name).use { it.readBytes().decodeToString() }
+
+    // --- Preferences of this phone (not in controller.json) ---
+    var ridingApp: String?
+        get() = prefs.getString("riding_app", null)?.takeIf { it in RidingApp.APPS }
+        set(value) {
+            prefs.edit().putString("riding_app", value).apply()
+            value?.let { app -> save { it.forApp(app) } }
+        }
+
+    var language: String
+        get() = prefs.getString("language", null) ?: if (Locale.getDefault().language == "fr") "fr" else "en"
+        set(value) {
+            prefs.edit().putString("language", value).apply()
+            i18n.enabled = value == "fr"
+        }
+
+    var theme: String
+        get() = prefs.getString("theme", "system")!!
+        set(value) = prefs.edit().putString("theme", value).apply()
+
+    fun tr(text: String) = i18n.tr(text)
+
+    /** Keys held or just pressed, to light their cards. */
+    suspend fun lit(): Set<String> = withContext(dispatcher) { clickRouter.lit() + di2Router.lit() }
+
+    fun event(text: String) {
+        Log.i(TAG, text)
+        val stamp = SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(Date())
+        _events.update { (listOf("$stamp · $text") + it).take(60) }
+    }
+
+    /** Apply a change to the settings and save it. */
+    fun save(change: (Settings) -> Settings) {
+        val updated = change(_settings.value)
+        store.save(updated)
+        _settings.value = updated
+    }
+
+    /** Replace every setting (a restored backup). Controllers must be stopped. */
+    fun restore(settings: Settings) {
+        check(!click.running && !di2.running) { "Disconnect the controller before restoring a backup." }
+        save { settings }
+        ridingApp?.let { app -> save { it.forApp(app) } }
+        clickRouter.reset()
+        di2Router.reset()
+    }
+
+    fun startSession() {
+        val app = ridingApp ?: throw IllegalStateException("Choose your riding app first")
+        val current = settings.value
+        if (current.usesClick && current.address.isEmpty() && (!current.usesDi2 || current.di2Address.isEmpty())) {
+            throw IllegalStateException("Find and select the right controller before connecting")
+        }
+        active.value = true
+        server.start(app)
+        if (current.usesClick && current.address.isNotEmpty()) click.start()
+        if (current.usesDi2 && current.di2Address.isNotEmpty()) di2.start()
+    }
+
+    fun stopSession() {
+        active.value = false
+        scope.launch {
+            click.stop()
+            di2.stop()
+            server.stop()
+        }
+    }
+
+    /** Restart the network service, the riding app having changed. */
+    fun restartService() {
+        if (!active.value) return
+        scope.launch {
+            server.stop()
+            ridingApp?.let { server.start(it) }
+        }
+    }
+
+    /** Carry out one gesture's action; false on a failure, which cancels the other pending presses. */
+    private suspend fun emit(key: String, kind: Gesture, binding: Binding, stop: Stop): Boolean? {
+        val action = binding.action
+        val label = Actions.label(action, ridingApp)
+        try {
+            if (stop.isSet) return false
+            val button = ObcButtons.ACTIONS[action]
+            if (action in Actions.MEDIA) {
+                if (!stop.isSet) withContext(Dispatchers.Main) { media.run(action) }
+                lastCommand.value = Command(tr("Action completed"))
+            } else if (button != null) {
+                if (hub.supports(button) == false) throw IllegalStateException("Not available in ${hub.appName()}")
+                val held = kind == Gesture.HOLD && !stop.released
+                val sent = if (held) hub.hold(button, stop)
+                    else hub.shift(button, durationMs = if (action in ObcButtons.HELD) settings.value.pressMs.coerceAtMost(2000).toLong() else 100L)
+                if (!sent) throw IllegalStateException(hub.lastError.ifEmpty { "No riding app connected" })
+                val app = hub.appName(button)
+                lastCommand.value = Command(if (app.isNotEmpty()) "Sent to $app" else "Sent to the app")
+            } else if (action != Binding.NONE) {
+                throw IllegalStateException("$label is not available on Android yet")
+            }
+            event("${keyLabel(key)} · $label")
+            return true
+        } catch (e: IllegalStateException) {
+            lastCommand.value = Command(e.message ?: "", true)
+            event(e.message ?: "")
+            return false
+        }
+    }
+
+    companion object {
+        const val TAG = "SwiftClick"
+
+        fun keyLabel(key: String): String = when {
+            key == "plus" -> "+"
+            key == "minus" -> "−"
+            key.startsWith("di2_ch") -> "Channel " + key.last()
+            key.startsWith("di2_") -> key.split("_").let { (_, side, switch) ->
+                (if (side == "left") "Left " else "Right ") + mapOf("outer" to "outer paddle", "inner" to "inner paddle", "hood" to "hood button")[switch]
+            }
+            else -> key.uppercase()
+        }
+    }
+}

@@ -32,7 +32,10 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
+    // French: the desktop's fr.json, plus app/src/main/assets/android-fr.json for Android's own sentences.
+    sourceSets["main"].assets.srcDir(rootDir.resolve("../swift_click/resources/locales"))
 }
 
 kotlin {
@@ -42,6 +45,7 @@ kotlin {
 dependencies {
     implementation(project(":core"))
     implementation(libs.coroutines.android)
+    implementation(libs.jmdns)
     implementation(libs.core.ktx)
     implementation(libs.lifecycle.runtime)
     implementation(libs.lifecycle.compose)
