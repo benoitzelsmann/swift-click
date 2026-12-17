@@ -1,6 +1,9 @@
 package org.swiftclick.android.ui
 
-import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.Settings
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -36,6 +39,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.withStyle
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
@@ -109,16 +114,13 @@ fun ControllerPage() {
                 forget = { session.click.forget() },
                 describe = { "${tr(MODEL_TITLES.getValue(it.model))} · ${it.address}" },
                 withBluetooth = withBluetooth,
+                forgetLabel = tr("Forget this controller"),
+                guide = CLICK_GUIDE,
             ) {
-                if (!active) Choices(
-                    listOf("auto" to tr("Auto-detect"), "click_v2_right" to "Click V2", "click_v1" to tr("Click V1")),
-                    settings.preferredModel,
-                    leading = { model ->
-                        if (model == "auto") androidx.compose.material3.Icon(Icons.Outlined.AutoAwesome, null,
-                            Modifier.size(22.dp), tint = if (settings.preferredModel == "auto") p.accent else p.muted)
-                        else Picture(if (model == "click_v1") "click-v1.png" else "click-right.png", Modifier.size(22.dp))
-                    },
-                ) { value -> session.save { it.withPreferredModel(value) } }
+                SettingRow(tr("Model")) {
+                    Choices(listOf("auto" to tr("Auto-detect"), "click_v2_right" to "Click V2", "click_v1" to tr("Click V1")),
+                        settings.preferredModel, enabled = !active) { value -> session.save { it.withPreferredModel(value) } }
+                }
             }
         }
 
@@ -136,12 +138,17 @@ fun ControllerPage() {
                 describe = { "${it.name} · ${it.address}" },
                 withBluetooth = withBluetooth,
                 wide = true,
+                forgetLabel = tr("Forget this Di2"),
+                guide = if (settings.di2Input == "dfly") DFLY_GUIDE else DI2_GUIDE,
+                note = tr(if (settings.di2Input == "buttons") "Button mode" else "D-Fly channels"),
             ) {
-                Choices(listOf("buttons" to tr("Button mode"), "dfly" to tr("D-Fly channels")), settings.di2Input,
-                    enabled = !active) { value -> session.save { it.withDi2(input = value) } }
-                Muted(tr(if (settings.di2Input == "buttons")
-                    "Button mode: every lever button reaches Swift Click; the derailleur does not shift while the session runs."
-                    else "D-Fly: the four channels set in E-TUBE PROJECT; shifting keeps working."), small = true)
+                SettingRow(tr("How the Di2 sends its buttons")) {
+                    Choices(listOf("buttons" to tr("Button mode"), "dfly" to tr("D-Fly channels")), settings.di2Input,
+                        enabled = !active) { value -> session.save { it.withDi2(input = value) } }
+                    Muted(tr(if (settings.di2Input == "buttons")
+                        "Button mode: every lever button reaches Swift Click; the derailleur does not shift while the session runs."
+                        else "D-Fly: the four channels set in E-TUBE PROJECT; shifting keeps working."), small = true)
+                }
                 if (settings.di2Input == "buttons") {
                     var passkey by remember(settings.di2Passkey) { mutableStateOf(settings.di2Passkey) }
                     OutlinedTextField(
@@ -192,8 +199,11 @@ private fun DeviceCard(
     forget: () -> Unit,
     describe: @Composable (Found) -> String,
     withBluetooth: ((() -> Unit) -> Unit),
+    forgetLabel: String,
+    guide: Guide,
     wide: Boolean = false,
-    options: @Composable () -> Unit,
+    note: String? = null,
+    options: @Composable ColumnScope.() -> Unit,
 ) {
     val session = LocalSession.current
     val p = palette
@@ -201,6 +211,8 @@ private fun DeviceCard(
     var scanning by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf<List<Found>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var tray by remember { mutableStateOf(false) }
+    var showGuide by remember { mutableStateOf(false) }
     val live = status.connected
 
     Card(live = live) {
@@ -222,10 +234,22 @@ private fun DeviceCard(
                 )
                 if (details.isNotEmpty()) Muted(details.joinToString(" · "), small = true)
                 else if (saved) Muted(savedLine, small = true)
+                note?.let { Muted(it, small = true) }
+            }
+            // Guide and Settings at the top right, as on the computer.
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                CardIcon(Icons.AutoMirrored.Outlined.HelpOutline, tr("Guide"), false) { showGuide = true }
+                CardIcon(Icons.Outlined.Settings, tr("Settings"), tray) { tray = !tray }
             }
         }
 
-        options()
+        if (tray) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.subtle).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            options()
+            if (saved) SecondaryButton(forgetLabel, { forget(); tray = false }, enabled = !active, danger = true)
+            if (active) Muted(tr("Disconnect to change these settings."), small = true)
+        }
+        if (showGuide) GuideDialog(guide) { showGuide = false }
 
         if (!active) {
             if (!saved) Muted(hint, small = true)
@@ -256,7 +280,6 @@ private fun DeviceCard(
                     icon = Icons.Outlined.Search, busy = scanning)
                 else PrimaryButton(tr(if (scanning) "Searching…" else "Find"), find, enabled = !scanning,
                     icon = Icons.Outlined.Search, busy = scanning)
-                if (saved) LinkButton(tr("Forget"), forget, danger = true)
             }
         }
         error?.let { ErrorText(it) }
@@ -277,4 +300,76 @@ private fun DeviceCard(
             }
         }
     }
+}
+
+/** A round icon button of a card's top right; [on] while its tray is open. */
+@Composable
+private fun CardIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, on: Boolean, onClick: () -> Unit) {
+    val p = palette
+    androidx.compose.foundation.layout.Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp))
+        .background(if (on) p.selection else p.subtle).clickable(onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center) {
+        Icon(icon, label, Modifier.size(20.dp), tint = if (on) p.accent else p.muted)
+    }
+}
+
+/** A guide: its title and numbered steps, <b>…</b> drawn in bold. */
+class Guide(val title: String, val steps: List<String>, val note: String? = null)
+
+private val CLICK_GUIDE = Guide("Zwift Click guide", listOf(
+    "<b>Wake the controller:</b> press a button on the <b>right Zwift Click V2</b> or on a <b>Zwift Click V1</b>. The left Click V2 is not supported. Close Zwift and any other app that may already be connected to it.",
+    "Tap <b>Find</b>. A single controller in range is kept at once.",
+    "Tap <b>Start riding</b>, then press a button: the card shows the last button received, even if no action is assigned yet.",
+    "Assign actions on the <b>Buttons</b> page, and connect your riding app on the <b>Riding app</b> page.",
+))
+
+private val DI2_GUIDE = Guide("Shimano Di2 guide", listOf(
+    "<b>Close E-TUBE PROJECT</b> on your phone: the Di2 accepts one app at a time.",
+    "<b>Press a shifter</b> to wake the Di2, then tap <b>Find</b>.",
+    "Tap <b>Start riding</b>. In <b>Button mode</b>, if Android asks, pair with the Di2 passkey: <b>000000</b> unless you changed it in E-TUBE.",
+    "<b>Press each paddle:</b> the card shows what Swift Click receives. In Button mode the derailleur stops shifting during the session and shifts normally again as soon as it stops. Nothing is changed on the Di2.",
+), note = "D-Fly channels keep real shifting and read only the switches you set to D-Fly Ch1 to Ch4 in E-TUBE. A wired 11-speed system always uses this mode.")
+
+private val DFLY_GUIDE = Guide("Set up the D-Fly channels", listOf(
+    "<b>Open E-TUBE PROJECT Cyclist</b> on your phone and connect to the bike.",
+    "<b>Go to Customize, then Switch function</b>, and pick a switch that does not shift: the hood buttons are the usual choice.",
+    "<b>Set it to D-FLY Ch.1</b> (then the next switch to Ch.2, and so on up to Ch.4), and tap <b>Apply</b>.",
+    "<b>Close E-TUBE PROJECT</b>, then tap <b>Find</b> and <b>Start riding</b>.",
+    "<b>Press each switch:</b> the card shows Ch1 to Ch4. Assign them on the Buttons page.",
+), note = "D-Fly channels keep real shifting: the paddles still shift, and only the switches you set to a channel reach Swift Click. Up to four channels, each with a simple, double and long press.")
+
+private fun bold(text: String) = androidx.compose.ui.text.buildAnnotatedString {
+    var rest = text
+    while (true) {
+        val open = rest.indexOf("<b>")
+        val close = rest.indexOf("</b>", open + 3)
+        if (open < 0 || close < 0) { append(rest); break }
+        append(rest.substring(0, open))
+        withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)) {
+            append(rest.substring(open + 3, close))
+        }
+        rest = rest.substring(close + 4)
+    }
+}
+
+@Composable
+private fun GuideDialog(guide: Guide, close: () -> Unit) {
+    val session = LocalSession.current
+    val p = palette
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = close,
+        title = { Text(tr(guide.title)) },
+        text = {
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                for ((index, step) in guide.steps.withIndex()) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("${index + 1}", color = p.accent, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        style = MaterialTheme.typography.bodyMedium)
+                    Text(bold(session.tr(step)), style = MaterialTheme.typography.bodyMedium, color = p.text)
+                }
+                guide.note?.let { Muted(session.tr(it), small = true) }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(close) { Text(tr("Close")) } },
+    )
 }

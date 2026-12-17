@@ -60,16 +60,13 @@ fun RidingAppPage() {
                 session.restartService()
             }
         }
-        Muted(tr("Also for the other OpenBikeControl apps."), small = true)
 
         Question(named(tr("Where does {app} run?")))
         Choices(listOf("phone" to tr("On this phone"), "other" to tr("On another device")), host,
             leading = { Icon(if (it == "phone") Icons.Outlined.PhoneAndroid else Icons.Outlined.Devices, null,
                 Modifier.size(20.dp), tint = if (it == host) p.accent else p.muted) }) { session.appHost = it }
-        Muted(named(tr(if (host == "phone")
-            "Swift Click and {app} both run on this phone: the controller drives {app} here, and the actions on the phone's screen (taps, junctions, ERG) are available."
-            else "{app} runs on a computer, a tablet or a TV on the same Wi-Fi as this phone. The phone takes the place of Swift Click on the computer: no need to install it there.")),
-            small = true)
+        Muted(named(tr(if (host == "phone") "Taps, junctions and ERG then work on this phone's screen."
+            else "Same Wi-Fi as this phone: no need for Swift Click on the computer.")), small = true)
 
         Card(live = connected) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -89,7 +86,8 @@ fun RidingAppPage() {
                     }
                 }
             }
-            Divider()
+            // Once the app is connected the steps are done: only the state stays.
+            if (!connected) Divider()
             val steps = if (host == "phone") listOf(
                 tr("Start the session (button below).") to active,
                 named(tr("Open {app} on this phone.")) to connected,
@@ -101,7 +99,7 @@ fun RidingAppPage() {
                 tr("Start the session (button below).") to active,
                 tr(PAIRING_HINTS.getValue(app)) to connected,
             )
-            for ((index, step) in steps.withIndex()) Step(index + 1, step.first, done = step.second)
+            if (!connected) for ((index, step) in steps.withIndex()) Step(index + 1, step.first, done = step.second)
             if (active && service.port != null) {
                 CardFooter {
                     Icon(Icons.Outlined.Wifi, null, Modifier.size(16.dp), tint = p.muted)
@@ -133,7 +131,7 @@ private fun CaptureCard(active: Boolean) {
     }
     Card {
         Text(tr("Screen video"), style = MaterialTheme.typography.titleMedium, color = palette.text)
-        Muted(tr("Recording and Save last 30 seconds film this phone's screen during the session, without sound. Videos go to Movies/Swift Click."), small = true)
+        Muted(tr("Films this phone's screen, without sound, into Movies/Swift Click."), small = true)
         when {
             recording -> StateText(tr("Recording…"), on = true)
             ready -> StateText(tr("Allowed for this session"), on = true)
