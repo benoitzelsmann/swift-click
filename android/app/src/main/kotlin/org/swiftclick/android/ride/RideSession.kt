@@ -97,6 +97,16 @@ class RideSession(context: Context) {
             value?.let { app -> save { it.forApp(app) } }
         }
 
+    /** Where the riding app runs: "phone" (this device) or "other" (a computer, a tablet or a TV on the Wi-Fi). */
+    var appHost: String
+        get() = prefs.getString("app_host", "other")!!
+        set(value) {
+            prefs.edit().putString("app_host", value).apply()
+            _appHostFlow.value = value
+        }
+    private val _appHostFlow = MutableStateFlow(prefs.getString("app_host", "other")!!)
+    val appHostFlow = _appHostFlow.asStateFlow()
+
     var language: String
         get() = prefs.getString("language", null) ?: if (Locale.getDefault().language == "fr") "fr" else "en"
         set(value) {

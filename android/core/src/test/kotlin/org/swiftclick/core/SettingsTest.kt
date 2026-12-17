@@ -103,4 +103,15 @@ class SettingsTest {
         assertEquals("shift_up", settings.binding("plus", Gesture.SHORT).action)
         assertEquals("shift_down", settings.binding("minus", Gesture.SHORT).action)
     }
+
+    /** app.py choose_preferred_model. */
+    @Test fun choosingAModelShowsItAndDropsTheOtherController() {
+        val v1 = Settings.defaults().withPreferredModel("click_v1")
+        assertEquals("click_v1", v1.model)
+        assertEquals(listOf("plus", "minus").sorted(), v1.modelKeys().sorted())
+        val saved = Settings.defaults().withClick("AA:BB:CC:DD:EE:FF", "click_v2_right")
+        assertEquals("", saved.withPreferredModel("click_v1").address)
+        assertEquals("AA:BB:CC:DD:EE:FF", saved.withPreferredModel("click_v2_right").address)
+        assertEquals("AA:BB:CC:DD:EE:FF", saved.withPreferredModel("auto").address)
+    }
 }

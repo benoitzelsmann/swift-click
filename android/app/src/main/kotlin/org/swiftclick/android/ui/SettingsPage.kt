@@ -1,5 +1,7 @@
 package org.swiftclick.android.ui
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.outlined.CheckCircle
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
@@ -30,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.swiftclick.core.Settings
 import org.swiftclick.core.Timings
@@ -131,8 +134,17 @@ fun SettingsPage(appearance: Appearance) {
 
         SettingsCard(tr("Battery")) {
             val power = context.getSystemService(PowerManager::class.java)
-            val exempt = power.isIgnoringBatteryOptimizations(context.packageName)
-            if (exempt) StateText(tr("Battery optimisation is off for Swift Click: rides keep going with the screen off."), on = true)
+            // Read again each time the page comes back from Android's dialog.
+            var exempt by remember { mutableStateOf(power.isIgnoringBatteryOptimizations(context.packageName)) }
+            LifecycleResumeEffect(Unit) {
+                exempt = power.isIgnoringBatteryOptimizations(context.packageName)
+                onPauseOrDispose { }
+            }
+            if (exempt) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+                androidx.compose.material3.Icon(Icons.Outlined.CheckCircle, null, Modifier.size(20.dp), tint = palette.success)
+                Text(tr("Battery optimisation is off for Swift Click: rides keep going with the screen off."),
+                    Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = palette.text)
+            }
             else {
                 Muted(tr("Turn battery optimisation off for Swift Click so Android does not stop a ride with the screen off."))
                 PrimaryButton(tr("Allow"), {

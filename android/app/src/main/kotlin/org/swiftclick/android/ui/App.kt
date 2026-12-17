@@ -178,13 +178,17 @@ private fun SessionDock() {
         if (settings.usesDi2) add(Triple(if (p.dark) "di2-lever-dark.png" else "di2-lever.png", "Di2", di2))
     }
     val controllerUp = controllers.isNotEmpty() && controllers.all { it.third.connected }
+    val nothingSaved = (!settings.usesClick || settings.address.isEmpty()) && (!settings.usesDi2 || settings.di2Address.isEmpty())
+    // Says what is true now: nothing is "ready" until the controller and the riding app are connected.
     val state = when {
         active && controllerUp && apps.isNotEmpty() -> "Session running"
-        active -> "Connecting…"
-        else -> "Ready to ride"
-    }
+        active && !controllerUp -> "Connecting the controller…"
+        active -> "Waiting for {app}…"
+        nothingSaved -> "No controller chosen yet"
+        else -> "Not connected"
+    }.let { tr(it).replace("{app}", RidingApp.NAMES.getValue(app)) }
 
-    val running = state == "Session running"
+    val running = active && controllerUp && apps.isNotEmpty()
     Column(Modifier.fillMaxWidth().background(p.canvas).padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (running) p.live else p.surface)
@@ -194,7 +198,7 @@ private fun SessionDock() {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(tr(state), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    Text(state, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         color = if (running) p.success else p.muted)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         for ((picture, name, status) in controllers) DockTile(picture, name, linkWord(status, active), status.connected)

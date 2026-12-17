@@ -39,12 +39,7 @@ fun HelpPage() {
                 "Start the session, then pair Swift Click in the riding app.",
                 "Buttons: assign each gesture; presses light their card.",
             ).withIndex()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(26.dp).clip(CircleShape).background(p.selection), contentAlignment = Alignment.Center) {
-                        Text("${index + 1}", color = p.accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-                    }
-                    Text(tr(step), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = p.text)
-                }
+                Step(index + 1, tr(step))
             }
         }
         Card {

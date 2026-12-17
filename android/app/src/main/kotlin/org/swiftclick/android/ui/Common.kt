@@ -1,5 +1,12 @@
 package org.swiftclick.android.ui
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
 import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
@@ -11,7 +18,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -20,6 +26,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -223,14 +231,39 @@ fun Choice(
     }
 }
 
-/** A row of choices, wrapping when the phone is narrow. */
+/**
+ * A segmented bar: the options share the width in equal parts, the chosen one raised in the surface
+ * colour with an accent outline and text.
+ */
 @Composable
 fun <T> Choices(options: List<Pair<T, String>>, selected: T?, enabled: Boolean = true,
                 leading: (@Composable (T) -> Unit)? = null, onChoose: (T) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val p = palette
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(if (enabled) p.subtle else p.disabledSurface)
+            .border(1.dp, p.border, RoundedCornerShape(13.dp)).padding(4.dp).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         for ((value, label) in options) {
-            Choice(label, selected == value, { onChoose(value) }, enabled = enabled,
-                leading = leading?.let { { it(value) } })
+            val chosen = selected == value
+            val modifier = Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp))
+                .background(if (chosen) p.surface else Color.Transparent)
+                .border(if (chosen) 1.5.dp else 0.dp, if (chosen) p.accent else Color.Transparent, RoundedCornerShape(10.dp))
+                .selectable(chosen, enabled = enabled, role = Role.Tab) { onChoose(value) }
+            val text = @Composable {
+                // One word stays on one line, smaller if it must: never cut inside a word.
+                val style = MaterialTheme.typography.labelLarge.copy(textAlign = TextAlign.Center,
+                    color = when { !enabled -> p.disabled; chosen -> p.accent; else -> p.text },
+                    fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium)
+                BasicText(label, style = style, maxLines = if (' ' in label) 2 else 1, overflow = TextOverflow.Ellipsis,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = style.fontSize))
+            }
+            // With a picture, it goes above the words so a name is never cut.
+            if (leading != null) Column(modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically)) {
+                leading(value)
+                text()
+            } else Box(modifier.padding(horizontal = 6.dp, vertical = 6.dp), contentAlignment = Alignment.Center) { text() }
         }
     }
 }
@@ -305,3 +338,19 @@ fun SettingRow(label: String, content: @Composable () -> Unit) {
 
 @Composable
 fun Surfaced(content: @Composable () -> Unit) = Surface(color = palette.canvas, content = content)
+
+/** A numbered step; once done its number turns into a green check. */
+@Composable
+fun Step(number: Int, text: String, done: Boolean = false) {
+    val p = palette
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+        Box(Modifier.size(26.dp).clip(RoundedCornerShape(13.dp)).background(if (done) p.live else p.selection),
+            contentAlignment = Alignment.Center) {
+            if (done) androidx.compose.material3.Icon(Icons.Outlined.Check, null,
+                Modifier.size(16.dp), tint = p.success)
+            else Text("$number", color = p.accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+        }
+        Text(text, Modifier.weight(1f).padding(top = 3.dp), style = MaterialTheme.typography.bodyMedium,
+            color = if (done) p.muted else p.text)
+    }
+}

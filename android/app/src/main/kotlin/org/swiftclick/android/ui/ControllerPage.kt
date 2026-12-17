@@ -1,5 +1,6 @@
 package org.swiftclick.android.ui
 
+import androidx.compose.material.icons.outlined.AutoAwesome
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -110,8 +111,13 @@ fun ControllerPage() {
                 withBluetooth = withBluetooth,
             ) {
                 if (!active) Choices(
-                    listOf("auto" to tr("Auto-detect"), "click_v2_right" to tr("Click V2 (right)"), "click_v1" to tr("Click V1")),
+                    listOf("auto" to tr("Auto-detect"), "click_v2_right" to "Click V2", "click_v1" to tr("Click V1")),
                     settings.preferredModel,
+                    leading = { model ->
+                        if (model == "auto") androidx.compose.material3.Icon(Icons.Outlined.AutoAwesome, null,
+                            Modifier.size(22.dp), tint = if (settings.preferredModel == "auto") p.accent else p.muted)
+                        else Picture(if (model == "click_v1") "click-v1.png" else "click-right.png", Modifier.size(22.dp))
+                    },
                 ) { value -> session.save { it.withPreferredModel(value) } }
             }
         }

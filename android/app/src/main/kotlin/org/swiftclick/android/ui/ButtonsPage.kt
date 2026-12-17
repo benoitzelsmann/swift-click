@@ -8,7 +8,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.CircleShape
@@ -141,6 +140,7 @@ fun ButtonsPage() {
     var device by rememberSaveable { mutableStateOf("click") }
     var clickKey by rememberSaveable { mutableStateOf<String?>(null) }
     var side by rememberSaveable { mutableStateOf("right") }
+    var part by rememberSaveable { mutableStateOf("hood") }  // the hood button, or the two paddles
     // Each choice, by a touch or a press, scrolls the chosen button's actions into view.
     var chosen by remember { mutableIntStateOf(0) }
     val reveal = remember { BringIntoViewRequester() }
@@ -156,7 +156,10 @@ fun ButtonsPage() {
         val key = lit.firstOrNull() ?: return@LaunchedEffect
         if (key.startsWith("di2_")) {
             device = "di2"
-            if (!key.startsWith("di2_ch")) side = key.split("_")[1]
+            if (!key.startsWith("di2_ch")) {
+                side = key.split("_")[1]
+                part = if (key.endsWith("_hood")) "hood" else "levers"
+            }
         } else {
             device = "click"
             clickKey = key
@@ -175,7 +178,7 @@ fun ButtonsPage() {
         error?.let { ErrorText(it) }
         if (settings.usesClick && settings.usesDi2) {
             Choices(listOf("click" to "Zwift Click", "di2" to "Shimano Di2"), shown,
-                leading = { Picture(if (it == "click") "click-right.png" else if (palette.dark) "di2-lever-dark.png" else "di2-lever.png", Modifier.size(24.dp)) }) { device = it }
+                leading = { Picture(if (it == "click") (if (settings.model == "click_v1") "click-v1.png" else "click-right.png") else if (palette.dark) "di2-lever-dark.png" else "di2-lever.png", Modifier.size(24.dp)) }) { device = it }
         }
 
         val keys = settings.activeKeys()
@@ -193,15 +196,16 @@ fun ButtonsPage() {
         } else {
             val dfly = keys.none { it.startsWith("di2_") && !it.startsWith("di2_ch") }
             if (dfly) {
-                Di2Map(side = null, lit = lit) {}
+                Di2Map(side = null, part = null, lit = lit) { _, _ -> }
                 for (key in keys.filter { it.startsWith("di2_ch") }) {
                     KeyCard(key, settings, app, pressed = key in lit, managing = managing, onManage = { managing = !managing }, pick = onPick)
                 }
             } else {
-                Di2Map(side, lit) { side = it; chosen++ }
-                Choices(listOf("left" to tr("Left lever"), "right" to tr("Right lever")), side) { side = it }
+                Di2Map(side, part, lit) { s, z -> side = s; part = z; chosen++ }
+                Choices(listOf("left" to tr("Left lever"), "right" to tr("Right lever")), side) { side = it; chosen++ }
                 Column(Modifier.bringIntoViewRequester(reveal), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    for (switch in DI2_SWITCH_ORDER) {
+                    val switches = if (part == "hood") listOf("hood") else listOf("outer", "inner")
+                    for (switch in switches) {
                         val key = "di2_${side}_$switch"
                         if (key in keys) KeyCard(key, settings, app, pressed = key in lit, managing = managing,
                             onManage = { managing = !managing }, pick = onPick)
@@ -259,35 +263,53 @@ private fun ControllerMap(picture: String, spots: List<Spot>, selected: String, 
     }
 }
 
-/** The Di2 levers: a touch on one picks its side; the other is dimmed. */
+/** A touch zone on the Di2 picture, in di2_diagram.py's 1081 × 610 grid, a little larger than the switches. */
+private data class Di2Zone(val side: String, val part: String, val l: Float, val t: Float, val r: Float, val b: Float)
+
+private val DI2_ZONES = listOf(
+    Di2Zone("left", "hood", 275f, 0f, 429f, 104f), Di2Zone("right", "hood", 656f, 0f, 809f, 104f),
+    Di2Zone("left", "levers", 211f, 278f, 326f, 532f), Di2Zone("right", "levers", 757f, 280f, 870f, 532f),
+)
+private const val DI2_W = 1081f
+private const val DI2_H = 610f
+
+/** The Di2 levers with four zones: each hood's button, and each lever's two paddles. */
 @Composable
-private fun Di2Map(side: String?, lit: Set<String>, choose: (String) -> Unit) {
+private fun Di2Map(side: String?, part: String?, lit: Set<String>, choose: (String, String) -> Unit) {
     val p = palette
     Card(padding = androidx.compose.foundation.layout.PaddingValues(vertical = 14.dp, horizontal = 12.dp), spacing = 10.dp) {
-        Box(Modifier.fillMaxWidth().aspectRatio(820f / 463f)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(DI2_W / DI2_H)) {
+            val w = maxWidth
+            val h = maxHeight
             Picture(if (p.dark) "di2-levers-dark.png" else "di2-levers.png", Modifier.fillMaxSize())
-            if (side != null) Row(Modifier.fillMaxSize()) {
-                for (s in listOf("left", "right")) {
-                    val pressed = lit.any { it.startsWith("di2_${s}_") }
-                    val label = tr(if (s == "left") "Left lever" else "Right lever")
-                    Box(
-                        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp))
-                            .background(when {
-                                pressed -> p.accent.copy(alpha = 0.18f)
-                                s != side -> p.surface.copy(alpha = 0.72f)
-                                else -> Color.Transparent
-                            })
-                            .border(2.dp, if (s == side) p.accent.copy(alpha = 0.55f) else Color.Transparent, RoundedCornerShape(12.dp))
-                            .semantics { contentDescription = label; role = Role.Button; selected = s == side }
-                            .clickable { choose(s) },
-                    )
+            if (side != null && part != null) for (zone in DI2_ZONES) {
+                val chosen = zone.side == side && zone.part == part
+                val pressed = lit.any { key ->
+                    key.startsWith("di2_${zone.side}_") && (key.endsWith("_hood") == (zone.part == "hood"))
                 }
+                val glow by animateFloatAsState(if (pressed) 1f else 0f, label = "press")
+                val shape = RoundedCornerShape(w * 0.025f)
+                val label = tr(when {
+                    zone.part == "hood" && zone.side == "left" -> "Left hood button"
+                    zone.part == "hood" -> "Right hood button"
+                    zone.side == "left" -> "Left paddles"
+                    else -> "Right paddles"
+                })
+                Box(
+                    Modifier.offset(w * (zone.l / DI2_W), h * (zone.t / DI2_H))
+                        .size(w * ((zone.r - zone.l) / DI2_W), h * ((zone.b - zone.t) / DI2_H))
+                        .clip(shape)
+                        .background(p.accent.copy(alpha = 0.10f + 0.30f * glow))
+                        .border(if (chosen) 3.dp else 1.5.dp, if (chosen) p.accent else p.accent.copy(alpha = 0.35f), shape)
+                        .semantics { contentDescription = label; role = Role.Button; selected = chosen }
+                        .clickable { choose(zone.side, zone.part) },
+                )
             }
         }
         if (side != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.TouchApp, null, Modifier.size(16.dp), tint = p.muted)
             Spacer(Modifier.width(6.dp))
-            Muted(tr("Tap a lever to see its buttons."), small = true)
+            Muted(tr("Tap a hood button or a lever's paddles."), small = true)
         }
     }
 }

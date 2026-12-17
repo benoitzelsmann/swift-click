@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Devices
+import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,11 +34,14 @@ fun RidingAppPage() {
     val session = LocalSession.current
     val p = palette
     var app by remember { mutableStateOf(session.ridingApp ?: RidingApp.MYWHOOSH) }
+    val host by session.appHostFlow.collectAsStateWithLifecycle()
     val active by session.active.collectAsStateWithLifecycle()
     val service by session.server.state.collectAsStateWithLifecycle()
     val command by session.lastCommand.collectAsStateWithLifecycle()
     val apps = rememberConnectedApps()
     val connected = active && apps.isNotEmpty()
+    val name = RidingApp.NAMES.getValue(app)
+    fun named(text: String) = text.replace("{app}", name)
 
     Page(tr("Riding app")) {
         Question(tr("Which app do you ride with?"))
@@ -49,6 +54,15 @@ fun RidingAppPage() {
             }
         }
         Muted(tr("Also for the other OpenBikeControl apps."), small = true)
+
+        Question(named(tr("Where does {app} run?")))
+        Choices(listOf("phone" to tr("On this phone"), "other" to tr("On another device")), host,
+            leading = { Icon(if (it == "phone") Icons.Outlined.PhoneAndroid else Icons.Outlined.Devices, null,
+                Modifier.size(20.dp), tint = if (it == host) p.accent else p.muted) }) { session.appHost = it }
+        Muted(named(tr(if (host == "phone")
+            "Swift Click and {app} both run on this phone: the controller drives {app} here, and the actions on the phone's screen (taps, junctions, ERG) are available."
+            else "{app} runs on a computer, a tablet or a TV on the same Wi-Fi as this phone. The phone takes the place of Swift Click on the computer: no need to install it there.")),
+            small = true)
 
         Card(live = connected) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -68,14 +82,22 @@ fun RidingAppPage() {
                     }
                 }
             }
-            when {
-                !active -> Muted(tr("Start the session: Swift Click then appears in the riding app."))
-                apps.isEmpty() && service.port != null -> Muted(tr(PAIRING_HINTS.getValue(app)))
-            }
+            Divider()
+            val steps = if (host == "phone") listOf(
+                tr("Start the session (button below).") to active,
+                named(tr("Open {app} on this phone.")) to connected,
+                tr(PAIRING_HINTS.getValue(app)) to connected,
+            ) else listOf(
+                named(tr("Connect the device running {app} to the same Wi-Fi as this phone.")) to connected,
+                tr("Start the session (button below).") to active,
+                tr(PAIRING_HINTS.getValue(app)) to connected,
+            )
+            for ((index, step) in steps.withIndex()) Step(index + 1, step.first, done = step.second)
             if (active && service.port != null) {
                 CardFooter {
                     Icon(Icons.Outlined.Wifi, null, Modifier.size(16.dp), tint = p.muted)
-                    Muted(listOfNotNull(service.name, service.address?.let { "$it:${service.port}" }).joinToString(" · "), small = true)
+                    Muted(tr("This phone on the network: {address}").replace("{address}",
+                        listOfNotNull(service.name, service.address?.let { "$it:${service.port}" }).joinToString(" · ")), small = true)
                 }
             }
         }
@@ -83,6 +105,5 @@ fun RidingAppPage() {
         if (command.text.isNotEmpty()) {
             if (command.error) ErrorText(tr(command.text)) else Muted(tr(command.text), small = true)
         }
-        Muted(tr("The riding app can run on this phone, or on a computer, a tablet or a TV on the same Wi-Fi."), small = true)
     }
 }

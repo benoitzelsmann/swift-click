@@ -211,9 +211,13 @@ class Settings private constructor(val json: JsonObject) {
         return with("address" to JsonPrimitive(address), "model" to JsonPrimitive(model))
     }
 
+    /** app.py choose_preferred_model: a fixed model is also the one shown; a saved controller of the other model is dropped. */
     fun withPreferredModel(preferred: String): Settings {
         require(preferred == "auto" || preferred in Keys.MODELS)
-        return with("preferred_model" to JsonPrimitive(preferred))
+        if (preferred == "auto") return with("preferred_model" to JsonPrimitive(preferred))
+        val keep = address.isNotEmpty() && model == preferred
+        return with("preferred_model" to JsonPrimitive(preferred), "model" to JsonPrimitive(preferred),
+            "address" to JsonPrimitive(if (keep) address else ""))
     }
 
     fun forgetClick() = with("address" to JsonPrimitive(""))
