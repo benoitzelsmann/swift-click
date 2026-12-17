@@ -241,8 +241,13 @@ private fun Device(
                     scanning = true
                     error = null
                     try {
-                        results = scan()
-                        if (results!!.isEmpty()) error = session.tr("Nothing found · wake the controller and try again")
+                        val found = scan()
+                        when (found.size) {
+                            0 -> error = session.tr("Nothing found · wake the controller and try again")
+                            // A single controller in range is the one to use: no extra tap to keep it.
+                            1 -> select(found.single())
+                            else -> results = found
+                        }
                     } catch (e: Exception) {
                         error = session.tr(e.message ?: e.javaClass.simpleName)
                     } finally {
