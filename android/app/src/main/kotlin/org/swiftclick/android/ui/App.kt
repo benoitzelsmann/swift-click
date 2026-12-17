@@ -1,32 +1,67 @@
 package org.swiftclick.android.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.DirectionsBike
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SportsEsports
+import androidx.compose.material.icons.outlined.Stop
+import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import org.swiftclick.android.R
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
+import org.swiftclick.android.ble.LinkStatus
+import org.swiftclick.android.ride.RideService
 import org.swiftclick.android.ride.RideSession
+import org.swiftclick.core.AppInfo
+import org.swiftclick.core.RidingApp
 
 private val PAGES = listOf(
-    "Controller" to R.drawable.ic_page_controller,
-    "Riding app" to R.drawable.ic_page_app,
-    "Buttons" to R.drawable.ic_page_buttons,
-    "Settings" to R.drawable.ic_page_settings,
-    "Help" to R.drawable.ic_page_help,
+    "Controller" to Icons.Outlined.SportsEsports,
+    "Riding app" to Icons.Outlined.DirectionsBike,
+    "Buttons" to Icons.Outlined.TouchApp,
+    "Settings" to Icons.Outlined.Settings,
+    "Help" to Icons.AutoMirrored.Outlined.HelpOutline,
 )
+
+/** The riding apps' logos, the desktop's files. */
+val APP_PICTURES = mapOf(RidingApp.MYWHOOSH to "mywhoosh.png", RidingApp.INCYCLIST to "incyclist.png", RidingApp.TPV to "tpv.png")
 
 /** Language and theme chosen in the app: the whole interface follows them. */
 class Appearance(session: RideSession) {
@@ -47,19 +82,8 @@ fun SwiftClickApp(session: RideSession, appearance: Appearance) {
             return@CompositionLocalProvider
         }
         var page by rememberSaveable { mutableIntStateOf(0) }
-        Scaffold(bottomBar = {
-            NavigationBar {
-                PAGES.forEachIndexed { index, (title, icon) ->
-                    NavigationBarItem(
-                        selected = page == index,
-                        onClick = { page = index },
-                        icon = { Icon(painterResource(icon), contentDescription = null) },
-                        label = { Text(tr(title), maxLines = 1) },
-                    )
-                }
-            }
-        }) { padding ->
-            Box(Modifier.padding(padding)) {
+        Column(Modifier.fillMaxSize().background(palette.canvas)) {
+            Box(Modifier.weight(1f).statusBarsPadding()) {
                 when (page) {
                     0 -> ControllerPage()
                     1 -> RidingAppPage()
@@ -68,6 +92,142 @@ fun SwiftClickApp(session: RideSession, appearance: Appearance) {
                     else -> HelpPage()
                 }
             }
+            SessionDock()
+            NavBar(page) { page = it }
+        }
+    }
+}
+
+@Composable
+private fun NavBar(page: Int, onSelect: (Int) -> Unit) {
+    val p = palette
+    Column(Modifier.fillMaxWidth().background(p.surface)) {
+        Divider()
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 4.dp, vertical = 6.dp)) {
+            PAGES.forEachIndexed { index, (title, icon) ->
+                val selected = page == index
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { onSelect(index) }.padding(vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Box(
+                        Modifier.clip(RoundedCornerShape(10.dp)).background(if (selected) p.selection else p.surface)
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                    ) { Icon(icon, null, Modifier.size(22.dp), tint = if (selected) p.accent else p.muted) }
+                    Text(tr(title), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = if (selected) p.text else p.muted, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)
+                }
+            }
+        }
+    }
+}
+
+/** Connected apps, read once a second: the hub has no flow of its own. */
+@Composable
+fun rememberConnectedApps(): List<AppInfo> {
+    val session = LocalSession.current
+    var apps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            apps = session.hub.connectedApps()
+            delay(1000)
+        }
+    }
+    return apps
+}
+
+/** Start the session once Bluetooth may be used; null when it started, else the reason. */
+@Composable
+fun rememberStartSession(onError: (String?) -> Unit): () -> Unit {
+    val session = LocalSession.current
+    val context = LocalContext.current
+    val refused = tr("Swift Click needs the Nearby devices permission to find and connect controllers")
+    val withBluetooth = rememberWithBluetooth { onError(refused) }
+    return {
+        withBluetooth {
+            try {
+                if (!session.scanner.enabled) throw IllegalStateException("Turn Bluetooth on")
+                session.startSession()
+                RideService.start(context)
+                onError(null)
+            } catch (e: Exception) {
+                onError(session.tr(e.message ?: e.javaClass.simpleName))
+            }
+        }
+    }
+}
+
+/** The desktop rail's session box: what is connected, and the button that starts the ride. */
+@Composable
+private fun SessionDock() {
+    val session = LocalSession.current
+    val p = palette
+    val settings by session.settings.collectAsStateWithLifecycle()
+    val active by session.active.collectAsStateWithLifecycle()
+    val click by session.click.status.collectAsStateWithLifecycle()
+    val di2 by session.di2.status.collectAsStateWithLifecycle()
+    val apps = rememberConnectedApps()
+    var error by remember { mutableStateOf<String?>(null) }
+    val start = rememberStartSession { error = it }
+    val app = session.ridingApp ?: RidingApp.MYWHOOSH
+
+    val controllers = buildList {
+        if (settings.usesClick) add(Triple(if (settings.model == "click_v1") "click-v1.png" else "click-right.png", "Click", click))
+        if (settings.usesDi2) add(Triple(if (p.dark) "di2-levers-dark.png" else "di2-levers.png", "Di2", di2))
+    }
+    val controllerUp = controllers.isNotEmpty() && controllers.all { it.third.connected }
+    val state = when {
+        active && controllerUp && apps.isNotEmpty() -> "Session running"
+        active -> "Connecting…"
+        else -> "Ready to ride"
+    }
+
+    Column(Modifier.fillMaxWidth().background(p.canvas).padding(start = 12.dp, end = 12.dp, bottom = 10.dp)) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.surface)
+                .border(1.dp, p.border, RoundedCornerShape(14.dp)).padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(tr(state), style = MaterialTheme.typography.labelMedium,
+                color = if (state == "Session running") p.success else p.muted, modifier = Modifier.padding(start = 2.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((picture, name, status) in controllers) {
+                    DockTile(picture, name, linkWord(status, active), status.connected, Modifier.weight(1f))
+                }
+                DockTile(APP_PICTURES.getValue(app), RidingApp.NAMES.getValue(app),
+                    tr(when { apps.isNotEmpty() -> "Connected"; active -> "Waiting"; else -> "Offline" }), apps.isNotEmpty(), Modifier.weight(1f))
+            }
+            error?.let { ErrorText(it) }
+            if (active) SecondaryButton(tr("Stop session"), { session.stopSession() }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Stop)
+            else PrimaryButton(tr("Start session"), start, Modifier.fillMaxWidth(), icon = Icons.Outlined.PlayArrow)
+        }
+    }
+}
+
+@Composable
+private fun linkWord(status: LinkStatus, active: Boolean) = tr(when {
+    status.connected -> "Connected"
+    active || status.running -> "Searching…"
+    else -> "Offline"
+})
+
+@Composable
+private fun DockTile(picture: String, name: String, state: String, live: Boolean, modifier: Modifier) {
+    val p = palette
+    Column(
+        modifier.clip(RoundedCornerShape(10.dp)).background(if (live) p.live else p.subtle)
+            .border(1.dp, if (live) p.liveLine else p.subtle, RoundedCornerShape(10.dp))
+            .semantics(mergeDescendants = true) { contentDescription = "$name · $state" }
+            .padding(horizontal = 6.dp, vertical = 7.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Picture(picture, Modifier.size(30.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(if (live) p.success else p.strongBorder))
+            Text(name, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = if (live) p.success else p.text)
         }
     }
 }

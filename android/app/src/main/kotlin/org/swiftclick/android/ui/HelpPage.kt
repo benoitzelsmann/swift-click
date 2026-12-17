@@ -2,18 +2,23 @@ package org.swiftclick.android.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.swiftclick.android.BuildConfig
 
@@ -23,27 +28,42 @@ private const val SITE = "https://swiftclick.org"
 @Composable
 fun HelpPage() {
     val context = LocalContext.current
+    val p = palette
     fun open(url: String) = context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Section(tr("Getting started")) {
-            for (step in listOf(
-                "1. Controller: choose the Click, the Di2 or both, then Find.",
-                "2. Riding app: choose the app you ride with, on a computer, tablet or TV on the same Wi-Fi.",
-                "3. Start the session, then pair Swift Click in the riding app.",
-                "4. Buttons: assign each gesture; presses light their card.",
-            )) Text(tr(step), style = MaterialTheme.typography.bodyMedium)
+    Page(tr("Help")) {
+        Card {
+            Text(tr("Getting started"), style = MaterialTheme.typography.titleLarge, color = p.text)
+            for ((index, step) in listOf(
+                "Controller: choose the Click, the Di2 or both, then Find.",
+                "Riding app: choose the app you ride with, on this phone or on a computer, tablet or TV on the same Wi-Fi.",
+                "Start the session, then pair Swift Click in the riding app.",
+                "Buttons: assign each gesture; presses light their card.",
+            ).withIndex()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.size(26.dp).clip(CircleShape).background(p.selection), contentAlignment = Alignment.Center) {
+                        Text("${index + 1}", color = p.accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                    }
+                    Text(tr(step), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = p.text)
+                }
+            }
         }
-        Section(tr("On Android")) {
-            Hint(tr("Swift Click for Android relays the controller to the riding app over the network and controls the phone's media. Clicks, junctions, ERG intensity, keyboard shortcuts, routines and captures are actions for Swift Click on a computer."))
+        Card {
+            Text(tr("On Android"), style = MaterialTheme.typography.titleLarge, color = p.text)
+            Muted(tr("Swift Click for Android relays the controller to the riding app over the network and controls the phone's media. Clicks, junctions, ERG intensity, keyboard shortcuts, routines and captures are actions for Swift Click on a computer."))
         }
-        Section("Swift Click") {
-            Hint(tr("Version {version}").replace("{version}", BuildConfig.VERSION_NAME))
-            Hint(tr("Free and open source (GPL-3.0), with no account, subscription or telemetry."))
-            TextButton(onClick = { open(RELEASES) }) { Text(tr("Check for updates")) }
-            TextButton(onClick = { open(SITE) }) { Text("swiftclick.org") }
+        Card {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Picture("app-mark.png", Modifier.size(52.dp))
+                androidx.compose.foundation.layout.Column {
+                    Text("Swift Click", style = MaterialTheme.typography.titleLarge, color = p.text)
+                    Muted(tr("Version {version}").replace("{version}", BuildConfig.VERSION_NAME), small = true)
+                }
+            }
+            Muted(tr("Free and open source (GPL-3.0), with no account, subscription or telemetry."), small = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SecondaryButton(tr("Check for updates"), { open(RELEASES) }, icon = Icons.Outlined.SystemUpdate)
+                SecondaryButton("swiftclick.org", { open(SITE) }, icon = Icons.Outlined.Language)
+            }
         }
     }
 }

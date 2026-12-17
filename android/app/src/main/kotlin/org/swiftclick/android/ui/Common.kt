@@ -1,27 +1,53 @@
 package org.swiftclick.android.ui
 
+import android.content.Context
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.swiftclick.android.LocalPalette
+import org.swiftclick.android.Palette
 import org.swiftclick.android.ride.RideSession
 
 val LocalSession = compositionLocalOf<RideSession> { error("No session") }
@@ -32,37 +58,250 @@ val LocalTr = compositionLocalOf<(String) -> String> { { it } }
 @Composable
 fun tr(text: String) = LocalTr.current(text)
 
+val palette: Palette @Composable get() = LocalPalette.current
+
+// --- Pictures: the desktop's own files, shipped as assets ---
+
+private val pictures = HashMap<String, ImageBitmap?>()
+
+fun picture(context: Context, name: String): ImageBitmap? = synchronized(pictures) {
+    pictures.getOrPut(name) {
+        runCatching { context.assets.open(name).use { BitmapFactory.decodeStream(it).asImageBitmap() } }.getOrNull()
+    }
+}
+
 @Composable
-fun Section(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+fun Picture(name: String, modifier: Modifier = Modifier, scale: ContentScale = ContentScale.Fit) {
+    val context = LocalContext.current
+    val bitmap = remember(name) { picture(context, name) } ?: return
+    Image(bitmap, contentDescription = null, modifier = modifier, contentScale = scale)
+}
+
+// --- Page layout ---
+
+/** A page: its title as on the desktop, then cards 14 dp apart. */
+@Composable
+fun Page(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxSize().background(palette.canvas).verticalScroll(rememberScrollState())
+            .padding(start = 18.dp, end = 18.dp, top = 22.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            content()
+        Text(title, style = MaterialTheme.typography.headlineMedium, color = palette.text,
+            modifier = Modifier.padding(bottom = 4.dp))
+        content()
+    }
+}
+
+/** The question above a choice, in the desktop's semibold. */
+@Composable
+fun Question(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier, style = MaterialTheme.typography.titleMedium, color = palette.text)
+}
+
+@Composable
+fun Muted(text: String, modifier: Modifier = Modifier, small: Boolean = false) {
+    Text(text, modifier, color = palette.muted,
+        style = if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium)
+}
+
+@Composable
+fun ErrorText(text: String) {
+    Text(text, color = palette.danger, style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(palette.subtle)
+            .padding(horizontal = 12.dp, vertical = 8.dp))
+}
+
+/** card: surface, 1 dp border, 16 dp corners; live cards turn green like the desktop's. */
+@Composable
+fun Card(
+    modifier: Modifier = Modifier,
+    live: Boolean = false,
+    selected: Boolean = false,
+    padding: PaddingValues = PaddingValues(18.dp),
+    spacing: Dp = 12.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val p = palette
+    val (fill, line) = when {
+        selected -> p.selection to p.accent
+        live -> p.live to p.liveLine
+        else -> p.surface to p.border
+    }
+    Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(fill)
+            .border(1.dp, line, RoundedCornerShape(16.dp)).padding(padding),
+        verticalArrangement = Arrangement.spacedBy(spacing),
+    ) { content() }
+}
+
+/** A card's footer line, above a top border (cardFooter). */
+@Composable
+fun CardFooter(content: @Composable RowScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Divider()
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    }
+}
+
+@Composable
+fun Divider() {
+    Box(Modifier.fillMaxWidth().heightIn(1.dp, 1.dp).background(palette.border))
+}
+
+// --- Buttons, as the desktop draws them ---
+
+private val ButtonShape = RoundedCornerShape(10.dp)
+
+@Composable
+private fun BaseButton(
+    text: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean,
+    fill: Color, line: Color, ink: Color, icon: ImageVector?, busy: Boolean, weight: FontWeight,
+) {
+    val p = palette
+    Row(
+        modifier.heightIn(min = 44.dp).clip(ButtonShape)
+            .background(if (enabled) fill else p.disabledSurface)
+            .border(1.dp, if (enabled) line else p.border, ButtonShape)
+            .clickable(enabled = enabled && !busy, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        val color = if (enabled) ink else p.disabled
+        if (busy) CircularProgressIndicator(Modifier.size(16.dp), color = color, strokeWidth = 2.dp)
+        else if (icon != null) Icon(icon, null, Modifier.size(18.dp), tint = color)
+        if (busy || icon != null) Spacer(Modifier.width(8.dp))
+        Text(text, color = color, fontWeight = weight, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+    }
+}
+
+/** QPushButton#primary */
+@Composable
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
+                  icon: ImageVector? = null, busy: Boolean = false) {
+    val p = palette
+    BaseButton(text, onClick, modifier, enabled, p.accent, p.accent, p.onAccent, icon, busy, FontWeight.SemiBold)
+}
+
+/** QPushButton: surface with a border. */
+@Composable
+fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
+                    icon: ImageVector? = null, busy: Boolean = false, danger: Boolean = false) {
+    val p = palette
+    BaseButton(text, onClick, modifier, enabled, p.surface, p.border, if (danger) p.danger else p.text, icon, busy, FontWeight.Medium)
+}
+
+/** QPushButton#link */
+@Composable
+fun LinkButton(text: String, onClick: () -> Unit, enabled: Boolean = true, danger: Boolean = false) {
+    val p = palette
+    Text(text, Modifier.clip(ButtonShape).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 4.dp, vertical = 8.dp),
+        color = when { !enabled -> p.disabled; danger -> p.danger; else -> p.accent },
+        style = MaterialTheme.typography.labelLarge)
+}
+
+/** QPushButton#choice: subtle until chosen, then the selection blue with an accent border. */
+@Composable
+fun Choice(
+    text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier,
+    enabled: Boolean = true, leading: (@Composable () -> Unit)? = null,
+) {
+    val p = palette
+    Row(
+        modifier.heightIn(min = 42.dp).clip(ButtonShape)
+            .background(when { selected -> p.selection; enabled -> p.subtle; else -> p.disabledSurface })
+            .border(1.dp, if (selected) p.accent else Color.Transparent, ButtonShape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        leading?.invoke()
+        Text(text, color = if (enabled) p.text else p.disabled, style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
+    }
+}
+
+/** A row of choices, wrapping when the phone is narrow. */
+@Composable
+fun <T> Choices(options: List<Pair<T, String>>, selected: T?, enabled: Boolean = true,
+                leading: (@Composable (T) -> Unit)? = null, onChoose: (T) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((value, label) in options) {
+            Choice(label, selected == value, { onChoose(value) }, enabled = enabled,
+                leading = leading?.let { { it(value) } })
         }
     }
 }
 
+/** QPushButton#assignment: the action a gesture runs. */
 @Composable
-fun Hint(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-/** A status line with its coloured dot. */
-@Composable
-fun StatusLine(text: String, on: Boolean, error: Boolean = false) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Surface(Modifier.size(10.dp), shape = CircleShape,
-            color = when {
-                error -> MaterialTheme.colorScheme.error
-                on -> Color(0xFF1F9D55)
-                else -> MaterialTheme.colorScheme.outline
-            }) {}
-        Spacer(Modifier.size(8.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium)
+fun Assignment(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: (@Composable () -> Unit)? = null,
+               dimmed: Boolean = false, warning: Boolean = false) {
+    val p = palette
+    Row(
+        modifier.heightIn(min = 38.dp).clip(RoundedCornerShape(9.dp)).background(p.subtle).clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        icon?.invoke()
+        Text(text, color = when { warning -> p.danger; dimmed -> p.muted; else -> p.text },
+            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
+
+/** QLabel#pill */
+@Composable
+fun Pill(text: String) {
+    Text(text, Modifier.clip(RoundedCornerShape(11.dp)).background(palette.subtle).padding(horizontal = 10.dp, vertical = 4.dp),
+        style = MaterialTheme.typography.labelSmall, color = palette.text)
+}
+
+/** The rounded square behind a controller's or app's picture (photoTile / iconBadge). */
+@Composable
+fun Tile(size: Dp, live: Boolean = false, accent: Boolean = false, content: @Composable () -> Unit) {
+    val p = palette
+    Box(
+        Modifier.size(size).clip(RoundedCornerShape(size / 6)).background(when { accent -> p.selection; live -> p.surface; else -> p.subtle }),
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+/** A coloured status word: green once connected, red on a problem. */
+@Composable
+fun StateText(text: String, on: Boolean, problem: Boolean = false, small: Boolean = false) {
+    val p = palette
+    Text(text, color = when { problem -> p.danger; on -> p.success; else -> p.muted },
+        style = if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
+        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 2, overflow = TextOverflow.Ellipsis)
+}
+
+@Composable
+fun Toggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true, hint: String? = null) {
+    Row(Modifier.fillMaxWidth().clickable(enabled = enabled) { onChange(!checked) }, verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = palette.text)
+            hint?.let { Muted(it, small = true) }
+        }
+        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onChange, enabled = enabled,
+            colors = androidx.compose.material3.SwitchDefaults.colors(
+                checkedTrackColor = palette.accent, checkedThumbColor = palette.onAccent,
+                uncheckedTrackColor = palette.subtle, uncheckedBorderColor = palette.strongBorder,
+                uncheckedThumbColor = palette.strongBorder))
+    }
+}
+
+/** A label on the left and its control on the right, as the desktop's settings rows. */
+@Composable
+fun SettingRow(label: String, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label, style = MaterialTheme.typography.titleMedium, color = palette.text)
+        content()
+    }
+}
+
+@Composable
+fun Surfaced(content: @Composable () -> Unit) = Surface(color = palette.canvas, content = content)

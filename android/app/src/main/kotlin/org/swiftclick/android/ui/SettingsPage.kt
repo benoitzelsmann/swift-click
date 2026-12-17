@@ -9,24 +9,24 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BatteryChargingFull
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -85,32 +85,23 @@ fun SettingsPage(appearance: Appearance) {
         }
     }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Section(tr("Appearance")) {
-            Text(tr("Language"), style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((code, label) in listOf("en" to "English", "fr" to "Français")) {
-                    FilterChip(selected = appearance.language == code, onClick = {
-                        session.language = code
-                        appearance.language = code
-                    }, label = { Text(label) })
+    Page(tr("Settings")) {
+        SettingsCard(tr("Appearance")) {
+            SettingRow(tr("Theme")) {
+                Choices(listOf("system" to tr("System"), "light" to tr("Light"), "dark" to tr("Dark")), appearance.theme) { mode ->
+                    session.theme = mode
+                    appearance.theme = mode
                 }
             }
-            Text(tr("Theme"), style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((mode, label) in listOf("system" to "System", "light" to "Light", "dark" to "Dark")) {
-                    FilterChip(selected = appearance.theme == mode, onClick = {
-                        session.theme = mode
-                        appearance.theme = mode
-                    }, label = { Text(tr(label)) })
+            SettingRow(tr("Language")) {
+                Choices(listOf("en" to "English", "fr" to "Français"), appearance.language) { code ->
+                    session.language = code
+                    appearance.language = code
                 }
             }
         }
 
-        Section(tr("Gesture timings")) {
+        SettingsCard(tr("Timings")) {
             val timings = settings.timings
             fun change(updated: Timings) = try {
                 session.save { it.withTimings(updated) }
@@ -127,51 +118,62 @@ fun SettingsPage(appearance: Appearance) {
             Timing(tr("Volume repeat"), timings.volumeRepeatMs, Settings.TIMING_LIMITS.getValue("volume_repeat_ms")) {
                 change(timings.copy(volumeRepeatMs = it))
             }
-            TextButton(onClick = { change(Timings()) }) { Text(tr("Restore defaults")) }
+            SecondaryButton(tr("Reset"), { change(Timings()) }, icon = Icons.Outlined.Refresh)
         }
 
-        Section(tr("Keep the Click V2 awake")) {
-            Hint(tr("The right Click V2 sleeps after a minute without a press. Swift Click restarts its Bluetooth link before that, without a firmware write."))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((value, label) in listOf(0 to "Off", 30 to "30 s", 45 to "45 s", 55 to "55 s")) {
-                    FilterChip(selected = settings.idleRecoveryS == value, onClick = {
-                        session.save { Settings.validate(kotlinx.serialization.json.JsonObject(it.json +
-                            ("idle_recovery_s" to kotlinx.serialization.json.JsonPrimitive(value)))) }
-                    }, label = { Text(tr(label)) })
-                }
+        SettingsCard(tr("Keep the Click V2 awake")) {
+            Muted(tr("The right Click V2 sleeps after a minute without a press. Swift Click restarts its Bluetooth link before that, without a firmware write."), small = true)
+            Choices(listOf(0 to tr("Off"), 30 to "30 s", 45 to "45 s", 55 to "55 s"), settings.idleRecoveryS) { value ->
+                session.save { Settings.validate(kotlinx.serialization.json.JsonObject(it.json +
+                    ("idle_recovery_s" to kotlinx.serialization.json.JsonPrimitive(value)))) }
             }
         }
 
-        Section(tr("Battery")) {
+        SettingsCard(tr("Battery")) {
             val power = context.getSystemService(PowerManager::class.java)
             val exempt = power.isIgnoringBatteryOptimizations(context.packageName)
-            Hint(tr(if (exempt) "Battery optimisation is off for Swift Click: rides keep going with the screen off."
-                    else "Turn battery optimisation off for Swift Click so Android does not stop a ride with the screen off."))
-            if (!exempt) OutlinedButton(onClick = {
-                context.startActivity(Intent(AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                    Uri.parse("package:${context.packageName}")))
-            }) { Text(tr("Allow")) }
+            if (exempt) StateText(tr("Battery optimisation is off for Swift Click: rides keep going with the screen off."), on = true)
+            else {
+                Muted(tr("Turn battery optimisation off for Swift Click so Android does not stop a ride with the screen off."))
+                PrimaryButton(tr("Allow"), {
+                    context.startActivity(Intent(AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        Uri.parse("package:${context.packageName}")))
+                }, icon = Icons.Outlined.BatteryChargingFull)
+            }
         }
 
-        Section(tr("Backup")) {
-            Hint(tr("The same file as Swift Click on Windows and Mac: restore a computer's backup here, or this phone's on a computer."))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { export.launch("swift-click-backup.json") }) { Text(tr("Export")) }
-                OutlinedButton(enabled = !active, onClick = { restore.launch(arrayOf("application/json", "text/plain", "*/*")) }) {
-                    Text(tr("Restore"))
-                }
+        SettingsCard(tr("Backup")) {
+            Muted(tr("The same file as Swift Click on Windows and Mac: restore a computer's backup here, or this phone's on a computer."), small = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SecondaryButton(tr("Export"), { export.launch("swift-click-backup.json") }, icon = Icons.Outlined.Upload)
+                SecondaryButton(tr("Restore"), { restore.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                    enabled = !active, icon = Icons.Outlined.Download)
             }
-            message?.let { (text, error) ->
-                Text(text, color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            message?.let { (text, error) -> if (error) ErrorText(text) else StateText(text, on = true) }
         }
+    }
+}
+
+@Composable
+private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Card(spacing = 14.dp) {
+        Text(title, style = MaterialTheme.typography.titleLarge, color = palette.text)
+        content()
     }
 }
 
 @Composable
 private fun Timing(label: String, value: Int, range: IntRange, change: (Int) -> Unit) {
     var position by remember(value) { mutableFloatStateOf(value.toFloat()) }
-    Text("$label · ${position.toInt()} ms", style = MaterialTheme.typography.bodyMedium)
-    Slider(value = position, valueRange = range.first.toFloat()..range.last.toFloat(),
-        onValueChange = { position = it }, onValueChangeFinished = { change((position / 10).toInt() * 10) })
+    val p = palette
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = p.text)
+            Pill("${position.toInt() / 10 * 10} ms")
+        }
+        Slider(value = position, valueRange = range.first.toFloat()..range.last.toFloat(),
+            onValueChange = { position = it }, onValueChangeFinished = { change((position / 10).toInt() * 10) },
+            colors = SliderDefaults.colors(thumbColor = p.accent, activeTrackColor = p.accent, inactiveTrackColor = p.subtle,
+                activeTickColor = p.accent, inactiveTickColor = p.subtle))
+    }
 }

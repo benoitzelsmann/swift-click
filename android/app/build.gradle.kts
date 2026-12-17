@@ -36,7 +36,18 @@ android {
     }
     // French: the desktop's fr.json, plus app/src/main/assets/android-fr.json for Android's own sentences.
     sourceSets["main"].assets.srcDir(rootDir.resolve("../swift_click/resources/locales"))
+    // The desktop's pictures (controllers, riding apps), copied so the APK carries only these.
+    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/desktopImages"))
 }
+
+val desktopImages = tasks.register<Sync>("desktopImages") {
+    from(rootDir.resolve("../swift_click/resources/assets")) {
+        include("click-right.png", "click-v1.png", "di2-levers.png", "di2-levers-dark.png",
+            "mywhoosh.png", "incyclist.png", "tpv.png", "app-mark.png")
+    }
+    into(layout.buildDirectory.dir("generated/desktopImages"))
+}
+tasks.named("preBuild") { dependsOn(desktopImages) }
 
 kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
@@ -53,6 +64,7 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
+    implementation(libs.compose.icons)
     implementation(libs.compose.tooling.preview)
     debugImplementation(libs.compose.tooling)
 }
