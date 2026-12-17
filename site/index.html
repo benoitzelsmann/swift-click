@@ -495,8 +495,9 @@
   <div class="in two">
     <div class="sticky">
       <h2>Questions</h2>
-      <p class="muted">Step-by-step help in the <a href="guides/">guides</a>, more answers and live help in the <a href="https://www.facebook.com/groups/1113287361465366/">community</a>.</p>
+      <p class="muted">Step-by-step help in the <a href="guides/">guides</a>, more answers and live help in the <a href="https://www.facebook.com/groups/1113287361465366/">community</a>. Not in the list? <a href="#ask">Ask your question</a>.</p>
     </div>
+    <div>
     <div class="faq-list">
       <details><summary>Does a Zwift Click work with MyWhoosh?</summary><p>Not on its own: MyWhoosh doesn't pair with a Zwift Click for shifting. Swift Click makes the link. It reads the Click over Bluetooth on your Windows PC or Mac and sends gear changes, steering, junction choices and ERG intensity to MyWhoosh over your network. MyWhoosh keeps its own connection to your smart trainer.</p></details>
       <details><summary>How do I use a Zwift Click with MyWhoosh?</summary><p>Install Swift Click, close the Zwift app and connect the Click under Controller. In MyWhoosh, turn on Direct Connect and Virtual Shifting, then choose Connect under Riding app in Swift Click and accept the OpenBikeControl prompt in MyWhoosh with YES. Put Gear up and Gear down on two buttons and ride. The <a href="guides/zwift-click-mywhoosh/">step-by-step guide</a> covers Windows, Mac and the Click V1.</p></details>
@@ -515,6 +516,21 @@
       <details><summary>Can I record my ride?</summary><p>Yes, since 4.1. On the Buttons page, give a press one of the Capture actions: Screenshot, Start / stop recording or Save last 30 seconds. Videos are MP4 files without sound, saved in the folder you choose; nothing is uploaded. The <a href="guides/record-mywhoosh-rides-zwift-click/">recording guide</a> explains it step by step.</p></details>
       <details><summary>Windows warns about an unknown publisher.</summary><p>The installer is not code-signed yet. Choose More info, then Run anyway. Only download it from the official GitHub releases page; the SHA-256 checksum is listed in the release notes. To avoid the warning, install Swift Click from the <a href="https://apps.microsoft.com/detail/9P98HKQ8D164">Microsoft Store</a> instead.</p></details>
       <details><summary>Is it open source?</summary><p>Yes. Swift Click is free and open-source software under the GNU GPL v3. All of its code, including the Bluetooth engine, is <a href="https://github.com/benoitzelsmann/swift-click">on GitHub</a>.</p></details>
+    </div>
+    <form class="ask" id="ask" action="https://api.web3forms.com/submit" method="post" data-sending="Sending…" data-ok="Thanks! Your question is on its way. If you left your email, the answer will come there." data-fail="It didn't go through. Try again in a moment, or ask in the Facebook community.">
+      <h3>Didn't find your answer?</h3>
+      <p class="muted">Ask it here, no account needed. I read every question, and the useful ones join this list with their answer.</p>
+      <label for="ask-q">Your question</label>
+      <textarea id="ask-q" name="message" rows="4" required minlength="10" maxlength="3000"></textarea>
+      <label for="ask-mail">Your email <span>optional, to get the answer</span></label>
+      <input id="ask-mail" type="email" name="email" autocomplete="email" maxlength="200">
+      <input class="hp" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <input type="hidden" name="access_key" value="WEB3FORMS_ACCESS_KEY">
+      <input type="hidden" name="subject" value="Swift Click: new question (EN)">
+      <input type="hidden" name="from_name" value="swiftclick.org">
+      <div class="ask-row"><button class="btn btn-solid" type="submit">Send my question</button><p class="ask-status" role="status" aria-live="polite"></p></div>
+      <p class="fine">Your question is emailed to me through Web3Forms and isn't stored on this site. Questions added to the FAQ are published without your name or email, and your email is only used to reply.</p>
+    </form>
     </div>
   </div>
 </section>
@@ -561,6 +577,7 @@
     <div>
       <h3>Contact</h3>
       <ul>
+        <li><a href="#ask">Ask a question</a></li>
         <li><a href="https://github.com/benoitzelsmann/swift-click/issues">GitHub Issues</a></li>
         <li><a href="https://www.facebook.com/groups/1113287361465366/">Facebook community</a></li>
         <li><a href="https://ko-fi.com/E0R52AQP7G">Buy me a coffee on Ko-fi</a></li>
@@ -649,5 +666,6 @@
 }
 </script>
 <script src="scene.js" defer></script>
+<script src="ask.js" defer></script>
 </body>
 </html>

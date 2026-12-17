@@ -495,8 +495,9 @@
   <div class="in two">
     <div class="sticky">
       <h2>Questions</h2>
-      <p class="muted">Une aide pas à pas dans les <a href="guides/">guides</a>, d’autres réponses et de l’aide en direct dans la <a href="https://www.facebook.com/groups/1113287361465366/">communauté</a>.</p>
+      <p class="muted">Une aide pas à pas dans les <a href="guides/">guides</a>, d’autres réponses et de l’aide en direct dans la <a href="https://www.facebook.com/groups/1113287361465366/">communauté</a>. Pas dans la liste ? <a href="#ask">Posez votre question</a>.</p>
     </div>
+    <div>
     <div class="faq-list">
       <details><summary>La Zwift Click marche-t-elle avec MyWhoosh ?</summary><p>Pas toute seule : MyWhoosh ne s’associe pas à une Zwift Click pour changer de vitesse. Swift Click fait le lien. Il lit la Click en Bluetooth sur votre PC Windows ou votre Mac et envoie les changements de vitesse, la direction, les choix d’intersection et l’intensité ERG à MyWhoosh par le réseau. MyWhoosh garde sa propre connexion au home trainer.</p></details>
       <details><summary>Comment utiliser une Zwift Click avec MyWhoosh ?</summary><p>Installez Swift Click, fermez l’application Zwift et connectez la Click dans Manette. Dans MyWhoosh, activez Direct Connect et Virtual Shifting, puis choisissez Connecter dans Appli vélo de Swift Click et acceptez la demande OpenBikeControl dans MyWhoosh avec YES. Mettez Vitesse + et Vitesse − sur deux boutons, et roulez. Le <a href="guides/zwift-click-mywhoosh/">guide pas à pas</a> couvre Windows, Mac et la Click V1.</p></details>
@@ -515,6 +516,21 @@
       <details><summary>Puis-je enregistrer ma sortie ?</summary><p>Oui, depuis la 4.1. Sur la page Boutons, donnez à un appui l’une des actions Capture : Capture d’écran, Démarrer / arrêter l’enregistrement ou Garder les 30 dernières secondes. Les vidéos sont des fichiers MP4 sans son, enregistrés dans le dossier de votre choix ; rien n’est envoyé en ligne. Le <a href="guides/record-mywhoosh-rides-zwift-click/">guide de l’enregistrement</a> l’explique pas à pas.</p></details>
       <details><summary>Windows signale un éditeur inconnu.</summary><p>L’installateur n’est pas encore signé. Choisissez Informations complémentaires, puis Exécuter quand même. Ne le téléchargez que depuis la page officielle des versions sur GitHub ; la somme SHA-256 figure dans les notes de version. Pour éviter l’avertissement, installez plutôt Swift Click depuis le <a href="https://apps.microsoft.com/detail/9P98HKQ8D164">Microsoft Store</a>.</p></details>
       <details><summary>Est-ce open source ?</summary><p>Oui. Swift Click est un logiciel libre et gratuit sous licence GNU GPL v3. Tout son code, moteur Bluetooth compris, est <a href="https://github.com/benoitzelsmann/swift-click">sur GitHub</a>.</p></details>
+    </div>
+    <form class="ask" id="ask" action="https://api.web3forms.com/submit" method="post" data-sending="Envoi…" data-ok="Merci ! Votre question est bien partie. Si vous avez laissé votre e-mail, la réponse arrivera là." data-fail="L’envoi n’a pas marché. Réessayez dans un instant, ou posez votre question dans la communauté Facebook.">
+      <h3>Vous n’avez pas trouvé votre réponse ?</h3>
+      <p class="muted">Posez votre question ici, sans compte. Je lis chaque question, et les plus utiles rejoignent cette liste avec leur réponse.</p>
+      <label for="ask-q">Votre question</label>
+      <textarea id="ask-q" name="message" rows="4" required minlength="10" maxlength="3000"></textarea>
+      <label for="ask-mail">Votre e-mail <span>facultatif, pour recevoir la réponse</span></label>
+      <input id="ask-mail" type="email" name="email" autocomplete="email" maxlength="200">
+      <input class="hp" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <input type="hidden" name="access_key" value="WEB3FORMS_ACCESS_KEY">
+      <input type="hidden" name="subject" value="Swift Click : nouvelle question (FR)">
+      <input type="hidden" name="from_name" value="swiftclick.org">
+      <div class="ask-row"><button class="btn btn-solid" type="submit">Envoyer ma question</button><p class="ask-status" role="status" aria-live="polite"></p></div>
+      <p class="fine">Votre question m’est envoyée par e-mail via Web3Forms et n’est pas stockée sur ce site. Les questions ajoutées à la FAQ sont publiées sans votre nom ni votre e-mail, qui ne sert qu’à vous répondre.</p>
+    </form>
     </div>
   </div>
 </section>
@@ -561,6 +577,7 @@
     <div>
       <h3>Contact</h3>
       <ul>
+        <li><a href="#ask">Poser une question</a></li>
         <li><a href="https://github.com/benoitzelsmann/swift-click/issues">Tickets GitHub</a></li>
         <li><a href="https://www.facebook.com/groups/1113287361465366/">Communauté Facebook</a></li>
         <li><a href="https://ko-fi.com/E0R52AQP7G">Offrir un café sur Ko-fi</a></li>
@@ -649,5 +666,6 @@
 }
 </script>
 <script src="../scene.js" defer></script>
+<script src="../ask.js" defer></script>
 </body>
 </html>

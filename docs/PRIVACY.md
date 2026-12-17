@@ -93,3 +93,8 @@ Screenshots and recordings stay in their folder after uninstalling; delete them 
 
 If you submit an issue on GitHub, it is public. Remove Bluetooth addresses, personal
 screen content and account names or private paths from any logs you attach.
+
+The website swiftclick.org has no cookies and no analytics. Its **Ask a question** form
+sends your question, and your email if you give one, to the maintainer by email through
+Web3Forms; the site itself stores nothing. Questions added to the FAQ are published
+without your name or email, and the email is only used to reply.
