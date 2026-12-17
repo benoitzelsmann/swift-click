@@ -48,6 +48,17 @@ class RideService : Service() {
             return START_NOT_STICKY
         }
         channel()
+        if (intent?.action == ACTION_CAPTURE) {
+            // Android only hands the screen to a service already in the foreground for it.
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(session.tr("Screen capture allowed")),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+            val data = androidx.core.content.IntentCompat.getParcelableExtra(intent, EXTRA_DATA, Intent::class.java)
+            val code = intent.getIntExtra(EXTRA_CODE, 0)
+            if (data != null) runCatching {
+                session.recorder.begin(getSystemService(android.media.projection.MediaProjectionManager::class.java).getMediaProjection(code, data) ?: throw IllegalStateException("Screen capture refused"))
+            }.onFailure { session.event(it.message ?: it.javaClass.simpleName) }
+            return START_STICKY
+        }
         ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(session.tr("Starting…")),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         if (wifiLock == null) {
@@ -114,6 +125,14 @@ class RideService : Service() {
         private const val MAX_RIDE_MS = 8 * 60 * 60 * 1000L
         private const val NOTIFICATION_ID = 1
         private const val ACTION_STOP = "org.swiftclick.android.STOP"
+
+        private const val ACTION_CAPTURE = "org.swiftclick.android.CAPTURE"
+        private const val EXTRA_CODE = "code"
+        private const val EXTRA_DATA = "data"
+
+        /** Hand the rider's screen capture consent to the running session. */
+        fun capture(context: Context, code: Int, data: Intent) = ContextCompat.startForegroundService(context,
+            Intent(context, RideService::class.java).setAction(ACTION_CAPTURE).putExtra(EXTRA_CODE, code).putExtra(EXTRA_DATA, data))
 
         fun start(context: Context) = ContextCompat.startForegroundService(context, Intent(context, RideService::class.java))
     }

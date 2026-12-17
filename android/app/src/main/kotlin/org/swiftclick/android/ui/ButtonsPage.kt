@@ -42,6 +42,8 @@ import androidx.compose.material.icons.outlined.TurnRight
 import androidx.compose.material.icons.outlined.Straight
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Screenshot
+import androidx.compose.material.icons.outlined.FiberManualRecord
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.FastRewind
 import androidx.compose.material.icons.outlined.FastForward
 import org.swiftclick.core.Binding
@@ -105,6 +107,7 @@ private val SCREEN_ICONS: Map<String, ImageVector> = mapOf(
     "junction_left" to Icons.Outlined.TurnLeft, "junction_straight" to Icons.Outlined.Straight,
     "junction_right" to Icons.Outlined.TurnRight, "intensity_down" to Icons.Outlined.Remove,
     "intensity_up" to Icons.Outlined.Add, "capture_screenshot" to Icons.Outlined.Screenshot,
+    "capture_record" to Icons.Outlined.FiberManualRecord, "capture_replay" to Icons.Outlined.History,
     "seek_back" to Icons.Outlined.FastRewind, "seek_forward" to Icons.Outlined.FastForward,
 )
 
@@ -515,7 +518,7 @@ private fun ActionPicker(
             // Only what the riding app takes (the buttons it announced), as on the computer.
             group(RidingApp.NAMES.getValue(app), Actions.RIDING.filter { RidingApp.supports(app, it) && offered(it, accepted) })
             if (onPhone) {
-                group(tr("On this phone's screen"), Actions.SCREEN.filter { it != "mouse_position" && RidingApp.supports(app, it) }) {
+                group(tr("On this phone's screen"), Actions.SCREEN.filter { it !in setOf("mouse_position", "capture_screenshot") && RidingApp.supports(app, it) }) {
                     if (gesture != Gesture.HOLD) {
                         for (point in positions.filter { it.device == Settings.ANDROID_SCREEN }) {
                             PickerRow(tr("Touch “{name}”").replace("{name}", point.name), chosen == "mouse_position" && chosenPosition == point.id,
@@ -526,6 +529,7 @@ private fun ActionPicker(
                     }
                 }
             }
+            if (onPhone) group(tr("Captures"), listOf("capture_screenshot") + Actions.CAPTURE)
             group(tr("Media"), Actions.MEDIA)
             group(tr("Video on this phone"), Actions.VIDEO)
         }

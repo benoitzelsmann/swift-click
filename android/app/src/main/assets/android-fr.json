@@ -122,5 +122,20 @@
   "Saved positions": "Positions enregistrées",
   "On": "Activé",
   "Swift Click for Android relays the controller to the riding app over the network and controls the phone's media. When MyWhoosh runs on this phone, it also touches junctions, ERG intensity and saved positions, and seeks the video playing. Keyboard shortcuts, routines and recordings are actions for Swift Click on a computer.": "Swift Click pour Android relaie la manette vers l’appli de vélo par le réseau et pilote les médias du téléphone. Quand MyWhoosh tourne sur ce téléphone, il touche aussi les intersections, l’intensité ERG et les positions enregistrées, et déplace la vidéo en cours. Les raccourcis clavier, routines et enregistrements restent des actions de Swift Click sur ordinateur.",
-  "For junctions, ERG and saved positions: turn on Screen actions in Settings.": "Pour les intersections, l’ERG et les positions enregistrées : activez Actions à l’écran dans Réglages."
+  "For junctions, ERG and saved positions: turn on Screen actions in Settings.": "Pour les intersections, l’ERG et les positions enregistrées : activez Actions à l’écran dans Réglages.",
+  "Recording started": "Enregistrement démarré",
+  "Recording saved in Movies/Swift Click": "Enregistrement sauvegardé dans Films/Swift Click",
+  "Last 30 seconds saved in Movies/Swift Click": "30 dernières secondes sauvegardées dans Films/Swift Click",
+  "Screen capture allowed": "Capture d’écran autorisée",
+  "Captures": "Captures",
+  "Screen video": "Vidéo de l’écran",
+  "Recording and Save last 30 seconds film this phone's screen during the session, without sound. Videos go to Movies/Swift Click.": "L’enregistrement et la sauvegarde des 30 dernières secondes filment l’écran de ce téléphone pendant la session, sans le son. Les vidéos vont dans Films/Swift Click.",
+  "Recording…": "Enregistrement…",
+  "Allowed for this session": "Autorisée pour cette session",
+  "Start the session first, then allow it.": "Démarrez d’abord la session, puis autorisez-la.",
+  "Allow screen video": "Autoriser la vidéo de l’écran",
+  "Allow screen capture for this session first": "Autorisez d’abord la vidéo de l’écran pour cette session",
+  "The screen video is starting, try again": "La vidéo de l’écran démarre, réessayez",
+  "Nothing to save yet": "Rien à sauvegarder pour l’instant",
+  "Could not create the video": "Impossible de créer la vidéo"
 }

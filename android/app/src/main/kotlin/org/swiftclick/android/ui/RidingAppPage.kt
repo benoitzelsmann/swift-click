@@ -111,8 +111,36 @@ fun RidingAppPage() {
             }
         }
 
+        if (host == "phone") CaptureCard(active)
+
         if (command.text.isNotEmpty()) {
             if (command.error) ErrorText(tr(command.text)) else Muted(tr(command.text), small = true)
+        }
+    }
+}
+
+/** Screen video for the session: Android asks the rider each time; the encoder then runs until the session stops. */
+@Composable
+private fun CaptureCard(active: Boolean) {
+    val session = LocalSession.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val ready by session.recorder.ready.collectAsStateWithLifecycle()
+    val recording by session.recorder.recording.collectAsStateWithLifecycle()
+    val consent = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { result ->
+        val data = result.data
+        if (result.resultCode == android.app.Activity.RESULT_OK && data != null) org.swiftclick.android.ride.RideService.capture(context, result.resultCode, data)
+    }
+    Card {
+        Text(tr("Screen video"), style = MaterialTheme.typography.titleMedium, color = palette.text)
+        Muted(tr("Recording and Save last 30 seconds film this phone's screen during the session, without sound. Videos go to Movies/Swift Click."), small = true)
+        when {
+            recording -> StateText(tr("Recording…"), on = true)
+            ready -> StateText(tr("Allowed for this session"), on = true)
+            !active -> Muted(tr("Start the session first, then allow it."), small = true)
+            else -> SecondaryButton(tr("Allow screen video"), {
+                consent.launch(context.getSystemService(android.media.projection.MediaProjectionManager::class.java).createScreenCaptureIntent())
+            })
         }
     }
 }

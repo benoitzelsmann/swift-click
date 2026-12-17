@@ -58,6 +58,7 @@ class RideSession(context: Context) {
     val hub = ObcHub(log = { Log.i(TAG, it) })
     private val media = MediaActions(this.context)
     private val screen = ScreenActions(this.context)
+    val recorder = org.swiftclick.android.screen.ScreenRecorder(this.context)
     private fun now() = System.nanoTime() / 1e9
     val clickRouter = PressRouter(scope, emit = { _, _, _, _ -> null }, config = { settings.value.buttonMap() }, clock = ::now)
     val di2Router = PressRouter(scope, emit = { _, _, _, _ -> null }, config = { settings.value.buttonMap() }, clock = ::now)
@@ -202,6 +203,7 @@ class RideSession(context: Context) {
 
     fun stopSession() {
         active.value = false
+        recorder.release()
         scope.launch {
             click.stop()
             di2.stop()
@@ -239,6 +241,12 @@ class RideSession(context: Context) {
             } else if (action in Actions.VIDEO) {
                 withContext(Dispatchers.Main) { MediaAccess.seek(context, action == "seek_forward") }
                 lastCommand.value = Command("Action completed")
+            } else if (action == "capture_record") {
+                val on = withContext(Dispatchers.IO) { recorder.toggleRecording() }
+                lastCommand.value = Command(if (on) "Recording started" else "Recording saved in Movies/Swift Click")
+            } else if (action == "capture_replay") {
+                withContext(Dispatchers.IO) { recorder.saveReplay() }
+                lastCommand.value = Command("Last 30 seconds saved in Movies/Swift Click")
             } else if (action in Actions.SCREEN) {
                 if (stop.isSet) return false
                 screen.run(action, binding, settings.value)

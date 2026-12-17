@@ -48,10 +48,12 @@ object Actions {
     /** On the phone's own screen, when the riding app runs on it (an accessibility service touches and reads it). */
     val SCREEN = listOf("junction_left", "junction_straight", "junction_right", "intensity_down", "intensity_up",
         "mouse_position", "capture_screenshot")
+    /** Screen video while a session runs, once the rider allowed it. */
+    val CAPTURE = listOf("capture_record", "capture_replay")
     /** Video in the app playing on the phone. */
     val VIDEO = listOf("seek_back", "seek_forward")
     /** What Android can do: the riding app over the network, the phone's media and its screen. */
-    val ANDROID = (listOf("none") + RIDING + MEDIA + VIDEO + SCREEN).toSet()
+    val ANDROID = (listOf("none") + RIDING + MEDIA + VIDEO + SCREEN + CAPTURE).toSet()
     /** Allowed on Continuous hold. */
     val REPEATABLE = setOf("volume_down", "volume_up", "seek_back", "seek_forward", "whoosh_left", "whoosh_right", "obc_brake", "none")
     val ALL = LABELS.keys
