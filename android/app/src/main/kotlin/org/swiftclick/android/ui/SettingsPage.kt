@@ -88,7 +88,7 @@ fun SettingsPage(appearance: Appearance) {
     Page(tr("Settings")) {
         SettingsCard(tr("Appearance")) {
             SettingRow(tr("Theme")) {
-                Choices(listOf("system" to tr("System"), "light" to tr("Light"), "dark" to tr("Dark")), appearance.theme) { mode ->
+                Choices(listOf("light" to tr("Light"), "dark" to tr("Dark"), "system" to tr("System")), appearance.theme) { mode ->
                     session.theme = mode
                     appearance.theme = mode
                 }

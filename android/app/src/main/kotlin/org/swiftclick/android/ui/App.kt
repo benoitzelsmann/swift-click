@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -174,7 +175,7 @@ private fun SessionDock() {
 
     val controllers = buildList {
         if (settings.usesClick) add(Triple(if (settings.model == "click_v1") "click-v1.png" else "click-right.png", "Click", click))
-        if (settings.usesDi2) add(Triple(if (p.dark) "di2-levers-dark.png" else "di2-levers.png", "Di2", di2))
+        if (settings.usesDi2) add(Triple(if (p.dark) "di2-lever-dark.png" else "di2-lever.png", "Di2", di2))
     }
     val controllerUp = controllers.isNotEmpty() && controllers.all { it.third.connected }
     val state = when {
@@ -183,24 +184,28 @@ private fun SessionDock() {
         else -> "Ready to ride"
     }
 
-    Column(Modifier.fillMaxWidth().background(p.canvas).padding(start = 12.dp, end = 12.dp, bottom = 10.dp)) {
+    val running = state == "Session running"
+    Column(Modifier.fillMaxWidth().background(p.canvas).padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.surface)
-                .border(1.dp, p.border, RoundedCornerShape(14.dp)).padding(10.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (running) p.live else p.surface)
+                .border(1.dp, if (running) p.liveLine else p.border, RoundedCornerShape(16.dp))
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(tr(state), style = MaterialTheme.typography.labelMedium,
-                color = if (state == "Session running") p.success else p.muted, modifier = Modifier.padding(start = 2.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((picture, name, status) in controllers) {
-                    DockTile(picture, name, linkWord(status, active), status.connected, Modifier.weight(1f))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(tr(state), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = if (running) p.success else p.muted)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for ((picture, name, status) in controllers) DockTile(picture, name, linkWord(status, active), status.connected)
+                        DockTile(APP_PICTURES.getValue(app), RidingApp.NAMES.getValue(app),
+                            tr(when { apps.isNotEmpty() -> "Connected"; active -> "Waiting"; else -> "Offline" }), apps.isNotEmpty())
+                    }
                 }
-                DockTile(APP_PICTURES.getValue(app), RidingApp.NAMES.getValue(app),
-                    tr(when { apps.isNotEmpty() -> "Connected"; active -> "Waiting"; else -> "Offline" }), apps.isNotEmpty(), Modifier.weight(1f))
+                if (active) SecondaryButton(tr("Stop"), { session.stopSession() }, icon = Icons.Outlined.Stop)
+                else PrimaryButton(tr("Start riding"), start, icon = Icons.Outlined.PlayArrow)
             }
             error?.let { ErrorText(it) }
-            if (active) SecondaryButton(tr("Stop session"), { session.stopSession() }, Modifier.fillMaxWidth(), icon = Icons.Outlined.Stop)
-            else PrimaryButton(tr("Start session"), start, Modifier.fillMaxWidth(), icon = Icons.Outlined.PlayArrow)
         }
     }
 }
@@ -213,21 +218,18 @@ private fun linkWord(status: LinkStatus, active: Boolean) = tr(when {
 })
 
 @Composable
-private fun DockTile(picture: String, name: String, state: String, live: Boolean, modifier: Modifier) {
+private fun DockTile(picture: String, name: String, state: String, live: Boolean) {
     val p = palette
-    Column(
-        modifier.clip(RoundedCornerShape(10.dp)).background(if (live) p.live else p.subtle)
-            .border(1.dp, if (live) p.liveLine else p.subtle, RoundedCornerShape(10.dp))
-            .semantics(mergeDescendants = true) { contentDescription = "$name · $state" }
-            .padding(horizontal = 6.dp, vertical = 7.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Picture(picture, Modifier.size(30.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(if (live) p.success else p.strongBorder))
-            Text(name, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                color = if (live) p.success else p.text)
-        }
+    Box(Modifier.semantics(mergeDescendants = true) { contentDescription = "$name · $state" }) {
+        Box(
+            Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(if (live) p.surface else p.subtle)
+                .border(1.dp, if (live) p.liveLine else p.subtle, RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center,
+        ) { Picture(picture, Modifier.size(28.dp)) }
+        Box(
+            Modifier.align(Alignment.BottomEnd).offset(3.dp, 3.dp).size(13.dp).clip(RoundedCornerShape(7.dp))
+                .background(p.surface).padding(2.dp).clip(RoundedCornerShape(5.dp))
+                .background(if (live) p.success else p.strongBorder),
+        )
     }
 }

@@ -105,7 +105,7 @@ class RideSession(context: Context) {
         }
 
     var theme: String
-        get() = prefs.getString("theme", "system")!!
+        get() = prefs.getString("theme", "light")!!
         set(value) = prefs.edit().putString("theme", value).apply()
 
     fun tr(text: String) = i18n.tr(text)

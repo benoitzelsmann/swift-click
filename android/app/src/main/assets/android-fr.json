@@ -70,5 +70,11 @@
   "Controller: choose the Click, the Di2 or both, then Find.": "Manette : choisissez le Click, le Di2 ou les deux, puis Rechercher.",
   "Riding app: choose the app you ride with, on this phone or on a computer, tablet or TV on the same Wi-Fi.": "Appli vélo : choisissez l'appli avec laquelle vous roulez, sur ce téléphone ou sur un ordinateur, une tablette ou une TV du même Wi-Fi.",
   "Start the session, then pair Swift Click in the riding app.": "Démarrez la séance, puis appairez Swift Click dans l'appli vélo.",
-  "Buttons: assign each gesture; presses light their card.": "Boutons : attribuez chaque geste ; un appui éclaire sa carte."
+  "Buttons: assign each gesture; presses light their card.": "Boutons : attribuez chaque geste ; un appui éclaire sa carte.",
+  "Button {key}": "Bouton {key}",
+  "Left lever": "Cocotte gauche",
+  "Right lever": "Cocotte droite",
+  "Tap a button on the photo, or press it on the controller.": "Touchez un bouton sur la photo, ou appuyez dessus sur la manette.",
+  "Tap a lever to see its buttons.": "Touchez une cocotte pour voir ses boutons.",
+  "Start riding": "Démarrer"
 }

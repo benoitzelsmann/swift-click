@@ -70,7 +70,7 @@ private val Type = Typography().let { t ->
 }
 
 @Composable
-fun SwiftClickTheme(mode: String = "system", content: @Composable () -> Unit) {
+fun SwiftClickTheme(mode: String = "light", content: @Composable () -> Unit) {
     val dark = when (mode) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
     val palette = if (dark) DarkPalette else LightPalette
     CompositionLocalProvider(LocalPalette provides palette) {

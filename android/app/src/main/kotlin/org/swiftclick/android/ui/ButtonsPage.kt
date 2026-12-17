@@ -1,6 +1,24 @@
 package org.swiftclick.android.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -97,57 +115,179 @@ fun KeyBadge(key: String, lit: Boolean = false) {
     }
 }
 
+/** A button's zone on its photo, as fractions of the picture (site/index.html's spots for the Click V2). */
+private data class Spot(val key: String, val x: Float, val y: Float, val w: Float, val h: Float = w, val round: Boolean = true)
+
+private val CLICK_V2_SPOTS = listOf(
+    Spot("y", .5f, .297f, .17f), Spot("z", .344f, .453f, .17f), Spot("a", .653f, .453f, .17f),
+    Spot("b", .5f, .606f, .17f), Spot("plus", .5f, .811f, .15f),
+)
+private val CLICK_V1_SPOTS = listOf(
+    Spot("plus", .505f, .335f, .36f, .29f, round = false), Spot("minus", .505f, .67f, .36f, .29f, round = false),
+)
+/** The order the desktop lists a lever's switches in: hood, then the two paddles. */
+private val DI2_SWITCH_ORDER = listOf("hood", "outer", "inner")
+
 @Composable
 fun ButtonsPage() {
     val session = LocalSession.current
-    val p = palette
     val settings by session.settings.collectAsStateWithLifecycle()
     val app = session.ridingApp ?: RidingApp.MYWHOOSH
     var lit by remember { mutableStateOf(emptySet<String>()) }
     var picking by remember { mutableStateOf<Pair<String, Gesture>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var managing by remember { mutableStateOf(false) }
+    // Which controller is shown when both are used, the Click's chosen button and the Di2's lever.
+    var device by rememberSaveable { mutableStateOf("click") }
+    var clickKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var side by rememberSaveable { mutableStateOf("right") }
+    // Each choice, by a touch or a press, scrolls the chosen button's actions into view.
+    var chosen by remember { mutableIntStateOf(0) }
+    val reveal = remember { BringIntoViewRequester() }
+    LaunchedEffect(chosen) { if (chosen > 0) reveal.bringIntoView() }
     LaunchedEffect(Unit) {
         while (true) {
             lit = session.lit()
             delay(80)
         }
     }
+    // A press on the controller brings its button up, as a tap on the photo does.
+    LaunchedEffect(lit) {
+        val key = lit.firstOrNull() ?: return@LaunchedEffect
+        if (key.startsWith("di2_")) {
+            device = "di2"
+            if (!key.startsWith("di2_ch")) side = key.split("_")[1]
+        } else {
+            device = "click"
+            clickKey = key
+        }
+        chosen++
+    }
+
+    val shown = when {
+        settings.usesClick && settings.usesDi2 -> device
+        settings.usesDi2 -> "di2"
+        else -> "click"
+    }
 
     Page(tr("Buttons")) {
         Configurations(settings, app) { error = it }
         error?.let { ErrorText(it) }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SecondaryButton(tr(if (managing) "Done" else "Manage presses"), { managing = !managing },
-                icon = if (managing) Icons.Outlined.Check else Icons.Outlined.Tune)
+        if (settings.usesClick && settings.usesDi2) {
+            Choices(listOf("click" to "Zwift Click", "di2" to "Shimano Di2"), shown,
+                leading = { Picture(if (it == "click") "click-right.png" else if (palette.dark) "di2-lever-dark.png" else "di2-lever.png", Modifier.size(24.dp)) }) { device = it }
         }
-        if (managing) Muted(tr("A double press waits a moment to tell it from a single one: leave Double off where you do not need it."), small = true)
 
         val keys = settings.activeKeys()
-        if (keys.isEmpty()) Muted(tr("Choose a controller on the Controller page."))
-        if (settings.usesClick) {
-            Box(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
-                Picture(if (settings.model == "click_v1") "click-v1.png" else "click-right.png", Modifier.height(130.dp))
+        if (keys.isEmpty()) {
+            Muted(tr("Choose a controller on the Controller page."))
+            return@Page
+        }
+        val onPick = { key: String, gesture: Gesture -> picking = key to gesture }
+        if (shown == "click") {
+            val spots = if (settings.model == "click_v1") CLICK_V1_SPOTS else CLICK_V2_SPOTS
+            val selected = clickKey?.takeIf { k -> spots.any { it.key == k } } ?: spots.first().key
+            ControllerMap(if (settings.model == "click_v1") "click-v1.png" else "click-right.png", spots, selected, lit) { clickKey = it; chosen++ }
+            KeyCard(selected, settings, app, pressed = selected in lit, managing = managing, onManage = { managing = !managing }, pick = onPick,
+                modifier = Modifier.bringIntoViewRequester(reveal))
+        } else {
+            val dfly = keys.none { it.startsWith("di2_") && !it.startsWith("di2_ch") }
+            if (dfly) {
+                Di2Map(side = null, lit = lit) {}
+                for (key in keys.filter { it.startsWith("di2_ch") }) {
+                    KeyCard(key, settings, app, pressed = key in lit, managing = managing, onManage = { managing = !managing }, pick = onPick)
+                }
+            } else {
+                Di2Map(side, lit) { side = it; chosen++ }
+                Choices(listOf("left" to tr("Left lever"), "right" to tr("Right lever")), side) { side = it }
+                Column(Modifier.bringIntoViewRequester(reveal), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    for (switch in DI2_SWITCH_ORDER) {
+                        val key = "di2_${side}_$switch"
+                        if (key in keys) KeyCard(key, settings, app, pressed = key in lit, managing = managing,
+                            onManage = { managing = !managing }, pick = onPick)
+                    }
+                }
             }
         }
-        for (key in keys) {
-            if (settings.usesClick && settings.usesDi2 && key == keys.firstOrNull { it.startsWith("di2_") }) {
-                Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp), contentAlignment = Alignment.Center) {
-                    Picture(if (p.dark) "di2-levers-dark.png" else "di2-levers.png", Modifier.height(120.dp))
-                }
-            } else if (!settings.usesClick && key == keys.first()) {
-                Box(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
-                    Picture(if (p.dark) "di2-levers-dark.png" else "di2-levers.png", Modifier.height(120.dp))
-                }
-            }
-            KeyCard(key, settings, app, pressed = key in lit, managing = managing) { gesture -> picking = key to gesture }
-        }
+        if (managing) Muted(tr("A double press waits a moment to tell it from a single one: leave Double off where you do not need it."), small = true)
     }
 
     picking?.let { (key, gesture) ->
         ActionPicker(key, app, gesture, current = settings.binding(key, gesture).action, onDismiss = { picking = null }) { action ->
             session.save { it.assign(key, gesture, action) }
             picking = null
+        }
+    }
+}
+
+private fun keyColor(key: String) = KEY_COLORS[key] ?: Color(0xFF253246)
+
+/** The controller's photo; each button is a zone to touch, ringed in its colour once chosen (the site's map). */
+@Composable
+private fun ControllerMap(picture: String, spots: List<Spot>, selected: String, lit: Set<String>, choose: (String) -> Unit) {
+    val p = palette
+    Card(padding = androidx.compose.foundation.layout.PaddingValues(vertical = 16.dp, horizontal = 12.dp), spacing = 10.dp) {
+        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            val side = minOf(maxWidth, 230.dp)
+            Box(Modifier.size(side)) {
+                Picture(picture, Modifier.fillMaxSize())
+                for (spot in spots) {
+                    val chosen = spot.key == selected
+                    val pressed = spot.key in lit
+                    val shape = if (spot.round) CircleShape else RoundedCornerShape(side * 0.07f)
+                    val glow by animateFloatAsState(if (pressed) 1f else 0f, label = "press")
+                    val label = tr("Button {key}").replace("{key}", tr(RideSession.keyLabel(spot.key)))
+                    Box(
+                        Modifier.offset(side * (spot.x - spot.w / 2), side * (spot.y - spot.h / 2))
+                            .size(side * spot.w, side * spot.h)
+                            .clip(shape)
+                            .background(keyColor(spot.key).copy(alpha = 0.45f * glow))
+                            .border(if (chosen) 3.dp else 1.5.dp, if (chosen) Color.White else Color.White.copy(alpha = 0.35f), shape)
+                            .padding(if (chosen) 3.dp else 0.dp)
+                            .border(if (chosen) 3.dp else 0.dp, if (chosen) keyColor(spot.key) else Color.Transparent, shape)
+                            .semantics { contentDescription = label; role = Role.Button; this.selected = chosen }
+                            .clickable { choose(spot.key) },
+                    )
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.TouchApp, null, Modifier.size(16.dp), tint = p.muted)
+            Spacer(Modifier.width(6.dp))
+            Muted(tr("Tap a button on the photo, or press it on the controller."), small = true)
+        }
+    }
+}
+
+/** The Di2 levers: a touch on one picks its side; the other is dimmed. */
+@Composable
+private fun Di2Map(side: String?, lit: Set<String>, choose: (String) -> Unit) {
+    val p = palette
+    Card(padding = androidx.compose.foundation.layout.PaddingValues(vertical = 14.dp, horizontal = 12.dp), spacing = 10.dp) {
+        Box(Modifier.fillMaxWidth().aspectRatio(820f / 463f)) {
+            Picture(if (p.dark) "di2-levers-dark.png" else "di2-levers.png", Modifier.fillMaxSize())
+            if (side != null) Row(Modifier.fillMaxSize()) {
+                for (s in listOf("left", "right")) {
+                    val pressed = lit.any { it.startsWith("di2_${s}_") }
+                    val label = tr(if (s == "left") "Left lever" else "Right lever")
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp))
+                            .background(when {
+                                pressed -> p.accent.copy(alpha = 0.18f)
+                                s != side -> p.surface.copy(alpha = 0.72f)
+                                else -> Color.Transparent
+                            })
+                            .border(2.dp, if (s == side) p.accent.copy(alpha = 0.55f) else Color.Transparent, RoundedCornerShape(12.dp))
+                            .semantics { contentDescription = label; role = Role.Button; selected = s == side }
+                            .clickable { choose(s) },
+                    )
+                }
+            }
+        }
+        if (side != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.TouchApp, null, Modifier.size(16.dp), tint = p.muted)
+            Spacer(Modifier.width(6.dp))
+            Muted(tr("Tap a lever to see its buttons."), small = true)
         }
     }
 }
@@ -222,41 +362,52 @@ private fun Configurations(settings: Settings, app: String, onError: (String) ->
 }
 
 @Composable
-private fun IconAction(icon: ImageVector, label: String, enabled: Boolean = true, danger: Boolean = false, onClick: () -> Unit) {
+private fun IconAction(icon: ImageVector, label: String, enabled: Boolean = true, danger: Boolean = false,
+                       accent: Boolean = false, onClick: () -> Unit) {
     val p = palette
-    Box(Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(p.subtle).clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center) {
-        Icon(icon, label, Modifier.size(20.dp), tint = when { !enabled -> p.disabled; danger -> p.danger; else -> p.text })
+    Box(Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(if (accent) p.accent else p.subtle)
+        .clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, label, Modifier.size(20.dp), tint = when { !enabled -> p.disabled; accent -> p.onAccent; danger -> p.danger; else -> p.text })
     }
 }
 
 @Composable
-private fun KeyCard(key: String, settings: Settings, app: String, pressed: Boolean, managing: Boolean, pick: (Gesture) -> Unit) {
+private fun KeyCard(
+    key: String, settings: Settings, app: String, pressed: Boolean, managing: Boolean,
+    onManage: () -> Unit, pick: (String, Gesture) -> Unit, modifier: Modifier = Modifier,
+) {
     val session = LocalSession.current
     val p = palette
     val gestures = Gesture.entries.filter { managing || settings.enabled(key, it) }
-    Card(selected = pressed, padding = androidx.compose.foundation.layout.PaddingValues(12.dp), spacing = 6.dp) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    val di2 = key.startsWith("di2_")
+    Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (pressed) p.selection else p.surface)
+            .border(if (pressed) 2.dp else 1.dp, if (pressed) keyColor(key).takeUnless { di2 } ?: p.accent else p.border, RoundedCornerShape(16.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             KeyBadge(key)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (key.startsWith("di2_")) Muted(tr(RideSession.keyLabel(key)), small = true)
-                if (gestures.isEmpty()) Muted(tr("No press used"), small = true)
-                for (gesture in gestures) {
-                    val enabled = settings.enabled(key, gesture)
-                    val action = settings.binding(key, gesture).action
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (managing) Switch(checked = enabled, onCheckedChange = { on -> session.save { it.enable(key, gesture, on) } },
-                            colors = SwitchDefaults.colors(checkedTrackColor = p.accent, checkedThumbColor = p.onAccent,
-                                uncheckedTrackColor = p.subtle, uncheckedBorderColor = p.strongBorder, uncheckedThumbColor = p.strongBorder))
-                        Text(tr(GESTURE_CAPTIONS.getValue(gesture)), Modifier.width(56.dp), style = MaterialTheme.typography.bodySmall,
-                            color = p.muted, maxLines = 1)
-                        Assignment(
-                            actionLabel(action, app), { pick(gesture) }, Modifier.weight(1f),
-                            icon = { ActionIcon(action, app) },
-                            dimmed = !enabled || action == "none", warning = action !in Actions.ANDROID,
-                        )
-                    }
-                }
+            Text(if (di2) tr(RideSession.keyLabel(key)) else tr("Button {key}").replace("{key}", tr(RideSession.keyLabel(key))),
+                Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = p.text, maxLines = 2)
+            IconAction(if (managing) Icons.Outlined.Check else Icons.Outlined.Tune,
+                tr(if (managing) "Done" else "Manage presses"), accent = managing, onClick = onManage)
+        }
+        if (gestures.isEmpty()) Muted(tr("No press used"), small = true)
+        for (gesture in gestures) {
+            val enabled = settings.enabled(key, gesture)
+            val action = settings.binding(key, gesture).action
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (managing) Switch(checked = enabled, onCheckedChange = { on -> session.save { it.enable(key, gesture, on) } },
+                    colors = SwitchDefaults.colors(checkedTrackColor = p.accent, checkedThumbColor = p.onAccent,
+                        uncheckedTrackColor = p.subtle, uncheckedBorderColor = p.strongBorder, uncheckedThumbColor = p.strongBorder))
+                Text(tr(GESTURE_CAPTIONS.getValue(gesture)), Modifier.width(62.dp), style = MaterialTheme.typography.labelMedium,
+                    color = p.muted, maxLines = 1)
+                Assignment(
+                    actionLabel(action, app), { pick(key, gesture) }, Modifier.weight(1f),
+                    icon = { ActionIcon(action, app) },
+                    dimmed = !enabled || action == "none", warning = action !in Actions.ANDROID,
+                )
             }
         }
     }
