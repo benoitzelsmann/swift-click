@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The interface's sentences come from the desktop's fr.json and assets/android-fr.json. -->
+<!-- The interface's sentences come from the desktop's fr.json and assets/android-fr.json; Android's own screens read these. -->
 <resources>
     <string name="app_name" translatable="false">Swift Click</string>
+    <string name="touch_service_summary">Touches the riding app on this phone when you press a controller button.</string>
+    <string name="touch_service_description">Swift Click uses this service only when you press a button of your controller that you assigned to a screen action: it touches a junction arrow, an ERG + or − button or a position you saved, or takes a screenshot. To find the junction and ERG buttons it reads one picture of the screen at that moment, on the phone; nothing is kept or sent anywhere. It does not read what you type or what other apps show.</string>
+    <string name="media_access_label">Swift Click: video seek</string>
 </resources>

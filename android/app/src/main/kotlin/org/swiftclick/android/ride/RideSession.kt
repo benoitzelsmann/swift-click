@@ -17,6 +17,8 @@ import org.swiftclick.android.ble.ClickLink
 import org.swiftclick.android.ble.Di2Link
 import org.swiftclick.android.ble.Scanner
 import org.swiftclick.android.net.ObcServer
+import org.swiftclick.android.screen.MediaAccess
+import org.swiftclick.android.screen.ScreenActions
 import org.swiftclick.core.Actions
 import org.swiftclick.core.Binding
 import org.swiftclick.core.Gesture
@@ -55,6 +57,7 @@ class RideSession(context: Context) {
     val scanner = Scanner(this.context)
     val hub = ObcHub(log = { Log.i(TAG, it) })
     private val media = MediaActions(this.context)
+    private val screen = ScreenActions(this.context)
     private fun now() = System.nanoTime() / 1e9
     val clickRouter = PressRouter(scope, emit = { _, _, _, _ -> null }, config = { settings.value.buttonMap() }, clock = ::now)
     val di2Router = PressRouter(scope, emit = { _, _, _, _ -> null }, config = { settings.value.buttonMap() }, clock = ::now)
@@ -119,6 +122,46 @@ class RideSession(context: Context) {
         set(value) = prefs.edit().putString("theme", value).apply()
 
     fun tr(text: String) = i18n.tr(text)
+
+    /** Save a point of this phone's screen chosen over the riding app; then hands the new position's id. */
+    fun aimPosition(name: String, saved: (String) -> Unit): Boolean {
+        val touch = org.swiftclick.android.screen.TouchService.running
+        if (touch == null) {
+            lastCommand.value = Command("Turn on screen actions in Settings first", true)
+            event(tr("Turn on screen actions in Settings first"))
+            return false
+        }
+        touch.aim(::tr) { x, y, w, h ->
+            try {
+                val (updated, id) = settings.value.addPosition(name, x, y, w, h, context.resources.displayMetrics.densityDpi, android.os.Build.MODEL)
+                save { updated }
+                saved(id)
+                event("${tr("Position saved")} · $name ($x, $y)")
+            } catch (e: Exception) {
+                event(e.message ?: "")
+            }
+        }
+        return true
+    }
+
+    /** Keep the buttons the connected apps take, so the action list stays right while they are closed (app_link.py). */
+    fun rememberApps(apps: List<org.swiftclick.core.AppInfo>) {
+        val app = ridingApp ?: return
+        if (apps.isEmpty()) return
+        val value = if (apps.any { it.buttons.isEmpty() }) "all" else apps.flatMap { it.buttons }.toSortedSet().joinToString(",")
+        if (prefs.getString("buttons_$app", null) != value) prefs.edit().putString("buttons_$app", value).apply()
+    }
+
+    /** Buttons the riding app takes: from the apps connected, else the last ones seen; null means every button. */
+    fun acceptedButtons(app: String): Set<Int>? {
+        val connected = hub.connectedApps()
+        if (connected.isNotEmpty()) {
+            return if (connected.any { it.buttons.isEmpty() }) null else connected.flatMap { it.buttons }.toSet()
+        }
+        val saved = prefs.getString("buttons_$app", null) ?: return KNOWN_BUTTONS[app]
+        if (saved == "all") return null
+        return saved.split(",").mapNotNull { it.toIntOrNull() }.toSet().ifEmpty { null }
+    }
 
     /** Keys held or just pressed, to light their cards. */
     suspend fun lit(): Set<String> = withContext(dispatcher) { clickRouter.lit() + di2Router.lit() }
@@ -193,6 +236,13 @@ class RideSession(context: Context) {
                 if (!sent) throw IllegalStateException(hub.lastError.ifEmpty { "No riding app connected" })
                 val app = hub.appName(button)
                 lastCommand.value = Command(if (app.isNotEmpty()) "Sent to $app" else "Sent to the app")
+            } else if (action in Actions.VIDEO) {
+                withContext(Dispatchers.Main) { MediaAccess.seek(context, action == "seek_forward") }
+                lastCommand.value = Command("Action completed")
+            } else if (action in Actions.SCREEN) {
+                if (stop.isSet) return false
+                screen.run(action, binding, settings.value)
+                lastCommand.value = Command("Action completed")
             } else if (action != Binding.NONE) {
                 throw IllegalStateException("$label is not available on Android yet")
             }
@@ -207,6 +257,9 @@ class RideSession(context: Context) {
 
     companion object {
         const val TAG = "SwiftClick"
+
+        /** What an app announced before Swift Click ever saw it: MyWhoosh takes gears and steering only. */
+        private val KNOWN_BUTTONS = mapOf(RidingApp.MYWHOOSH to setOf(0x01, 0x02, 0x18, 0x19))
 
         fun keyLabel(key: String): String = when {
             key == "plus" -> "+"

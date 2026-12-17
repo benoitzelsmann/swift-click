@@ -45,8 +45,13 @@ object Actions {
     )
     val RIDING = listOf("shift_up", "shift_down", "whoosh_left", "whoosh_right") + ObcButtons.ACTIONS.keys.filter { it.startsWith("obc_") }
     val MEDIA = listOf("volume_up", "volume_down", "volume_mute", "media_play_pause", "media_previous", "media_next")
-    /** What Android can do in this version: the riding app over the network and the phone's media. */
-    val ANDROID = (listOf("none") + RIDING + MEDIA).toSet()
+    /** On the phone's own screen, when the riding app runs on it (an accessibility service touches and reads it). */
+    val SCREEN = listOf("junction_left", "junction_straight", "junction_right", "intensity_down", "intensity_up",
+        "mouse_position", "capture_screenshot")
+    /** Video in the app playing on the phone. */
+    val VIDEO = listOf("seek_back", "seek_forward")
+    /** What Android can do: the riding app over the network, the phone's media and its screen. */
+    val ANDROID = (listOf("none") + RIDING + MEDIA + VIDEO + SCREEN).toSet()
     /** Allowed on Continuous hold. */
     val REPEATABLE = setOf("volume_down", "volume_up", "seek_back", "seek_forward", "whoosh_left", "whoosh_right", "obc_brake", "none")
     val ALL = LABELS.keys

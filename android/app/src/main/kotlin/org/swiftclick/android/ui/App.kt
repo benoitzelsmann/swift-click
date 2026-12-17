@@ -132,6 +132,7 @@ fun rememberConnectedApps(): List<AppInfo> {
     LaunchedEffect(Unit) {
         while (true) {
             apps = session.hub.connectedApps()
+            session.rememberApps(apps)
             delay(1000)
         }
     }

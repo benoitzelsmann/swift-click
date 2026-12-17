@@ -24,6 +24,8 @@ class SettingsError(message: String) : IllegalArgumentException(message)
 class Settings private constructor(val json: JsonObject) {
     companion object {
         const val SCHEMA = 8
+        /** The "device" of a position saved on a phone: the computer never matches it to one of its displays. */
+        const val ANDROID_SCREEN = "android"
         val TIMING_LIMITS = mapOf("double_ms" to (100..600), "long_ms" to (200..2000), "hold_ms" to (500..5000),
             "volume_repeat_ms" to (80..500), "video_repeat_ms" to (150..2000))
         val DEVICES = listOf("click", "di2", "both")
@@ -263,11 +265,64 @@ class Settings private constructor(val json: JsonObject) {
     /** Assign an action; assigning one turns its gesture on, as on the computer. */
     fun assign(key: String, gesture: Gesture, action: String): Settings {
         if (!Actions.allowed(gesture, action)) throw SettingsError("Action not allowed for this gesture")
+        if (action == "mouse_position") throw SettingsError("Choose a saved position")
         val assigned = setIn("buttons", key, gesture, JsonPrimitive(action))
         return if (action != Binding.NONE) assigned.setIn("enabled", key, gesture, JsonPrimitive(true)) else assigned
     }
 
     fun enable(key: String, gesture: Gesture, on: Boolean) = setIn("enabled", key, gesture, JsonPrimitive(on))
+
+    // --- Saved positions to touch, in the desktop's format (settings.py validate_position) ---
+    data class Position(val id: String, val name: String, val x: Int, val y: Int, val width: Int, val height: Int, val device: String)
+
+    fun positions(): List<Position> = obj("positions").mapNotNull { (id, element) ->
+        val point = element as? JsonObject ?: return@mapNotNull null
+        val screen = point["screen"] as? JsonObject ?: return@mapNotNull null
+        Position(id, point["name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null,
+            point["x"]?.jsonPrimitive?.intOrNull ?: return@mapNotNull null, point["y"]?.jsonPrimitive?.intOrNull ?: return@mapNotNull null,
+            screen["width"]?.jsonPrimitive?.intOrNull ?: return@mapNotNull null, screen["height"]?.jsonPrimitive?.intOrNull ?: return@mapNotNull null,
+            screen["device"]?.jsonPrimitive?.contentOrNull ?: "")
+    }
+
+    /** Save a point of this phone's screen; returns the settings and the new position's id. */
+    fun addPosition(name: String, x: Int, y: Int, width: Int, height: Int, dpi: Int, identity: String): Pair<Settings, String> {
+        val clean = name.trim()
+        if (clean.isEmpty() || clean.length > 60) throw SettingsError("Position name required (60 characters maximum)")
+        if (x !in 0 until width || y !in 0 until height || dpi <= 0) throw SettingsError("Position outside the display")
+        val id = UUID.randomUUID().toString()
+        val point = buildJsonObject {
+            put("name", JsonPrimitive(clean)); put("x", JsonPrimitive(x)); put("y", JsonPrimitive(y))
+            put("screen", buildJsonObject {
+                put("device", JsonPrimitive(ANDROID_SCREEN)); put("identity", JsonPrimitive(identity.ifEmpty { "Android" }))
+                put("width", JsonPrimitive(width)); put("height", JsonPrimitive(height))
+                put("dpi_x", JsonPrimitive(dpi)); put("dpi_y", JsonPrimitive(dpi))
+            })
+        }
+        return with("positions" to JsonObject(obj("positions") + (id to point))) to id
+    }
+
+    /** Forget a position; the gestures that touched it are set to None, in every configuration. */
+    fun deletePosition(id: String): Settings {
+        fun clear(buttons: JsonObject) = JsonObject(buttons.mapValues { (_, gestures) ->
+            JsonObject(gestures.jsonObject.mapValues { (_, b) -> if (bindingOf(b).extra["position_id"]?.let { (it as? JsonPrimitive)?.contentOrNull } == id) JsonPrimitive(Binding.NONE) else b })
+        })
+        val profiles = JsonObject(obj("profiles").mapValues { (_, profile) ->
+            val o = profile.jsonObject
+            (o["buttons"] as? JsonObject)?.let { JsonObject(o + ("buttons" to clear(it))) } ?: o
+        })
+        return with("positions" to JsonObject(obj("positions") - id), "buttons" to clear(obj("buttons")), "profiles" to profiles)
+    }
+
+    /** Touch a saved position on a gesture. */
+    fun assignPosition(key: String, gesture: Gesture, positionId: String): Settings {
+        if (gesture == Gesture.HOLD) throw SettingsError("Action not allowed for this gesture")
+        if (positionId !in obj("positions")) throw SettingsError("Choose a saved position")
+        val binding = JsonObject(mapOf("action" to JsonPrimitive("mouse_position"), "position_id" to JsonPrimitive(positionId)))
+        return setIn("buttons", key, gesture, binding).setIn("enabled", key, gesture, JsonPrimitive(true))
+    }
+
+    /** ERG + and − touch the button this many times per press (navigation.intensity_clicks). */
+    val intensityClicks get() = (obj("navigation")["intensity_clicks"] as? JsonPrimitive)?.intOrNull?.coerceIn(1, 10) ?: 1
 
     // --- Configurations, each tied to a riding app (swift_click/core/profiles.py) ---
     data class Profile(val id: String, val name: String, val app: String, val used: Int, val isDefault: Boolean)

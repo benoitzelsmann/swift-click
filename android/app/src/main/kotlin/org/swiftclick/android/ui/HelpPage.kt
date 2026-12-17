@@ -44,7 +44,7 @@ fun HelpPage() {
         }
         Card {
             Text(tr("On Android"), style = MaterialTheme.typography.titleLarge, color = p.text)
-            Muted(tr("Swift Click for Android relays the controller to the riding app over the network and controls the phone's media. Clicks, junctions, ERG intensity, keyboard shortcuts, routines and captures are actions for Swift Click on a computer."))
+            Muted(tr("Swift Click for Android relays the controller to the riding app over the network and controls the phone's media. When MyWhoosh runs on this phone, it also touches junctions, ERG intensity and saved positions, and seeks the video playing. Keyboard shortcuts, routines and recordings are actions for Swift Click on a computer."))
         }
         Card {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {

@@ -114,4 +114,23 @@ class SettingsTest {
         assertEquals("AA:BB:CC:DD:EE:FF", saved.withPreferredModel("click_v2_right").address)
         assertEquals("AA:BB:CC:DD:EE:FF", saved.withPreferredModel("auto").address)
     }
+
+    /** A position saved on the phone is in the desktop's format and a gesture can touch it. */
+    @Test fun positionsAreSavedAssignedAndForgotten() {
+        val (withPoint, id) = Settings.defaults().forApp(RidingApp.MYWHOOSH).addPosition("Ride on", 500, 1200, 1080, 2340, 420, "SM-S931B")
+        val point = withPoint.json["positions"]!!.jsonObject[id]!!.jsonObject
+        assertEquals("android", point["screen"]!!.jsonObject["device"]!!.let { (it as JsonPrimitive).content })
+        val assigned = withPoint.assignPosition("a", Gesture.LONG, id)
+        val binding = assigned.binding("a", Gesture.LONG)
+        assertEquals("mouse_position", binding.action)
+        assertEquals(JsonPrimitive(id), binding.extra["position_id"])
+        assertTrue(assigned.enabled("a", Gesture.LONG))
+        // Read back as a file, as the computer would.
+        assertEquals(assigned.json, Settings.parse(assigned.toText()).json)
+        val forgotten = assigned.deletePosition(id)
+        assertTrue(forgotten.binding("a", Gesture.LONG).isNone)
+        assertTrue(forgotten.positions().isEmpty())
+        assertThrows(SettingsError::class.java) { Settings.defaults().assign("a", Gesture.SHORT, "mouse_position") }
+        assertThrows(SettingsError::class.java) { withPoint.addPosition("Off", 1080, 0, 1080, 2340, 420, "x") }
+    }
 }

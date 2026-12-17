@@ -35,6 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.swiftclick.core.Settings
+import org.swiftclick.android.screen.MediaAccess
+import org.swiftclick.android.screen.TouchService
+import androidx.compose.material.icons.outlined.Delete
 import org.swiftclick.core.Timings
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
@@ -154,6 +157,8 @@ fun SettingsPage(appearance: Appearance) {
             }
         }
 
+        ScreenActionsCard()
+
         SettingsCard(tr("Backup")) {
             Muted(tr("The same file as Swift Click on Windows and Mac: restore a computer's backup here, or this phone's on a computer."), small = true)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -187,5 +192,64 @@ private fun Timing(label: String, value: Int, range: IntRange, change: (Int) -> 
             onValueChange = { position = it }, onValueChangeFinished = { change((position / 10).toInt() * 10) },
             colors = SliderDefaults.colors(thumbColor = p.accent, activeTrackColor = p.accent, inactiveTrackColor = p.subtle,
                 activeTickColor = p.accent, inactiveTickColor = p.subtle))
+    }
+}
+
+/** Screen actions (accessibility service), video seek (notification access) and the saved positions. */
+@Composable
+private fun ScreenActionsCard() {
+    val session = LocalSession.current
+    val context = LocalContext.current
+    val settings by session.settings.collectAsStateWithLifecycle()
+    var touch by remember { mutableStateOf(TouchService.enabled(context)) }
+    var media by remember { mutableStateOf(MediaAccess.granted(context)) }
+    var disclosing by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        touch = TouchService.enabled(context)
+        media = MediaAccess.granted(context)
+        onPauseOrDispose { }
+    }
+    SettingsCard(tr("Riding app on this phone")) {
+        Muted(tr("When MyWhoosh runs on this phone, Swift Click can touch its junction arrows, ERG + and − and positions you save, and seek a video playing on the phone."), small = true)
+        Granted(tr("Screen actions"), touch, tr("Turn on")) { disclosing = true }
+        Granted(tr("Video seek"), media, tr("Allow")) {
+            context.startActivity(Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        }
+        if (!touch || !media) Muted(tr("If Android says the setting is restricted: App info › ⋮ › Allow restricted settings, then try again."), small = true)
+        val positions = settings.positions().filter { it.device == Settings.ANDROID_SCREEN }
+        if (positions.isNotEmpty()) {
+            Divider()
+            Text(tr("Saved positions"), style = MaterialTheme.typography.labelMedium, color = palette.muted)
+            for (point in positions) Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(point.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = palette.text)
+                Text("${point.x}, ${point.y}", style = MaterialTheme.typography.labelMedium, color = palette.muted)
+                androidx.compose.material3.IconButton({ session.save { it.deletePosition(point.id) } }) {
+                    androidx.compose.material3.Icon(Icons.Outlined.Delete, tr("Delete"), tint = palette.danger)
+                }
+            }
+        }
+    }
+    if (disclosing) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { disclosing = false },
+        title = { Text(tr("Screen actions")) },
+        text = { Text(context.getString(org.swiftclick.android.R.string.touch_service_description)) },
+        confirmButton = {
+            androidx.compose.material3.TextButton({
+                disclosing = false
+                context.startActivity(Intent(AndroidSettings.ACTION_ACCESSIBILITY_SETTINGS))
+            }) { Text(tr("Continue")) }
+        },
+        dismissButton = { androidx.compose.material3.TextButton({ disclosing = false }) { Text(tr("Cancel")) } },
+    )
+}
+
+@Composable
+private fun Granted(label: String, on: Boolean, action: String, grant: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = palette.text)
+            StateText(tr(if (on) "On" else "Off"), on = on, small = true)
+        }
+        if (!on) SecondaryButton(action, grant)
     }
 }

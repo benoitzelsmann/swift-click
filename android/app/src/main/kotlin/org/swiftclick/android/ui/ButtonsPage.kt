@@ -37,6 +37,15 @@ import androidx.compose.material.icons.automirrored.outlined.VolumeDown
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.TurnLeft
+import androidx.compose.material.icons.outlined.TurnRight
+import androidx.compose.material.icons.outlined.Straight
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.Screenshot
+import androidx.compose.material.icons.outlined.FastRewind
+import androidx.compose.material.icons.outlined.FastForward
+import org.swiftclick.core.Binding
+import org.swiftclick.core.ObcButtons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DesktopWindows
@@ -92,6 +101,13 @@ private val DI2_BADGES = mapOf("di2_left_outer" to "L1", "di2_left_inner" to "L2
     "di2_right_outer" to "R1", "di2_right_inner" to "R2", "di2_right_hood" to "RH",
     "di2_ch1" to "Ch1", "di2_ch2" to "Ch2", "di2_ch3" to "Ch3", "di2_ch4" to "Ch4")
 
+private val SCREEN_ICONS: Map<String, ImageVector> = mapOf(
+    "junction_left" to Icons.Outlined.TurnLeft, "junction_straight" to Icons.Outlined.Straight,
+    "junction_right" to Icons.Outlined.TurnRight, "intensity_down" to Icons.Outlined.Remove,
+    "intensity_up" to Icons.Outlined.Add, "capture_screenshot" to Icons.Outlined.Screenshot,
+    "seek_back" to Icons.Outlined.FastRewind, "seek_forward" to Icons.Outlined.FastForward,
+)
+
 private val MEDIA_ICONS: Map<String, ImageVector> = mapOf(
     "volume_up" to Icons.AutoMirrored.Outlined.VolumeUp, "volume_down" to Icons.AutoMirrored.Outlined.VolumeDown,
     "volume_mute" to Icons.AutoMirrored.Outlined.VolumeOff, "media_play_pause" to Icons.Outlined.PlayArrow,
@@ -134,6 +150,8 @@ fun ButtonsPage() {
     val app = session.ridingApp ?: RidingApp.MYWHOOSH
     var lit by remember { mutableStateOf(emptySet<String>()) }
     var picking by remember { mutableStateOf<Pair<String, Gesture>?>(null) }
+    var aiming by remember { mutableStateOf<Pair<String, Gesture>?>(null) }
+    val activity = androidx.activity.compose.LocalActivity.current
     var error by remember { mutableStateOf<String?>(null) }
     var managing by remember { mutableStateOf(false) }
     // Which controller is shown when both are used, the Click's chosen button and the Di2's lever.
@@ -202,7 +220,6 @@ fun ButtonsPage() {
                 }
             } else {
                 Di2Map(side, part, lit) { s, z -> side = s; part = z; chosen++ }
-                Choices(listOf("left" to tr("Left lever"), "right" to tr("Right lever")), side) { side = it; chosen++ }
                 Column(Modifier.bringIntoViewRequester(reveal), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     val switches = if (part == "hood") listOf("hood") else listOf("outer", "inner")
                     for (switch in switches) {
@@ -217,9 +234,21 @@ fun ButtonsPage() {
     }
 
     picking?.let { (key, gesture) ->
-        ActionPicker(key, app, gesture, current = settings.binding(key, gesture).action, onDismiss = { picking = null }) { action ->
+        val host by session.appHostFlow.collectAsStateWithLifecycle()
+        ActionPicker(key, app, gesture, current = settings.binding(key, gesture), positions = settings.positions(),
+            accepted = session.acceptedButtons(app), onPhone = host == "phone", onDismiss = { picking = null },
+            choosePosition = { id -> session.save { it.assignPosition(key, gesture, id) }; picking = null },
+            newPosition = { aiming = key to gesture; picking = null },
+        ) { action ->
             session.save { it.assign(key, gesture, action) }
             picking = null
+        }
+    }
+    aiming?.let { (key, gesture) ->
+        NewPosition(onDismiss = { aiming = null }) { name ->
+            aiming = null
+            // The rider lands on the app they used before Swift Click: usually the riding app.
+            if (session.aimPosition(name) { id -> session.save { it.assignPosition(key, gesture, id) } }) activity?.moveTaskToBack(true)
         }
     }
 }
@@ -418,7 +447,10 @@ private fun KeyCard(
         if (gestures.isEmpty()) Muted(tr("No press used"), small = true)
         for (gesture in gestures) {
             val enabled = settings.enabled(key, gesture)
-            val action = settings.binding(key, gesture).action
+            val binding = settings.binding(key, gesture)
+            val action = binding.action
+            val position = if (action == "mouse_position") settings.positions().firstOrNull {
+                it.id == (binding.extra["position_id"] as? kotlinx.serialization.json.JsonPrimitive)?.content } else null
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (managing) Switch(checked = enabled, onCheckedChange = { on -> session.save { it.enable(key, gesture, on) } },
                     colors = SwitchDefaults.colors(checkedTrackColor = p.accent, checkedThumbColor = p.onAccent,
@@ -426,7 +458,7 @@ private fun KeyCard(
                 Text(tr(GESTURE_CAPTIONS.getValue(gesture)), Modifier.width(62.dp), style = MaterialTheme.typography.labelMedium,
                     color = p.muted, maxLines = 1)
                 Assignment(
-                    actionLabel(action, app), { pick(key, gesture) }, Modifier.weight(1f),
+                    position?.let { tr("Touch “{name}”").replace("{name}", it.name) } ?: actionLabel(action, app), { pick(key, gesture) }, Modifier.weight(1f),
                     icon = { ActionIcon(action, app) },
                     dimmed = !enabled || action == "none", warning = action !in Actions.ANDROID,
                 )
@@ -440,6 +472,8 @@ private fun ActionIcon(action: String, app: String) {
     val p = palette
     when {
         action in Actions.RIDING -> Picture(APP_PICTURES.getValue(app), Modifier.size(18.dp))
+        action == "mouse_position" -> Icon(Icons.Outlined.TouchApp, null, Modifier.size(18.dp), tint = p.muted)
+        action in SCREEN_ICONS -> Icon(SCREEN_ICONS.getValue(action), null, Modifier.size(18.dp), tint = p.muted)
         action in MEDIA_ICONS -> Icon(MEDIA_ICONS.getValue(action), null, Modifier.size(18.dp), tint = p.muted)
         action !in Actions.ANDROID -> Icon(Icons.Outlined.DesktopWindows, null, Modifier.size(18.dp), tint = p.danger)
     }
@@ -453,8 +487,13 @@ private fun actionLabel(action: String, app: String): String {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ActionPicker(key: String, app: String, gesture: Gesture, current: String, onDismiss: () -> Unit, choose: (String) -> Unit) {
+private fun ActionPicker(
+    key: String, app: String, gesture: Gesture, current: Binding, positions: List<Settings.Position>, accepted: Set<Int>?,
+    onPhone: Boolean, onDismiss: () -> Unit, choosePosition: (String) -> Unit, newPosition: () -> Unit, choose: (String) -> Unit,
+) {
     val p = palette
+    val chosen = current.action
+    val chosenPosition = (current.extra["position_id"] as? kotlinx.serialization.json.JsonPrimitive)?.content
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = p.surface) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -463,20 +502,58 @@ private fun ActionPicker(key: String, app: String, gesture: Gesture, current: St
                 KeyBadge(key)
                 Text(tr(GESTURE_NAMES.getValue(gesture)), style = MaterialTheme.typography.titleLarge, color = p.text)
             }
-            PickerRow(tr("None"), current == "none", null) { choose("none") }
-            val groups = listOf(
-                RidingApp.NAMES.getValue(app) to Actions.RIDING.filter { RidingApp.supports(app, it) },
-                tr("Media") to Actions.MEDIA,
-            )
-            for ((title, actions) in groups) {
+            PickerRow(tr("None"), chosen == "none", null) { choose("none") }
+            @Composable
+            fun group(title: String, actions: List<String>, extra: @Composable () -> Unit = {}) {
                 val allowed = actions.filter { Actions.allowed(gesture, it) }
-                if (allowed.isEmpty()) continue
+                if (allowed.isEmpty()) return
                 Text(title, Modifier.padding(start = 4.dp, top = 14.dp, bottom = 4.dp),
                     style = MaterialTheme.typography.labelMedium, color = p.muted)
-                for (action in allowed) PickerRow(tr(Actions.label(action, app)), current == action, { ActionIcon(action, app) }) { choose(action) }
+                for (action in allowed) PickerRow(tr(Actions.label(action, app)), chosen == action, { ActionIcon(action, app) }) { choose(action) }
+                extra()
             }
+            // Only what the riding app takes (the buttons it announced), as on the computer.
+            group(RidingApp.NAMES.getValue(app), Actions.RIDING.filter { RidingApp.supports(app, it) && offered(it, accepted) })
+            if (onPhone) {
+                group(tr("On this phone's screen"), Actions.SCREEN.filter { it != "mouse_position" && RidingApp.supports(app, it) }) {
+                    if (gesture != Gesture.HOLD) {
+                        for (point in positions.filter { it.device == Settings.ANDROID_SCREEN }) {
+                            PickerRow(tr("Touch “{name}”").replace("{name}", point.name), chosen == "mouse_position" && chosenPosition == point.id,
+                                { Icon(Icons.Outlined.TouchApp, null, Modifier.size(18.dp), tint = p.muted) }) { choosePosition(point.id) }
+                        }
+                        PickerRow(tr("Save a position to touch…"), false,
+                            { Icon(Icons.Outlined.Add, null, Modifier.size(18.dp), tint = p.accent) }) { newPosition() }
+                    }
+                }
+            }
+            group(tr("Media"), Actions.MEDIA)
+            group(tr("Video on this phone"), Actions.VIDEO)
         }
     }
+}
+
+/** Gears and steering always; the other riding app actions only when the app takes them (app_link.offered). */
+private fun offered(action: String, accepted: Set<Int>?): Boolean {
+    if (action in setOf("shift_up", "shift_down", "whoosh_left", "whoosh_right")) return true
+    val button = ObcButtons.ACTIONS[action] ?: return true
+    return accepted == null || button in accepted
+}
+
+@Composable
+private fun NewPosition(onDismiss: () -> Unit, save: (String) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("Save a position to touch")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Muted(tr("Name it, then open the riding app: a bar lets you aim at the spot. The button will touch it during rides."), small = true)
+                OutlinedTextField(name, { name = it.take(60) }, singleLine = true, label = { Text(tr("Name")) })
+            }
+        },
+        confirmButton = { TextButton(onClick = { save(name.trim()) }, enabled = name.isNotBlank()) { Text(tr("Continue")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
+    )
 }
 
 @Composable

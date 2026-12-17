@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.swiftclick.core.RidingApp
+import org.swiftclick.android.screen.TouchService
 
 /** How each app finds Swift Click (swift_click/ui/app_link.py). */
 val PAIRING_HINTS = mapOf(
@@ -38,6 +39,12 @@ fun RidingAppPage() {
     val active by session.active.collectAsStateWithLifecycle()
     val service by session.server.state.collectAsStateWithLifecycle()
     val command by session.lastCommand.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var screenActions by remember { mutableStateOf(TouchService.enabled(context)) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        screenActions = TouchService.enabled(context)
+        onPauseOrDispose { }
+    }
     val apps = rememberConnectedApps()
     val connected = active && apps.isNotEmpty()
     val name = RidingApp.NAMES.getValue(app)
@@ -87,7 +94,9 @@ fun RidingAppPage() {
                 tr("Start the session (button below).") to active,
                 named(tr("Open {app} on this phone.")) to connected,
                 tr(PAIRING_HINTS.getValue(app)) to connected,
-            ) else listOf(
+            ) + (if (app == RidingApp.MYWHOOSH) listOf(
+                tr("For junctions, ERG and saved positions: turn on Screen actions in Settings.") to screenActions) else emptyList())
+            else listOf(
                 named(tr("Connect the device running {app} to the same Wi-Fi as this phone.")) to connected,
                 tr("Start the session (button below).") to active,
                 tr(PAIRING_HINTS.getValue(app)) to connected,
