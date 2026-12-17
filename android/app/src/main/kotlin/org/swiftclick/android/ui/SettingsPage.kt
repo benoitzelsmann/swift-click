@@ -133,6 +133,25 @@ fun SettingsPage(appearance: Appearance) {
                 session.save { Settings.validate(kotlinx.serialization.json.JsonObject(it.json +
                     ("idle_recovery_s" to kotlinx.serialization.json.JsonPrimitive(value)))) }
             }
+            Divider()
+            // The firmware-update session, as on the computer: only after the warning, and for 1.2.0 only.
+            val click by session.click.status.collectAsStateWithLifecycle()
+            var allowed by remember { mutableStateOf(session.click.keepAwakeAllowed) }
+            var warning by remember { mutableStateOf(false) }
+            Toggle(tr("Keep awake"), allowed, { on -> if (on) warning = true else { session.click.setKeepAwake(false); allowed = false } },
+                hint = click.keepAwake.takeIf { it.isNotEmpty() }?.let { tr(it) }
+                    ?: tr("Right Click V2, firmware 1.2.0. Keeps the link without restarting it every minute."))
+            if (warning) androidx.compose.material3.AlertDialog(
+                onDismissRequest = { warning = false },
+                title = { Text(tr("Keep awake")) },
+                text = { Text(listOf("Right Click V2, firmware 1.2.0.",
+                    "This mode uses the firmware-update mechanism and can erase the secondary firmware slot.",
+                    "It opens a new session every three minutes; if one cannot be opened, preventive reconnection takes over.",
+                    "Long-term wear is unknown. Enable this mode?").joinToString("\n\n") { session.tr(it) }) },
+                confirmButton = { androidx.compose.material3.TextButton({
+                    warning = false; session.click.setKeepAwake(true); allowed = true }) { Text(tr("Enable")) } },
+                dismissButton = { androidx.compose.material3.TextButton({ warning = false }) { Text(tr("Cancel")) } },
+            )
         }
 
         SettingsCard(tr("Battery")) {

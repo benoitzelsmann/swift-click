@@ -13,6 +13,8 @@ data class LinkStatus(
     /** Di2 only: D-Fly or button mode, and why the link stopped by itself (passkey, refused, pairing). */
     val mode: String? = null,
     val problem: String? = null,
+    /** Click V2 only: the keep-awake session's state ("Keep awake active"…), empty when off. */
+    val keepAwake: String = "",
 )
 
 /** A controller found by a scan. */

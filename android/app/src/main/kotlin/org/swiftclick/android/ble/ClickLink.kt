@@ -10,6 +10,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.security.MessageDigest
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeout
 import org.swiftclick.android.ride.RideSession
@@ -18,7 +24,7 @@ import org.swiftclick.core.PressRouter
 
 /**
  * The Zwift Click (right Click V2 or Click V1): find, connect, RideOn, decode the presses
- * (the run loop of swift_click/ble/controller.py, without the keep-awake firmware session).
+ * (the run loop of swift_click/ble/controller.py), with the keep-awake OAD session when the rider allowed it.
  */
 class ClickLink(private val session: RideSession, val router: PressRouter) {
     val status = MutableStateFlow(LinkStatus())
@@ -26,6 +32,107 @@ class ClickLink(private val session: RideSession, val router: PressRouter) {
     private var model = "click_v2_right"
     @Volatile private var lastButtonAt = 0L
     @Volatile private var refreshing = false
+    private val gattLock = Mutex()
+    private var oad: Oad? = null
+    @Volatile private var monitorOad = false
+    private var oadStartedAt = 0L
+    private var lastOadCode: Int? = null
+    private var firmware = ""
+
+    // --- Keep-awake (controller.py: maintenance_allowed, oad marker) ---
+    private val maintenanceFile get() = File(session.context.filesDir, "maintenance-v1.enabled")
+    /** The rider allowed keep-awake, after the warning. */
+    val keepAwakeAllowed get() = maintenanceFile.exists()
+
+    private fun marker(): File {
+        val digest = MessageDigest.getInstance("SHA-256").digest(session.settings.value.address.uppercase().toByteArray())
+        return File(session.context.filesDir, "oad-" + digest.joinToString("") { "%02x".format(it) }.take(16) + ".pending")
+    }
+    private val oadPending get() = marker().exists()
+
+    private fun keepAwake(text: String) = status.update { it.copy(keepAwake = text) }
+
+    /** Turn keep-awake on or off; a live link applies it at once. */
+    fun setKeepAwake(on: Boolean) {
+        if (on) maintenanceFile.createNewFile() else maintenanceFile.delete()
+        val link = oad ?: return
+        session.scope.launch {
+            gattLock.withLock {
+                try {
+                    if (on) { if (!monitorOad) prepareMaintenance(link) }
+                    else if (oadPending) { monitorOad = false; finishOad(link) }
+                    else { monitorOad = false; keepAwake("") }
+                } catch (e: Exception) {
+                    keepAwake("Keep awake not confirmed")
+                    event("OAD exit not confirmed · ${e.message ?: e.javaClass.simpleName}")
+                }
+            }
+        }
+    }
+
+    private suspend fun prepareMaintenance(link: Oad) {
+        // Qualified on the right Click V2 1.2.0 only.
+        val supported = model == "click_v2_right" && firmware == "1.2.0"
+        monitorOad = false
+        if (!supported || !(keepAwakeAllowed || oadPending)) return
+        keepAwake("Checking keep-awake mode…")
+        try {
+            link.subscribe()
+            // A marker records a possible start, never proof of a live session: start from a known idle state.
+            if (oadPending) finishOad(link)
+            if (keepAwakeAllowed) activateMaintenance(link)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            keepAwake("Keep awake not confirmed")
+            event("Keep awake not confirmed · ${e.message ?: e.javaClass.simpleName}")
+        }
+    }
+
+    private suspend fun activateMaintenance(link: Oad) {
+        link.open(firmware) { marker().createNewFile() }
+        oadStartedAt = System.currentTimeMillis()
+        lastOadCode = null
+        monitorOad = true
+        keepAwake("Keep awake active")
+        event("Controller keep-awake enabled")
+    }
+
+    /** Only an explicit NOT_STARTED (08 05) leads to a new session; never re-identify on an unknown reply. */
+    private suspend fun inspectMaintenance(link: Oad) {
+        try {
+            val code = link.imageStatus()
+            if (lastOadCode != code) event("Keep-awake check · response 08 %02x".format(code))
+            lastOadCode = code
+            when (code) {
+                5 -> {
+                    keepAwake("Keep awake active")
+                    if (System.currentTimeMillis() - oadStartedAt >= Oad.RENEW_MS) {
+                        try {
+                            activateMaintenance(link)
+                        } catch (e: Exception) {
+                            if (e is CancellationException) throw e
+                            monitorOad = false
+                            keepAwake(KEEP_AWAKE_ENDED)
+                            event("Keep-awake renewal failed · preventive reconnection instead · ${e.message ?: e.javaClass.simpleName}")
+                        }
+                    }
+                }
+                0, 6 -> keepAwake(if (code == 6) "Keep awake active" else "Keep awake requested")
+                else -> keepAwake("Keep awake not confirmed")
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            keepAwake("Keep awake not confirmed")
+            event("OAD check unavailable · ${e.message ?: e.javaClass.simpleName}")
+        }
+    }
+
+    private suspend fun finishOad(link: Oad) {
+        val result = link.cancel()
+        marker().delete()
+        keepAwake("")
+        event(result)
+    }
 
     /** A locked left pod was seen by the last scan: the interface explains why it is not offered. */
     @Volatile var leftPodSeen = false
@@ -57,6 +164,26 @@ class ClickLink(private val session: RideSession, val router: PressRouter) {
     suspend fun stop() {
         job?.cancelAndJoin()
         job = null
+        if (oadPending) {
+            // The radio may have dropped just before: reconnect only to cancel the session, never to open another.
+            try {
+                withTimeout(12_000) {
+                    val seen = session.scanner.scan(4000, address = session.settings.value.address, first = true).firstOrNull()
+                        ?: throw IllegalStateException("controller out of range")
+                    val gatt = Gatt.connect(session.context, seen.device, 4000)
+                    try {
+                        val link = Oad(gatt)
+                        link.subscribe()
+                        val pump = session.scope.launch { for (n in gatt.notifications) link.replies.trySend(n) }
+                        try { finishOad(link) } finally { pump.cancel() }
+                    } finally {
+                        gatt.close()
+                    }
+                }
+            } catch (e: Exception) {
+                event("OAD exit not confirmed · ${e.message ?: e.javaClass.simpleName}")
+            }
+        }
         router.reset()
         status.update { it.copy(running = false, connected = false, state = "Disconnected") }
     }
@@ -106,6 +233,7 @@ class ClickLink(private val session: RideSession, val router: PressRouter) {
         val gatt = Gatt.connect(session.context, seen.device, 10_000)
         try {
             val firmware = runCatching { gatt.read(FIRMWARE).decodeToString() }.getOrNull()
+            this.firmware = firmware?.trimEnd('\u0000') ?: ""
             for (suffix in listOf(2, 4)) gatt.subscribe("${ClickProtocol.SERVICE_PREFIX}$suffix${ClickProtocol.UUID_SUFFIX}")
             gatt.write(ClickProtocol.WRITE_CHAR, ClickProtocol.RIDE_ON, withResponse = false)
             lastButtonAt = System.currentTimeMillis()
@@ -114,8 +242,22 @@ class ClickLink(private val session: RideSession, val router: PressRouter) {
                     state = "Bluetooth connected · waiting for button input")
             }
             event(if (model == "click_v1") "Click V1 connected, firmware $firmware" else "Right controller connected, firmware $firmware")
-            session(gatt)
+            val link = Oad(gatt)
+            oad = link
+            try {
+                gattLock.withLock { prepareMaintenance(link) }
+                session(gatt)
+            } catch (e: CancellationException) {
+                if (oadPending && !gatt.disconnected.isCompleted) withContext(NonCancellable) {
+                    try { withTimeout(5000) { finishOad(link) } }
+                    catch (x: Exception) { event("OAD exit not confirmed · ${x.message ?: x.javaClass.simpleName}") }
+                }
+                throw e
+            }
         } finally {
+            oad = null
+            monitorOad = false
+            keepAwake("")
             gatt.close()
         }
     }
@@ -147,6 +289,10 @@ class ClickLink(private val session: RideSession, val router: PressRouter) {
                 event("Too many notifications: button states reset")
             }
             val packet = notification.data
+            if (notification.characteristic.equals(Oad.CONTROL, true) || notification.characteristic.equals(Oad.IDENTIFY, true)) {
+                oad?.replies?.trySend(notification)
+                continue
+            }
             try {
                 val pressed = ClickProtocol.decodeButtons(packet, model)
                 if (pressed != null) {
@@ -169,14 +315,17 @@ class ClickLink(private val session: RideSession, val router: PressRouter) {
     private suspend fun checkConnection(gatt: Gatt) {
         while (true) {
             delay(15_000)
-            val value = gatt.read(ClickProtocol.BATTERY_CHAR)
+            val value = gattLock.withLock {
+                gatt.read(ClickProtocol.BATTERY_CHAR).also { oad?.let { if (monitorOad) inspectMaintenance(it) } }
+            }
             if (value.isNotEmpty() && (value[0].toInt() and 0xFF) <= 100) status.update { it.copy(battery = value[0].toInt() and 0xFF) }
         }
     }
 
     private fun recoveryDue(now: Long): Boolean {
         val delayS = session.settings.value.idleRecoveryS
-        return delayS != 0 && !router.busy && now - lastButtonAt >= delayS * 1000L
+        // An active keep-awake session replaces the preventive reboot.
+        return delayS != 0 && !monitorOad && !router.busy && now - lastButtonAt >= delayS * 1000L
     }
 
     /**
@@ -186,11 +335,15 @@ class ClickLink(private val session: RideSession, val router: PressRouter) {
     private suspend fun recoverBeforeSleep(gatt: Gatt) {
         while (true) {
             delay(1000)
-            if (recoveryDue(System.currentTimeMillis())) {
+            if (recoveryDue(System.currentTimeMillis())) gattLock.withLock {
+                // A press may have come in while the lock was held.
+                if (!recoveryDue(System.currentTimeMillis())) return@withLock
                 refreshing = true
                 status.update { it.copy(connected = false, state = "Preventive reconnection…") }
                 event("Idle: preventive Bluetooth reconnection")
                 withTimeout(5000) { gatt.write(ClickProtocol.WRITE_CHAR, byteArrayOf(0x18), withResponse = false) }
+            }
+            if (refreshing) {
                 delay(300)
                 return
             }
@@ -206,5 +359,6 @@ class ClickLink(private val session: RideSession, val router: PressRouter) {
     companion object {
         private const val TAG = "SwiftClick"
         private const val FIRMWARE = "00002a26-0000-1000-8000-00805f9b34fb"
+        const val KEEP_AWAKE_ENDED = "Keep awake ended · preventive reconnection"
     }
 }

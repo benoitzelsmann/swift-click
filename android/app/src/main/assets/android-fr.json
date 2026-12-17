@@ -137,5 +137,9 @@
   "Allow screen capture for this session first": "Autorisez d’abord la vidéo de l’écran pour cette session",
   "The screen video is starting, try again": "La vidéo de l’écran démarre, réessayez",
   "Nothing to save yet": "Rien à sauvegarder pour l’instant",
-  "Could not create the video": "Impossible de créer la vidéo"
+  "Could not create the video": "Impossible de créer la vidéo",
+  "Right Click V2, firmware 1.2.0. Keeps the link without restarting it every minute.": "Click V2 droite, firmware 1.2.0. Garde la liaison sans la relancer chaque minute.",
+  "Keep awake ended · preventive reconnection": "Maintien terminé · reconnexion préventive",
+  "OAD cancellation confirmed": "Sortie du maintien confirmée",
+  "No active OAD session on the controller": "Aucune session de maintien sur la manette"
 }
