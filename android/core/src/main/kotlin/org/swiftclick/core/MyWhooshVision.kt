@@ -179,7 +179,10 @@ object Intensity {
     /** "minus", "plus" or null from the white sign inside a button. */
     private fun glyph(p: Pixels, x0: Int, y0: Int, x1: Int, y1: Int): String? {
         var minX = Int.MAX_VALUE; var maxX = -1; var minY = Int.MAX_VALUE; var maxY = -1; var count = 0
-        for (y in max(0, y0) until min(p.height, y1)) for (x in max(0, x0) until min(p.width, x1)) {
+        // Skip the button's edge: a bright scene behind the see-through bar can touch it.
+        val mx = (x1 - x0) / 8
+        val my = (y1 - y0) / 8
+        for (y in max(0, y0 + my) until min(p.height, y1 - my)) for (x in max(0, x0 + mx) until min(p.width, x1 - mx)) {
             if (p.b(x, y) >= 200 && p.g(x, y) >= 200 && p.r(x, y) >= 200) {
                 count++
                 minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
@@ -223,10 +226,18 @@ object Intensity {
             val minY = cells.minOf { it.second }; val maxY = cells.maxOf { it.second }
             val w = maxX - minX + 1
             val h = maxY - minY + 1
-            if (w < smallest || w > largest || h < smallest || h > largest || w.toDouble() / h !in .6..1.6) continue
+            if (w < smallest || w > largest || h < smallest || h > largest || w.toDouble() / h !in .6..4.0) continue
             if (cells.size.toDouble() / (w * h) < .6) continue
-            val box = intArrayOf(minX * step, minY * step, (maxX + 1) * step, (maxY + 1) * step)
-            squares += Square(box[0], box[1], box[2], box[3], glyph(p, box[0], box[1], box[2], box[3]))
+            val x0 = minX * step; val y0 = minY * step; val x1 = (maxX + 1) * step; val y1 = (maxY + 1) * step
+            if (w.toDouble() / h <= 1.6) {
+                squares += Square(x0, y0, x1, y1, glyph(p, x0, y0, x1, y1))
+                continue
+            }
+            // The bar is see-through: over some scenes its end takes the buttons' purple and joins a
+            // button into one wide shape. Try the square at each end of it.
+            val side = y1 - y0
+            squares += Square(x0, y0, x0 + side, y1, glyph(p, x0, y0, x0 + side, y1))
+            squares += Square(x1 - side, y0, x1, y1, glyph(p, x1 - side, y0, x1, y1))
         }
         var best: Pair<Int, Map<String, Pair<Int, Int>>>? = null
         for (l in squares) {

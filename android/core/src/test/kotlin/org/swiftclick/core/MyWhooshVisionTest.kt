@@ -90,6 +90,15 @@ class MyWhooshVisionTest {
         return view
     }
 
+    @Test fun plusJoinedToTheBarOverABrightSkyIsFound() {
+        // Cut from a rider's 1920 × 1080 capture: the see-through bar takes the buttons' purple over the
+        // sky, joins the + into one wide shape, and the sky touches its edge.
+        val found = Intensity.findButtons(pixels(image("intensity-bright-sky.png")), 1080)
+        assertTrue(abs(found.getValue("down").first - 43) <= 4)
+        assertTrue(abs(found.getValue("up").first - 403) <= 4)
+        assertTrue(abs(found.getValue("up").second - 149) <= 4)
+    }
+
     @Test fun readsMinusOnTheLeftAndPlusOnTheRight() {
         val found = Intensity.findButtons(pixels(image("intensity-bar.png")), 1080)
         assertEquals(setOf("down", "up"), found.keys)
