@@ -62,7 +62,8 @@ object Junctions {
      */
     val BAND = floatArrayOf(.22f, .50f, .78f, .87f)
 
-    data class Arrow(val x: Double, val y: Double, val direction: String)
+    /** An arrow on its tile; [chosen] when the tile shows the way the rider will take. */
+    data class Arrow(val x: Double, val y: Double, val direction: String, val chosen: Boolean = false)
 
     /** The band's rectangle in a view of this size: left, top, width, height. */
     fun band(width: Int, height: Int): IntArray {
@@ -98,11 +99,15 @@ object Junctions {
         return if (offset > 0) "left" else "right"
     }
 
-    /** An arrow sits on a flat tile: the margin just around it is even and not white. */
-    private fun onTile(p: Pixels, step: Int, x0: Int, y0: Int, x1: Int, y1: Int): Boolean {
+    /**
+     * The (r, g, b) of the flat tile an arrow sits on, or null when the margin around it is uneven or white,
+     * which is no tile.
+     */
+    private fun tileColour(p: Pixels, step: Int, x0: Int, y0: Int, x1: Int, y1: Int): DoubleArray? {
         val padX = max(2, (x1 - x0) / 3)
         val padY = max(2, (y1 - y0) / 3)
         val values = mutableListOf<Double>()
+        val colour = DoubleArray(3)
         var gy = y0 - padY
         while (gy <= y1 + padY) {
             var gx = x0 - padX
@@ -110,17 +115,25 @@ object Junctions {
                 if (!(gx in x0 - 1..x1 + 1 && gy in y0 - 1..y1 + 1)) {
                     val x = gx * step
                     val y = gy * step
-                    if (x !in 0 until p.width || y !in 0 until p.height) return false
+                    if (x !in 0 until p.width || y !in 0 until p.height) return null
                     values += p.luma(x, y)
+                    colour[0] += p.r(x, y); colour[1] += p.g(x, y); colour[2] += p.b(x, y)
                 }
                 gx += 2
             }
             gy += 2
         }
-        if (values.isEmpty()) return false
+        if (values.isEmpty()) return null
         val mean = values.average()
         val spread = sqrt(values.sumOf { (it - mean) * (it - mean) } / values.size)
-        return spread < 28 && mean < 200
+        if (spread >= 28 || mean >= 200) return null
+        return DoubleArray(3) { colour[it] / values.size }
+    }
+
+    /** The way the rider will take has a blue-violet tile (about #6A52D6), the others grey. */
+    internal fun isChosen(colour: DoubleArray): Boolean {
+        val (r, g, b) = colour.toList()
+        return b >= 140 && b - max(r, g) >= 60
     }
 
     /** The arrows in a picture of the band, left to right, in the band's pixels. */
@@ -138,22 +151,39 @@ object Junctions {
             if (max(w, h) < smallest || max(w, h) > largest || min(w, h) < smallest * .35) continue
             val fill = cells.size.toDouble() / (w * h)
             if (fill < .1 || fill > .4) continue
-            if (!onTile(p, step, minX, minY, maxX, maxY)) continue
+            val colour = tileColour(p, step, minX, minY, maxX, maxY) ?: continue
             val direction = classify(cells) ?: continue
-            arrows += Arrow((minX + maxX + 1) / 2.0 * step, (minY + maxY + 1) / 2.0 * step, direction)
+            arrows += Arrow((minX + maxX + 1) / 2.0 * step, (minY + maxY + 1) / 2.0 * step, direction, isChosen(colour))
         }
         return arrows.sortedWith(compareBy({ it.x }, { it.y }))
     }
 
-    /** Where to touch for a direction in a whole view, or the reason there is none. */
-    fun locate(view: Pixels, direction: String): Pair<Int, Int> {
+    /** The junction tiles in a whole view, left to right, in the view's pixels. */
+    fun read(view: Pixels): List<Arrow> {
         val (x, y, w, h) = band(view.width, view.height).toList()
-        val arrows = findArrows(view.crop(x, y, w, h), view.height)
-        if (arrows.isEmpty()) throw IllegalStateException("No junction buttons on screen")
-        val arrow = arrows.firstOrNull { it.direction == direction } ?: throw IllegalStateException(mapOf(
+        return findArrows(view.crop(x, y, w, h), view.height).map { it.copy(x = x + it.x, y = y + it.y) }
+    }
+
+    /**
+     * The tile to touch for a choice (left, straight, right, or next: the way after the chosen one, round
+     * again from the left), or the reason there is none.
+     */
+    fun pick(choice: String, tiles: List<Arrow>): Arrow {
+        if (tiles.isEmpty()) throw IllegalStateException("No junction buttons on screen")
+        if (choice == "next") {
+            if (tiles.size < 2) throw IllegalStateException("No junction buttons on screen")
+            val chosen = tiles.indexOfFirst { it.chosen }
+            return if (chosen >= 0) tiles[(chosen + 1) % tiles.size] else tiles[0]
+        }
+        return tiles.firstOrNull { it.direction == choice } ?: throw IllegalStateException(mapOf(
             "left" to "No left turn at this junction", "straight" to "No straight option at this junction",
-            "right" to "No right turn at this junction")[direction] ?: "No junction buttons on screen")
-        return (x + arrow.x).toInt() to (y + arrow.y).toInt()
+            "right" to "No right turn at this junction")[choice] ?: "No junction buttons on screen")
+    }
+
+    /** Where to touch for a choice in a whole view, or the reason there is none. */
+    fun locate(view: Pixels, choice: String): Pair<Int, Int> {
+        val tile = pick(choice, read(view))
+        return tile.x.toInt() to tile.y.toInt()
     }
 }
 

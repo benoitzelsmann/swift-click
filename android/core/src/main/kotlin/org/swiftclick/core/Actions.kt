@@ -11,7 +11,7 @@ object RidingApp {
     /** TPV finds network controllers through Wahoo Direct Connect; the others through OpenBikeControl. */
     fun usesDirectConnect(app: String) = app == TPV
 
-    private val ONLY = mapOf(MYWHOOSH to setOf("junction_left", "junction_straight", "junction_right", "intensity_down", "intensity_up"))
+    private val ONLY = mapOf(MYWHOOSH to setOf("junction_left", "junction_straight", "junction_right", "junction_next", "intensity_down", "intensity_up"))
     private val IGNORED = mapOf(INCYCLIST to setOf("whoosh_left", "whoosh_right"))
 
     /** Whether an action means something to the app: another app's own actions do not. */
@@ -38,6 +38,7 @@ object Actions {
         "seek_back" to "Seek backward", "seek_forward" to "Seek forward", "mouse_click" to "Left click",
         "mouse_position" to "Click saved position", "junction_left" to "Junction left",
         "junction_straight" to "Junction straight", "junction_right" to "Junction right",
+        "junction_next" to "Junction next direction",
         "intensity_down" to "ERG intensity −", "intensity_up" to "ERG intensity +",
         "switch_windows" to "Switch windows", "routine" to "Run routine", "key_shortcut" to "Keyboard shortcut",
         "capture_screenshot" to "Screenshot", "capture_record" to "Start / stop recording",
@@ -46,7 +47,7 @@ object Actions {
     val RIDING = listOf("shift_up", "shift_down", "whoosh_left", "whoosh_right") + ObcButtons.ACTIONS.keys.filter { it.startsWith("obc_") }
     val MEDIA = listOf("volume_up", "volume_down", "volume_mute", "media_play_pause", "media_previous", "media_next")
     /** On the phone's own screen, when the riding app runs on it (an accessibility service touches and reads it). */
-    val SCREEN = listOf("junction_left", "junction_straight", "junction_right", "intensity_down", "intensity_up",
+    val SCREEN = listOf("junction_left", "junction_straight", "junction_right", "junction_next", "intensity_down", "intensity_up",
         "mouse_position", "capture_screenshot")
     /** Screen video while a session runs, once the rider allowed it. */
     val CAPTURE = listOf("capture_record", "capture_replay")

@@ -67,6 +67,24 @@ class MyWhooshVisionTest {
         assertEquals(listOf("left", "right"), found.map { it.direction })
     }
 
+    @Test fun readsWhichTileIsChosen() {
+        assertEquals(listOf("left" to true, "straight" to false),
+            Junctions.findArrows(pixels(image("junction-two.png")), junctionView).map { it.direction to it.chosen })
+        assertEquals(listOf("left" to false, "right" to true),
+            Junctions.findArrows(pixels(image("junction-raised.png")), 1080).map { it.direction to it.chosen })
+    }
+
+    @Test fun nextGoesRoundFromTheChosenTile() {
+        fun tiles(vararg chosen: Boolean) = listOf("left", "straight", "right").take(chosen.size)
+            .mapIndexed { i, d -> Junctions.Arrow(100.0 * (i + 1), 50.0, d, chosen[i]) }
+        assertEquals("straight", Junctions.pick("next", tiles(true, false, false)).direction)
+        assertEquals("left", Junctions.pick("next", tiles(false, false, true)).direction)
+        assertEquals("left", Junctions.pick("next", tiles(false, false)).direction)
+        assertEquals("No junction buttons on screen", runCatching { Junctions.pick("next", tiles(true)) }.exceptionOrNull()?.message)
+        assertEquals("No straight option at this junction",
+            runCatching { Junctions.pick("straight", tiles(true, false).filter { it.direction == "left" }) }.exceptionOrNull()?.message)
+    }
+
     @Test fun bandCoversRaisedAndUsualTiles() {
         val (_, top, _, height) = Junctions.band(1920, 1080).toList()
         assertTrue(top <= 669 - 40)

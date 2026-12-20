@@ -16,6 +16,13 @@ import kotlin.math.roundToInt
 
 /** Actions on this phone's screen, through TouchService (the desktop's mouse, junction and intensity actions). */
 class ScreenActions(private val context: Context) {
+    private companion object {
+        /** A junction tile touched turns blue-violet within this time, or it is touched once more. */
+        const val JUNCTION_SETTLE_MS = 900L
+        const val JUNCTION_LOOK_MS = 350L
+        const val JUNCTION_TOUCHES = 2
+    }
+
     private fun service() = TouchService.running ?: throw IllegalStateException("Turn on screen actions in Settings first")
 
     suspend fun run(action: String, binding: Binding, settings: Settings) {
@@ -31,11 +38,7 @@ class ScreenActions(private val context: Context) {
                 if ((w > h) != (point.width > point.height)) throw IllegalStateException("Turn the phone as when the position was saved")
                 tap(touch, (point.x * w.toDouble() / point.width).roundToInt(), (point.y * h.toDouble() / point.height).roundToInt())
             }
-            "junction_left", "junction_straight", "junction_right" -> {
-                val view = look(touch)
-                val (x, y) = found(view, action) { Junctions.locate(view, action.removePrefix("junction_")) }
-                tap(touch, x, y)
-            }
+            "junction_left", "junction_straight", "junction_right", "junction_next" -> chooseJunction(touch, action)
             "intensity_down", "intensity_up" -> {
                 val view = look(touch)
                 val (x, y) = found(view, action) { Intensity.locate(view, action.removePrefix("intensity_")) }
@@ -48,6 +51,35 @@ class ScreenActions(private val context: Context) {
         }
     }
 
+    /**
+     * Touch a junction tile, then look until it shows the blue-violet of the chosen way: touched once more
+     * if MyWhoosh missed it, an error if it still did not take it. A tile already chosen needs no touch.
+     */
+    private suspend fun chooseJunction(touch: TouchService, action: String) {
+        val view = look(touch)
+        var tile = found(view, action) { Junctions.pick(action.removePrefix("junction_"), Junctions.read(view)) }
+        val direction = tile.direction
+        repeat(JUNCTION_TOUCHES) {
+            if (tile.chosen) return
+            tap(touch, tile.x.toInt(), tile.y.toInt())
+            val deadline = System.currentTimeMillis() + JUNCTION_SETTLE_MS
+            while (true) {
+                delay(JUNCTION_LOOK_MS)
+                // Android allows about three pictures a second: a refused one is no answer yet.
+                val tiles = touch.pixels()?.let { Junctions.read(it) }
+                if (tiles != null) {
+                    val same = tiles.firstOrNull { it.direction == direction }
+                    // The junction is passed, or the riding app covered it: nothing left to check.
+                    if (tiles.size < 2 || same == null) return
+                    tile = same
+                    if (tile.chosen) return
+                }
+                if (System.currentTimeMillis() >= deadline) break
+            }
+        }
+        if (!tile.chosen) throw IllegalStateException("MyWhoosh did not take the junction choice")
+    }
+
     private suspend fun look(touch: TouchService): Pixels = touch.pixels() ?: throw IllegalStateException("Android refused to show the screen")
 
     private suspend fun tap(touch: TouchService, x: Int, y: Int) {
@@ -55,7 +87,7 @@ class ScreenActions(private val context: Context) {
     }
 
     /** The point, or the reason; a missed picture is kept so the riding app's look can be measured again. */
-    private fun found(view: Pixels, action: String, locate: () -> Pair<Int, Int>): Pair<Int, Int> = try {
+    private fun <T> found(view: Pixels, action: String, locate: () -> T): T = try {
         locate()
     } catch (e: IllegalStateException) {
         keep(view, action)

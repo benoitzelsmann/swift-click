@@ -39,6 +39,7 @@ import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.TurnLeft
 import androidx.compose.material.icons.outlined.TurnRight
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Straight
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Screenshot
@@ -105,7 +106,8 @@ private val DI2_BADGES = mapOf("di2_left_outer" to "L1", "di2_left_inner" to "L2
 
 private val SCREEN_ICONS: Map<String, ImageVector> = mapOf(
     "junction_left" to Icons.Outlined.TurnLeft, "junction_straight" to Icons.Outlined.Straight,
-    "junction_right" to Icons.Outlined.TurnRight, "intensity_down" to Icons.Outlined.Remove,
+    "junction_right" to Icons.Outlined.TurnRight, "junction_next" to Icons.Outlined.Refresh,
+    "intensity_down" to Icons.Outlined.Remove,
     "intensity_up" to Icons.Outlined.Add, "capture_screenshot" to Icons.Outlined.Screenshot,
     "capture_record" to Icons.Outlined.FiberManualRecord, "capture_replay" to Icons.Outlined.History,
     "seek_back" to Icons.Outlined.FastRewind, "seek_forward" to Icons.Outlined.FastForward,
