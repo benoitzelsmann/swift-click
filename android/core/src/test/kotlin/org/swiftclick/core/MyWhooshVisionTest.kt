@@ -61,6 +61,18 @@ class MyWhooshVisionTest {
         }
     }
 
+    @Test fun tilesRaisedByTheElevationProfileAreRead() {
+        // Band cut from a rider's 1920 × 1080 capture: elevation profile open, right turn chosen.
+        val found = Junctions.findArrows(pixels(image("junction-raised.png")), 1080)
+        assertEquals(listOf("left", "right"), found.map { it.direction })
+    }
+
+    @Test fun bandCoversRaisedAndUsualTiles() {
+        val (_, top, _, height) = Junctions.band(1920, 1080).toList()
+        assertTrue(top <= 669 - 40)
+        assertTrue(top + height >= 830 + 40)
+    }
+
     @Test fun anEmptyRoadHasNoJunctionButtons() {
         val band = image("junction-two.png")
         assertEquals(emptyList<Junctions.Arrow>(), Junctions.findArrows(pixels(filled(band.width, band.height, 0xFF5A6470.toInt())), junctionView))

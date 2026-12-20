@@ -56,8 +56,11 @@ internal fun components(grid: Array<BooleanArray>): List<List<Pair<Int, Int>>> {
  * white arrow (swift_click/mywhoosh/junction_vision.py, same thresholds).
  */
 object Junctions {
-    /** Fractions of the MyWhoosh view where the tiles appear (measured at 1920 × 1080 on a computer). */
-    val BAND = floatArrayOf(.22f, .62f, .78f, .815f)
+    /**
+     * Fractions of the MyWhoosh view searched for the tiles (measured at 1920 × 1080 on a computer). The
+     * tiles rise with whatever MyWhoosh opens below them, such as the elevation profile.
+     */
+    val BAND = floatArrayOf(.22f, .50f, .78f, .87f)
 
     data class Arrow(val x: Double, val y: Double, val direction: String)
 
