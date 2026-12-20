@@ -59,6 +59,14 @@ class IntensityVisionTests(unittest.TestCase):
             self.assertAlmostEqual(found["down"][0], 100 + 37 * scale, delta=4 * scale)
             self.assertAlmostEqual(found["up"][0], 100 + 399 * scale, delta=4 * scale)
 
+    def test_plus_joined_to_the_bar_over_a_bright_sky_is_found(self):
+        # Cut from a rider's 1920 × 1080 capture: the see-through bar takes the buttons'
+        # purple over the sky, joins the + into one wide shape, and the sky touches its edge.
+        found = buttons(QImage(str(FIXTURE / "intensity-bright-sky.png")))
+        self.assertAlmostEqual(found["down"][0], 43, delta=4)
+        self.assertAlmostEqual(found["up"][0], 403, delta=4)
+        self.assertAlmostEqual(found["up"][1], 149, delta=4)
+
     def test_no_bar_no_buttons(self):
         self.assertEqual(buttons(QImage(str(SCENE))), {})
         blank = QImage(1920, 1080, QImage.Format.Format_ARGB32)
