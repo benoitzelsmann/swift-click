@@ -15,6 +15,9 @@ from swift_click.core.settings import action_id, role_ref, routine_steps, step_p
 
 # Pause between repeated ERG intensity clicks so MyWhoosh registers each one.
 INTENSITY_CLICK_GAP = .08
+# A junction tile clicked turns blue-violet within this time, or it is clicked once more.
+JUNCTION_SETTLE = .6
+JUNCTION_CLICKS = 2
 
 
 @dataclass(frozen=True)
@@ -767,11 +770,7 @@ class WindowActions:
         elif operation.startswith("junction_"):
             # Read the buttons now: their number and centring change at every junction.
             self.verify(target, stop)
-            from swift_click.mywhoosh.junction_vision import target_point
-            locate = self.junction or target_point
-            point, physical = locate(operation[len("junction_"):], self.native.client_rect(target.handle))
-            self.verify_click(target, physical, stop)
-            self.mouse(point, stop, guard=lambda: self.verify_click(target, physical, stop))
+            self.choose_junction(operation[len("junction_"):], target, stop)
         elif operation.startswith("intensity_"):
             # Same as junctions: find the ERG intensity bar where it is now, then click − or +.
             self.verify(target, stop)
@@ -789,6 +788,34 @@ class WindowActions:
             physical = self.point(point)
             self.verify_click(target,physical,stop)
             self.mouse(point,stop,guard=lambda:self.verify_click(target,physical,stop))
+
+    def choose_junction(self, choice, target, stop):
+        """Click the tile for a direction, or the next one, then look again until MyWhoosh shows it
+        chosen. One more click if it did not: choosing a tile twice changes nothing."""
+        from swift_click.mywhoosh import junction_vision
+        read = self.junction or junction_vision.read
+        client = self.native.client_rect(target.handle)
+        tile = junction_vision.pick(choice, read(client))
+        direction = tile[2]
+        for _ in range(JUNCTION_CLICKS):
+            if tile[3]:
+                return
+            point, physical = junction_vision.screen_point("Junction " + direction, tile[0], tile[1])
+            self.verify_click(target, physical, stop)
+            self.mouse(point, stop, guard=lambda: self.verify_click(target, physical, stop))
+            deadline = time.monotonic() + JUNCTION_SETTLE
+            while True:
+                self.pause(.05, stop, target.handle)
+                tiles = read(client)
+                same = [t for t in tiles if t[2] == direction]
+                # No tiles left: the rider rode through the junction meanwhile.
+                if len(tiles) < 2 or not same:
+                    return
+                tile = same[0]
+                if tile[3] or time.monotonic() >= deadline:
+                    break
+        if not tile[3]:
+            raise RuntimeError("MyWhoosh did not take the junction choice")
 
     def verify_click(self, target, point, stop):
         self.verify(target,stop)

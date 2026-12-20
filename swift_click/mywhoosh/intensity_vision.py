@@ -31,10 +31,12 @@ def purple_mask(pixels, width, height, stride, step):
 def glyph(pixels, width, height, stride, box):
     """'minus', 'plus' or None from the white sign drawn inside a button."""
     x0, y0, x1, y1 = box
+    # Skip the button's edge: a bright scene behind the see-through bar can touch it.
+    mx, my = (x1 - x0) // 8, (y1 - y0) // 8
     xs, ys = [], []
-    for y in range(max(0, y0), min(height, y1)):
+    for y in range(max(0, y0 + my), min(height, y1 - my)):
         base = y * stride
-        for x in range(max(0, x0), min(width, x1)):
+        for x in range(max(0, x0 + mx), min(width, x1 - mx)):
             i = base + x * 4
             if pixels[i] >= 200 and pixels[i + 1] >= 200 and pixels[i + 2] >= 200:
                 xs.append(x)
@@ -77,12 +79,19 @@ def find_buttons(pixels, width, height, stride, view_height):
         xs = [x for x, _ in cells]
         ys = [y for _, y in cells]
         w, h = max(xs) - min(xs) + 1, max(ys) - min(ys) + 1
-        if not (smallest <= w <= largest and smallest <= h <= largest and .6 <= w / h <= 1.6):
+        if not (smallest <= w <= largest and smallest <= h <= largest and .6 <= w / h <= 4):
             continue
         if len(cells) / (w * h) < .6:
             continue
-        box = (min(xs) * step, min(ys) * step, (max(xs) + 1) * step, (max(ys) + 1) * step)
-        squares.append((box, glyph(pixels, width, height, stride, box)))
+        x0, y0, x1, y1 = min(xs) * step, min(ys) * step, (max(xs) + 1) * step, (max(ys) + 1) * step
+        if w / h <= 1.6:
+            squares.append(((x0, y0, x1, y1), glyph(pixels, width, height, stride, (x0, y0, x1, y1))))
+            continue
+        # The bar is see-through: over some scenes its end takes the buttons' purple and
+        # joins a button into one wide shape. Try the square at each end of it.
+        side = y1 - y0
+        for box in ((x0, y0, x0 + side, y1), (x1 - side, y0, x1, y1)):
+            squares.append((box, glyph(pixels, width, height, stride, box)))
     best = None
     for left, sign in squares:
         if sign != "minus":

@@ -7,8 +7,10 @@ keyboard or OpenBikeControl command for them, so Swift Click reads the arrows in
 import ctypes
 import sys
 
-# Fractions of the MyWhoosh client area where the tiles appear (measured at 1920 × 1080).
-BAND = (0.22, 0.62, 0.78, 0.815)
+# Fractions of the MyWhoosh client area searched for the tiles (measured at 1920 × 1080).
+# The tiles rise with whatever MyWhoosh opens below them, such as the elevation profile:
+# their arrows sit around 75 % of the height on an open road, and as high as 62 % then.
+BAND = (0.22, 0.50, 0.78, 0.87)
 
 
 def band_rect(left, top, width, height):
@@ -73,28 +75,49 @@ def classify(cells):
     return "left" if offset > 0 else "right"
 
 
-def on_tile(pixels, width, height, stride, step, x0, y0, x1, y1):
-    """An arrow sits on a flat tile: the margin just around it is even and not white."""
+def tile_colour(pixels, width, height, stride, step, x0, y0, x1, y1):
+    """The (r, g, b) of the flat tile an arrow sits on, or None when the margin around it is
+    uneven or white, which is no tile."""
     pad_x, pad_y = max(2, (x1 - x0) // 3), max(2, (y1 - y0) // 3)
-    values = []
+    values, colour = [], [0, 0, 0]
     for gy in range(y0 - pad_y, y1 + pad_y + 1, 2):
         for gx in range(x0 - pad_x, x1 + pad_x + 1, 2):
             if x0 - 1 <= gx <= x1 + 1 and y0 - 1 <= gy <= y1 + 1:
                 continue
             x, y = gx * step, gy * step
             if not (0 <= x < width and 0 <= y < height):
-                return False
+                return None
             i = y * stride + x * 4
             values.append(.114 * pixels[i] + .587 * pixels[i + 1] + .299 * pixels[i + 2])
+            for channel in range(3):
+                colour[2 - channel] += pixels[i + channel]
     if not values:
-        return False
+        return None
     mean = sum(values) / len(values)
     spread = (sum((v - mean) ** 2 for v in values) / len(values)) ** .5
-    return spread < 28 and mean < 200
+    if spread >= 28 or mean >= 200:
+        return None
+    return tuple(c / len(values) for c in colour)
+
+
+def on_tile(pixels, width, height, stride, step, x0, y0, x1, y1):
+    """An arrow sits on a flat tile: the margin just around it is even and not white."""
+    return tile_colour(pixels, width, height, stride, step, x0, y0, x1, y1) is not None
+
+
+def is_chosen(colour):
+    """The way the rider will take has a blue-violet tile (about #6A52D6), the others grey."""
+    r, g, b = colour
+    return b >= 140 and b - max(r, g) >= 60
 
 
 def find_arrows(pixels, width, height, stride, view_height):
     """Return [(x, y, direction)] in band coordinates, sorted left to right."""
+    return [(x, y, direction) for x, y, direction, _ in find_tiles(pixels, width, height, stride, view_height)]
+
+
+def find_tiles(pixels, width, height, stride, view_height):
+    """Return [(x, y, direction, chosen)] in band coordinates, sorted left to right."""
     step = 2 if view_height >= 900 else 1
     grid = white_mask(pixels, width, height, stride, step)
     # About 4 % of the view at 100 %: MyWhoosh enlarges its interface with the Windows
@@ -110,13 +133,14 @@ def find_arrows(pixels, width, height, stride, view_height):
         fill = len(cells) / (w * h)
         if not .1 <= fill <= .4:
             continue
-        if not on_tile(pixels, width, height, stride, step, min(xs), min(ys), max(xs), max(ys)):
+        colour = tile_colour(pixels, width, height, stride, step, min(xs), min(ys), max(xs), max(ys))
+        if colour is None:
             continue
         direction = classify(cells)
         if direction:
             cx = (min(xs) + max(xs) + 1) / 2 * step
             cy = (min(ys) + max(ys) + 1) / 2 * step
-            arrows.append((cx, cy, direction))
+            arrows.append((cx, cy, direction, is_chosen(colour)))
     return sorted(arrows)
 
 
@@ -183,21 +207,26 @@ def screen_point(name, x, y):
     raise RuntimeError("MyWhoosh is outside the available displays")
 
 
-def target_point(direction, client):
-    """Clickable point (with its display) and physical pixel for a junction direction."""
-    x, y = locate(direction, client)
-    return screen_point("Junction " + direction, x, y)
-
-
-def locate(direction, client):
-    """Screen point of the junction button for a direction, or a clear error."""
+def read(client):
+    """The junction tiles on screen now: [(x, y, direction, chosen)] in screen pixels, left to right."""
     left, top, width, height = client
     x, y, w, h = band_rect(left, top, width, height)
-    arrows = find_arrows(grab(x, y, w, h), w, h, w * 4, height)
-    if not arrows:
+    return [(int(x + ax), int(y + ay), direction, chosen)
+            for ax, ay, direction, chosen in find_tiles(grab(x, y, w, h), w, h, w * 4, height)]
+
+
+def pick(choice, tiles):
+    """The tile for 'left', 'straight', 'right' or 'next' (the one after the chosen tile, round
+    again from the left), or a clear error."""
+    if not tiles:
         raise RuntimeError("No junction buttons on screen")
-    for ax, ay, found in arrows:
-        if found == direction:
-            return int(x + ax), int(y + ay)
+    if choice == "next":
+        if len(tiles) < 2:
+            raise RuntimeError("No junction buttons on screen")
+        chosen = [i for i, tile in enumerate(tiles) if tile[3]]
+        return tiles[(chosen[0] + 1) % len(tiles)] if chosen else tiles[0]
+    for tile in tiles:
+        if tile[2] == choice:
+            return tile
     raise RuntimeError({"left": "No left turn at this junction", "straight": "No straight option at this junction",
-                        "right": "No right turn at this junction"}[direction])
+                        "right": "No right turn at this junction"}[choice])

@@ -379,7 +379,7 @@ class Controller:
                 if not sent:
                     raise RuntimeError(self.shifter.last_error or "No riding app connected")
             elif action in ("seek_forward","seek_back","whoosh_left","whoosh_right","switch_windows","routine","mouse_click","mouse_position",
-                            "junction_left","junction_straight","junction_right","intensity_down","intensity_up"):
+                            "junction_left","junction_straight","junction_right","junction_next","intensity_down","intensity_up"):
                 completed = await self.windows.run(binding,copy.deepcopy(self.config),stop,hold=kind == "hold" and not getattr(stop,"released",False))
                 if not completed:
                     return True

@@ -85,10 +85,12 @@ STYLE = stylesheet("light")
 # Inside a group the context is already given, so tiles keep short names and clear symbols.
 PICKER_TEXT = {"whoosh_left": "Move left", "whoosh_right": "Move right", "obc_hud": "HUD", "obc_map": "Map",
                "junction_left": "Left turn", "junction_straight": "Straight on", "junction_right": "Right turn",
+               "junction_next": "Next direction",
                "intensity_down": "Intensity −", "intensity_up": "Intensity +"}
 PICKER_SYMBOLS = {"shift_up": "chevron_up", "shift_down": "chevron_down",
                   "whoosh_left": "arrow_left", "whoosh_right": "arrow_right",
                   "junction_left": "turn_left", "junction_straight": "arrow_up", "junction_right": "turn_right",
+                  "junction_next": "refresh",
                   "intensity_down": "minus", "intensity_up": "plus",
                   "obc_brake": "stop", "obc_pause": "media_play_pause", "obc_resume": "play",
                   "obc_skip_interval": "media_next", "obc_previous_interval": "media_previous",
@@ -729,13 +731,15 @@ class ControllerEditor(QWidget):
             cell.hide()
         allowed = self.group_actions(group)
         basics = [a for a in allowed if a not in OBC_ACTIONS and a not in MYWHOOSH_ONLY]
-        junctions = [a for a in allowed if a.startswith("junction_")]
+        junctions = [a for a in allowed if a.startswith("junction_") and a != "junction_next"]
+        cycle = [a for a in allowed if a == "junction_next"]
         intensity = [a for a in allowed if a.startswith("intensity_")]
         extras = [a for a in allowed if a in OBC_ACTIONS]
-        # Lines of a 12-column grid: gears and moving, MyWhoosh's junctions, its ERG
-        # intensity, then the app's own buttons three to a line.
+        # Lines of a 12-column grid: gears and moving, MyWhoosh's three junction ways, the next
+        # direction on its own (four to a line cut their names), its ERG intensity, then the app's
+        # own buttons three to a line.
         # Gears and moving go two to a line: "Se décaler à gauche" needs the room.
-        lines = [(basics[i:i + 2], 6) for i in range(0, len(basics), 2)] + [(junctions, 4), (intensity, 6)]
+        lines = [(basics[i:i + 2], 6) for i in range(0, len(basics), 2)] + [(junctions, 4), (cycle, 6), (intensity, 6)]
         # A short list (Incyclist's four) goes two to a line, so pairs stay together and labels fit.
         per = 2 if len(extras) <= 4 else 3
         lines += [(extras[i:i + per], 12 // per) for i in range(0, len(extras), per)]
