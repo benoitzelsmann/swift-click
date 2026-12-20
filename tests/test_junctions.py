@@ -45,6 +45,20 @@ class JunctionVisionTests(unittest.TestCase):
             band = big.copy(round(520 * scale) - width // 2, round(139 * scale) - height // 2, width, height)
             self.assertEqual([direction for _, _, direction in arrows(band)], ["left", "straight"], scale)
 
+    def test_tiles_raised_by_the_elevation_profile_are_read(self):
+        # Band cut from a rider's 1920 × 1080 capture: elevation profile open, right turn chosen.
+        raised = QImage(str(FIXTURE.with_name("junction-raised.png")))
+        image = raised.convertToFormat(QImage.Format.Format_ARGB32)
+        raw = bytes(image.constBits())[: image.bytesPerLine() * image.height()]
+        found = junction_vision.find_arrows(raw, image.width(), image.height(), image.bytesPerLine(), 1080)
+        self.assertEqual([direction for _, _, direction in found], ["left", "right"])
+
+    def test_band_covers_raised_and_usual_tiles(self):
+        _, top, _, height = junction_vision.band_rect(0, 0, 1920, 1080)
+        # Arrow tops with the elevation profile open (669) and arrow bottoms on an open road (830).
+        self.assertLessEqual(top, 669 - 40)
+        self.assertGreaterEqual(top + height, 830 + 40)
+
     def test_empty_road_has_no_buttons(self):
         blank = QImage(self.image.size(), QImage.Format.Format_ARGB32)
         blank.fill(0xFF5A6470)

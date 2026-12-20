@@ -7,8 +7,10 @@ keyboard or OpenBikeControl command for them, so Swift Click reads the arrows in
 import ctypes
 import sys
 
-# Fractions of the MyWhoosh client area where the tiles appear (measured at 1920 × 1080).
-BAND = (0.22, 0.62, 0.78, 0.815)
+# Fractions of the MyWhoosh client area searched for the tiles (measured at 1920 × 1080).
+# The tiles rise with whatever MyWhoosh opens below them, such as the elevation profile:
+# their arrows sit around 75 % of the height on an open road, and as high as 62 % then.
+BAND = (0.22, 0.50, 0.78, 0.87)
 
 
 def band_rect(left, top, width, height):
