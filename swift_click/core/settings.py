@@ -41,6 +41,8 @@ ACTIONS = {"none": (None,"None"), "shift_up": (1,"Gear up"), "shift_down": (2,"G
            "junction_left": (None,"Junction left"), "junction_straight": (None,"Junction straight"),
            "junction_right": (None,"Junction right"), "junction_next": (None,"Junction next direction"),
            "intensity_down": (None,"ERG intensity −"), "intensity_up": (None,"ERG intensity +"),
+           "menu_up": (None,"Menu up"), "menu_down": (None,"Menu down"), "menu_left": (None,"Menu left"),
+           "menu_right": (None,"Menu right"), "menu_select": (None,"Menu select"), "menu_back": (None,"Menu back"),
            "switch_windows": (None,"Switch windows"), "routine": (None,"Run routine"),
            "key_shortcut": (None,"Keyboard shortcut"),
            "capture_screenshot": (None,"Screenshot"), "capture_record": (None,"Start / stop recording"),

@@ -263,10 +263,14 @@ class Cancellation:
 
 class WindowActions:
     def __init__(self, native=None, *, send=send_video_key, down=arrow_down, up=arrow_up,
-                 mouse=click, point=resolve, timeout=1., junction=None, intensity=None):
+                 mouse=click, point=resolve, timeout=1., junction=None, intensity=None, menu_look=None):
         self._native = native
         self.junction = junction
         self.intensity = intensity
+        # menu_look(client) gives the MyWhoosh window's menu Page now (tests replace it).
+        from swift_click.mywhoosh.menu_navigation import MenuNavigator
+        self.menu = MenuNavigator()
+        self.menu_look = menu_look
         self.send, self.down, self.up = send, down, up
         self.mouse, self.point, self.timeout = mouse, point, timeout
         self.session = {}
@@ -783,6 +787,10 @@ class WindowActions:
                     self.pause(INTENSITY_CLICK_GAP, stop, target.handle)
                 self.verify_click(target, physical, stop)
                 self.mouse(point, stop, guard=lambda: self.verify_click(target, physical, stop))
+        elif operation.startswith("menu_"):
+            # MyWhoosh's menus have no keys: read the page, then move the frame or press.
+            self.verify(target, stop)
+            self.navigate_menu(operation, target, stop)
         elif operation == "mouse_position":
             point = config["positions"][routine["position_id"]]
             physical = self.point(point)
@@ -816,6 +824,26 @@ class WindowActions:
                     break
         if not tile[3]:
             raise RuntimeError("MyWhoosh did not take the junction choice")
+
+    def navigate_menu(self, operation, target, stop):
+        from swift_click.mywhoosh import junction_vision, menu_vision
+        client = self.native.client_rect(target.handle)
+
+        def look():
+            self.check(stop)
+            if self.menu_look:
+                return self.menu_look(client)
+            left, top, width, height = client
+            if width < 200 or height < 150:
+                raise RuntimeError("MyWhoosh window unavailable")
+            return menu_vision.Page(junction_vision.grab(left, top, width, height), width, height, width * 4, (left, top))
+
+        def tap(x, y):
+            point, physical = junction_vision.screen_point("MyWhoosh menu", x, y)
+            self.verify_click(target, physical, stop)
+            self.mouse(point, stop, guard=lambda: self.verify_click(target, physical, stop))
+
+        self.menu.press(operation, look, tap, lambda seconds: self.pause(seconds, stop, target.handle))
 
     def verify_click(self, target, point, stop):
         self.verify(target,stop)

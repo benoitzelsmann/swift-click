@@ -89,6 +89,10 @@ class MainWindow(QMainWindow):
         from swift_click.ui.capture_badge import CaptureBadge
         self.capture = CaptureService(self.controller.windows, CaptureBadge(), on_change=self.capture_changed)
         self.controller.capture = self.capture
+        # The frame around the MyWhoosh menu element the controller has chosen.
+        from swift_click.ui.menu_frame import MenuFrame
+        self.menu_frame = MenuFrame()
+        self.controller.windows.menu.highlight = self.menu_frame.show_rect
         self.messages = []
         self.log_snapshot = None
         self.preferences = QSettings(str(config_dir() / "interface.ini"), QSettings.Format.IniFormat)

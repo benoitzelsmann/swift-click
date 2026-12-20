@@ -91,6 +91,8 @@ PICKER_SYMBOLS = {"shift_up": "chevron_up", "shift_down": "chevron_down",
                   "whoosh_left": "arrow_left", "whoosh_right": "arrow_right",
                   "junction_left": "turn_left", "junction_straight": "arrow_up", "junction_right": "turn_right",
                   "junction_next": "refresh",
+                  "menu_up": "arrow_up", "menu_down": "arrow_down", "menu_left": "arrow_left", "menu_right": "arrow_right",
+                  "menu_select": "check", "menu_back": "close",
                   "intensity_down": "minus", "intensity_up": "plus",
                   "obc_brake": "stop", "obc_pause": "media_play_pause", "obc_resume": "play",
                   "obc_skip_interval": "media_next", "obc_previous_interval": "media_previous",
@@ -734,12 +736,15 @@ class ControllerEditor(QWidget):
         junctions = [a for a in allowed if a.startswith("junction_") and a != "junction_next"]
         cycle = [a for a in allowed if a == "junction_next"]
         intensity = [a for a in allowed if a.startswith("intensity_")]
+        moves = [a for a in allowed if a in ("menu_up", "menu_down", "menu_left", "menu_right")]
+        presses = [a for a in allowed if a in ("menu_select", "menu_back")]
         extras = [a for a in allowed if a in OBC_ACTIONS]
         # Lines of a 12-column grid: gears and moving, MyWhoosh's three junction ways, the next
-        # direction on its own (four to a line cut their names), its ERG intensity, then the app's
-        # own buttons three to a line.
+        # direction on its own (four to a line cut their names), its ERG intensity, its menus (up
+        # and down, left and right, Select and Back), then the app's own buttons three to a line.
         # Gears and moving go two to a line: "Se décaler à gauche" needs the room.
-        lines = [(basics[i:i + 2], 6) for i in range(0, len(basics), 2)] + [(junctions, 4), (cycle, 6), (intensity, 6)]
+        lines = ([(basics[i:i + 2], 6) for i in range(0, len(basics), 2)] + [(junctions, 4), (cycle, 6), (intensity, 6)]
+                 + [(moves[i:i + 2], 6) for i in range(0, len(moves), 2)] + [(presses, 6)])
         # A short list (Incyclist's four) goes two to a line, so pairs stay together and labels fit.
         per = 2 if len(extras) <= 4 else 3
         lines += [(extras[i:i + per], 12 // per) for i in range(0, len(extras), per)]

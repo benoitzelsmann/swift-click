@@ -16,9 +16,10 @@ PROGRAMS = {MYWHOOSH: ("mywhoosh",), INCYCLIST: ("incyclist",), TPV: ("tpvirtual
 START_MENU = {MYWHOOSH: r"^MyWhoosh(?: HD)?$", INCYCLIST: r"^Incyclist$",
               TPV: r"^(?:TPVirtual|TrainingPeaks Virtual)$"}
 MAC_NAMES = {MYWHOOSH: "MyWhoosh", INCYCLIST: "Incyclist", TPV: "TPVirtual"}
-# Actions only one app understands: MyWhoosh junction buttons and ERG intensity.
+# Actions only one app understands: MyWhoosh junction buttons, ERG intensity and menus.
 ONLY = {MYWHOOSH: ("junction_left", "junction_straight", "junction_right", "junction_next",
-                   "intensity_down", "intensity_up")}
+                   "intensity_down", "intensity_up",
+                   "menu_up", "menu_down", "menu_left", "menu_right", "menu_select", "menu_back")}
 # Actions an app ignores although no other app owns them: Incyclist has no steering.
 IGNORED = {INCYCLIST: ("whoosh_left", "whoosh_right")}
 # Same button, the app's own word: in Incyclist "difficulty" sets the workout intensity
