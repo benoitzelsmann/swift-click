@@ -39,7 +39,7 @@ ACTIONS = {"none": (None,"None"), "shift_up": (1,"Gear up"), "shift_down": (2,"G
            "whoosh_left": (None,"Move left"),
            "whoosh_right": (None,"Move right"),
            "junction_left": (None,"Junction left"), "junction_straight": (None,"Junction straight"),
-           "junction_right": (None,"Junction right"),
+           "junction_right": (None,"Junction right"), "junction_next": (None,"Junction next direction"),
            "intensity_down": (None,"ERG intensity −"), "intensity_up": (None,"ERG intensity +"),
            "switch_windows": (None,"Switch windows"), "routine": (None,"Run routine"),
            "key_shortcut": (None,"Keyboard shortcut"),

@@ -996,6 +996,13 @@ class DesktopTests(unittest.TestCase):
                 if option.property("action") in actions:
                     self.assertTrue(option.isVisible())
                     self.assertGreaterEqual(option.height(), option.fontMetrics().height() + 12)
+                    # A long list (MyWhoosh with every app button) may continue below the fold:
+                    # the page scrolls to each choice, never cut sideways.
+                    scroll = option.parentWidget()
+                    while not isinstance(scroll, QScrollArea):
+                        scroll = scroll.parentWidget()
+                    scroll.ensureWidgetVisible(option)
+                    self.qt.processEvents()
                     self.assertTrue(self.window.rect().contains(option.mapTo(self.window, option.rect().bottomRight())))
             editor.back_to_actions.click()
 
