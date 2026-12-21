@@ -22,7 +22,7 @@ of a public repository shows its author email.
 3. Commit, push `main` and wait for **Verify Swift Click** to pass.
 4. Tag and push: `git tag v<VERSION> && git push origin v<VERSION>`.
 
-The **Release** workflow checks that the tag matches `VERSION`, builds both platforms, installs,
+The **Release** workflow checks that the tag matches `VERSION`, builds the three platforms, installs,
 upgrades and uninstalls an isolated Windows copy, verifies every checksum and publishes
 "Swift Click <VERSION> beta" with seven files: `Setup.exe`, its `SHA256SUMS.txt` and `release.json`,
 the macOS `.dmg` and its `macOS-SHA256SUMS.txt`, the `Android.apk` and its `Android-SHA256SUMS.txt`.

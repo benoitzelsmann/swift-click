@@ -27,7 +27,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 USER_AGENT = "swift-click-notify"
-INSTALLER = re.compile(r"^SwiftClick-.+-(Setup\.exe|macOS-[^-]+\.dmg)$")
+INSTALLER = re.compile(r"^SwiftClick-.+-(Setup\.exe|macOS-[^-]+\.dmg|Android\.apk)$")
 MONTHS = ("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc.")
 KEEP_DAYS = 400  # downloads per day kept for the 7 and 30 day totals and the daily record
 
@@ -111,7 +111,7 @@ def github_get(path: str) -> list | dict:
 
 
 def installers(releases: list[dict]) -> dict[str, dict]:
-    """Every Windows installer and Mac disk image: platform, version, release date and count."""
+    """Every Windows installer, Mac disk image and Android APK: platform, version, release date and count."""
     found = {}
     for release in releases:
         if release.get("draft"):
@@ -121,7 +121,7 @@ def installers(releases: list[dict]) -> dict[str, dict]:
         for asset in release.get("assets", []):
             if INSTALLER.match(asset["name"]):
                 found[asset["name"]] = {
-                    "platform": "Windows" if asset["name"].endswith(".exe") else "Mac",
+                    "platform": {"exe": "Windows", "dmg": "Mac"}.get(asset["name"].rsplit(".", 1)[-1], "Android"),
                     "version": version,
                     "published": published,
                     "count": asset["download_count"],

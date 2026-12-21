@@ -65,10 +65,10 @@ To uninstall, quit Swift Click and move it from Applications to the Trash.
 ## First steps
 
 1. A new installation asks for English or French, then which app you ride with,
-   MyWhoosh or TrainingPeaks Virtual. Change the language later under **Settings**
+   MyWhoosh, Incyclist or TrainingPeaks Virtual. Change the language later under **Settings**
    and the app on the **Riding app** page.
-2. On **Controller**, choose your controller (*Zwift Click*, *Shimano Di2* or *Both*; under
-   **Advanced**, *Auto-detect*, *Zwift Click V1* or *Zwift Click V2 · right side*), wake it and
+2. On **Controller**, choose your controller (*Zwift Click*, *Shimano Di2* or *Both*; the
+   **⚙** button of the Click's card offers *Auto-detect*, *Zwift Click V1* or *Zwift Click V2 · right side*), wake it and
    choose **Connect**.
 3. On **Riding app**, choose your app and **Connect**. In MyWhoosh, click the **OpenBikeControl**
    handlebar icon and accept with **YES**. If MyWhoosh reports *Dircon Service

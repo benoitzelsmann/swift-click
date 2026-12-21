@@ -68,6 +68,7 @@ To assign an action, click the gesture's slot on the diagram and pick a category
 | **Gear up / Gear down** | Shifts through MyWhoosh's virtual gears, sent over the network, so MyWhoosh doesn't need to be in front. |
 | **Move left / Move right** | Moves your rider across the road for as long as you hold, using OpenBikeControl *Steer* commands. A keyboard fallback (A / D) is available on the **MyWhoosh** card of **Settings** (*Directions sent by*). |
 | **Junction left / straight / right** | Chooses your road when MyWhoosh shows its direction tiles. |
+| **Next direction** | Chooses the way after the one MyWhoosh shows as chosen, round again from the left: one button handles every junction. |
 | **ERG intensity − / +** | Clicks the − or + button of MyWhoosh's *Intensity* bar during an ERG workout, 1 % to 10 % per press (*ERG intensity step* on the **MyWhoosh** card of **Settings**). |
 
 The category also offers the other buttons the connected app announces (Brake, Pause, Next interval and more). With TrainingPeaks Virtual it is named **TPV** and has no junction or ERG intensity actions, which read MyWhoosh's screen.

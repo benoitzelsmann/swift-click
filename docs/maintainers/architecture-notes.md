@@ -1,6 +1,6 @@
 # Swift Click — notes d’architecture
 
-L’interface PySide6, le Bluetooth et MyWhoosh partagent la boucle asyncio de qasync. settings.py valide le schéma 6, migre les schémas précédents et vérifie les positions nommées. controller.py gère les gestes exclusifs et le maintien. media_controls.py envoie les touches multimédia de Windows ou de macOS. mouse_controls.py utilise les pixels physiques du bureau ; un crochet souris posé le temps d’un clic seulement détecte les mouvements physiques de la souris.
+L’interface PySide6, le Bluetooth et MyWhoosh partagent la boucle asyncio de qasync. settings.py valide le schéma 8, migre les schémas précédents et vérifie les positions nommées. controller.py gère les gestes exclusifs et le maintien. media_controls.py envoie les touches multimédia de Windows ou de macOS. mouse_controls.py utilise les pixels physiques du bureau ; un crochet souris posé le temps d’un clic seulement détecte les mouvements physiques de la souris.
 
 Les envois au système sont effectués sur un thread pour garder la boucle réactive. Chaque appui possède un signal d’annulation. Une perte Bluetooth ou la fermeture annule les tâches de répétition et les actions en attente. La fermeture attend au plus 30 secondes la manette et le réseau, puis quitte dans tous les cas.
 

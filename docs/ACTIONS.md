@@ -32,7 +32,7 @@ visible **Skip / Ignorer** button. Test the position with the video visible firs
 
 ## Build a routine
 
-Choose **New routine**, name it and add actions. Each action becomes a card in a
+Under **My actions → Routines**, choose **Advanced routines**, name the routine and add actions. Each action becomes a card in a
 top-to-bottom diagram. Choose its saved target, then **Confirm action**. Reorder cards
 by dragging or using the arrows. **Confirm action** returns directly to the action
 choices. Click a numbered card to edit it again. **Save** commits the whole routine; **Cancel**
@@ -121,7 +121,9 @@ and **Take a screenshot** and **Start recording** to try the settings without a 
 
 - **What to capture** (Settings): the MyWhoosh window, recorded even when another
   window covers it, or the entire screen that shows MyWhoosh (the main screen otherwise).
-  A minimized MyWhoosh, or one on another virtual desktop, cannot be captured.
+  A minimized MyWhoosh, or one on another virtual desktop, cannot be captured. A screenshot
+  taken while the last 30 seconds are not being kept shows the screen as it is, with any window
+  in front of MyWhoosh.
 - **Recording**: H.264 MP4 at the native resolution, up to 30 frames per second, without
   sound, hardware-encoded when the PC allows it. A red REC badge in the top-right corner of
   MyWhoosh shows the duration; it is excluded from screenshots and videos. Swift Click's
@@ -158,6 +160,9 @@ Next interval, Previous interval, Difficulty + and −, U-turn, Camera view, HUD
 control. Swift Click offers only the buttons the connected app announces; with no app connected
 it uses the list the last app sent. Brake and steering can stay down on a continuous hold.
 Junctions and ERG intensity read MyWhoosh's window: they are offered only with MyWhoosh.
+Besides left, straight and right, **Next direction** chooses the way after the one MyWhoosh shows as
+chosen, round again from the left, so one button handles every junction. Quick ERG intensity
+presses add up.
 Incyclist takes gears, Difficulty + and − (named **Intensity + / −** there: the workout's
 intensity, or the power outside a workout, 5 W per press) and Next / Previous interval; it has no
 steering, so Move left / right is not offered with it.
@@ -177,7 +182,7 @@ assignments, each tied to MyWhoosh, Incyclist or TrainingPeaks Virtual. **New** 
 ride with, from the current assignments; **Rename** and **Delete** change the selected one (the
 last one cannot be deleted). Choosing a configuration of the other app switches the riding app
 too, and choosing another app on the **Riding app** page brings back the last configuration used
-with it, or starts one. Junction and ERG intensity actions are cleared in a TPV configuration.
+with it, or starts one. Junction and ERG intensity actions are cleared in a TPV or Incyclist configuration.
 
 ## Di2 buttons
 

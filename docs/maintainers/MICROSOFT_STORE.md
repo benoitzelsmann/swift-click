@@ -40,8 +40,8 @@ submission needs a higher version than the last one, so a new Store package mean
 
 **4.1.0.0 is not the GitHub 4.1.0 code.** It was built locally from `main` after the `v4.1.0`
 tag (commits up to `92a3d85`: display-scale fix for junctions and ERG, Store detection, update
-notices). The next release brings GitHub and the Store back to the same code;
-from then on, build the Store package from the tagged commit.
+notices). Since 4.3.0 GitHub and the Store share the same code:
+build the Store package from the tagged commit.
 
 ## Test locally
 

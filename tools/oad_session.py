@@ -61,7 +61,7 @@ if __name__ == '__main__':
     parser.add_argument('--allow-secondary-slot-erase', action='store_true')
     parser.add_argument('--observe-existing-session', action='store_true',
                         help='Observe after reconnection without any OAD write')
-    parser.add_argument('--address', default='FC:DE:C5:36:ED:AE')
+    parser.add_argument('--address', required=True, help='Bluetooth address of the Click')
     parser.add_argument('--seconds', type=int, default=180)
     parser.add_argument('--output', default='artifacts/oad-full-session.jsonl')
     args = parser.parse_args()

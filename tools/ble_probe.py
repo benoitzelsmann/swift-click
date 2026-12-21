@@ -165,7 +165,7 @@ class Probe:
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('--address', default='FC:DE:C5:36:ED:AE')
+    parser.add_argument('--address', required=True, help='Bluetooth address of the Click')
     parser.add_argument('--profile', choices=['baseline','response','reconnect','reboot','controller','oad-query'], required=True)
     parser.add_argument('--seconds', type=float, default=150)
     parser.add_argument('--refresh', type=float, default=45)
