@@ -6,8 +6,8 @@ Actions; no token or local build is needed.
 
 | Workflow | Trigger | Does |
 |---|---|---|
-| `verify.yml` | every push and pull request | tests on Windows and macOS, frozen build of each |
-| `release.yml` | a `v<VERSION>` tag (or manually, build only) | Windows installer + install test, macOS disk image, then a GitHub **prerelease** |
+| `verify.yml` | every push and pull request | tests on Windows and macOS, frozen build of each, Android core tests and debug APK |
+| `release.yml` | a `v<VERSION>` tag (or manually, build only) | Windows installer + install test, macOS disk image, signed Android APK, then a GitHub **prerelease** |
 | `promote.yml` | manually, with a version | turns that prerelease into the stable, latest release |
 | `notify.yml` | issues, pull requests, comments, stars, forks; hourly | phone notifications through ntfy, including new installer downloads |
 
@@ -24,8 +24,10 @@ of a public repository shows its author email.
 
 The **Release** workflow checks that the tag matches `VERSION`, builds both platforms, installs,
 upgrades and uninstalls an isolated Windows copy, verifies every checksum and publishes
-"Swift Click <VERSION> beta" with five files: `Setup.exe`, its `SHA256SUMS.txt` and `release.json`,
-the macOS `.dmg` and its `macOS-SHA256SUMS.txt`. An unsigned build gets a line saying so in the notes.
+"Swift Click <VERSION> beta" with seven files: `Setup.exe`, its `SHA256SUMS.txt` and `release.json`,
+the macOS `.dmg` and its `macOS-SHA256SUMS.txt`, the `Android.apk` and its `Android-SHA256SUMS.txt`.
+An unsigned Windows build gets a line saying so in the notes. A tag push fails if the Android
+signing secrets are missing (see [Android signing key](#android-signing-key)).
 
 A prerelease is never marked latest, so the app's **Check for updates** (which reads
 `releases/latest`) does not offer it.
@@ -69,6 +71,33 @@ Then, once the change is live, tell IndexNow engines (Bing and the engines it fe
 Seznam, Naver) which pages changed: `py tools/indexnow.py` sends every sitemap address, or
 `py tools/indexnow.py <url> ...` only those. The key is the `site/<32 hex>.txt` file: keep it.
 Google does not use IndexNow; request indexing in Search Console instead.
+
+## Android signing key
+
+Every APK published on GitHub must be signed with the same key: Android installs an update only
+over an app signed with the key it was first installed with. Losing the key means every rider has
+to uninstall Swift Click (and restore a settings backup) to move to a new one, so keep the
+keystore and its passwords in two safe places, outside the repository.
+
+Create it once, with the JDK that comes with Android Studio:
+
+    & "$env:ProgramFiles\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v -keystore swift-click-release.jks -alias swift-click -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Swift Click"
+
+Then add four repository secrets (**Settings → Secrets and variables → Actions → New repository
+secret**):
+
+| Secret | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | `[Convert]::ToBase64String([IO.File]::ReadAllBytes("swift-click-release.jks"))` |
+| `ANDROID_KEYSTORE_PASSWORD` | the keystore password |
+| `ANDROID_KEY_ALIAS` | `swift-click` |
+| `ANDROID_KEY_PASSWORD` | the key password (the keystore password unless you chose another) |
+
+To sign a release APK on your own computer, write `android/keystore.properties` (ignored by git)
+with `storeFile` (path to the `.jks`, absolute or relative to `android/`), `storePassword`,
+`keyAlias` and `keyPassword`, then run `android\gradlew.bat -p android :app:assembleRelease`.
+A phone that has a debug build (from Android Studio) must uninstall it once before installing a
+signed APK: the keys differ.
 
 ## Signing
 

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -8,6 +10,14 @@ plugins {
 val appVersion = rootDir.resolve("../VERSION").readText().trim()
 val appVersionCode = appVersion.substringBefore('-').split('.').map(String::toInt)
     .let { (major, minor, patch) -> major * 10000 + minor * 100 + patch }
+
+// Release signing key: from the environment (the release workflow's secrets) or from
+// android/keystore.properties on a maintainer's computer (storeFile, storePassword, keyAlias,
+// keyPassword). Neither is in the repository. Without a key the release APK stays unsigned.
+val keystoreProperties = rootDir.resolve("keystore.properties").takeIf { it.isFile }
+    ?.let { file -> Properties().apply { file.inputStream().use { load(it) } } }
+fun signingValue(env: String, key: String): String? = System.getenv(env) ?: keystoreProperties?.getProperty(key)
+val releaseKeystore = signingValue("SWIFT_CLICK_KEYSTORE", "storeFile")?.let(rootDir::resolve)
 
 android {
     namespace = "org.swiftclick.android"
@@ -21,9 +31,18 @@ android {
         versionName = appVersion
     }
 
+    signingConfigs {
+        if (releaseKeystore != null) create("release") {
+            storeFile = releaseKeystore
+            storePassword = signingValue("SWIFT_CLICK_KEYSTORE_PASSWORD", "storePassword")
+            keyAlias = signingValue("SWIFT_CLICK_KEY_ALIAS", "keyAlias")
+            keyPassword = signingValue("SWIFT_CLICK_KEY_PASSWORD", "keyPassword")
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
         }
     }
     compileOptions {
