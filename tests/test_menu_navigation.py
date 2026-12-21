@@ -219,13 +219,30 @@ class MenuActionTests(WindowTests):
         (point, _), _ = self.mouse.call_args
         self.assertEqual(point["name"], "MyWhoosh menu")
 
-    async def test_no_junction_on_a_ride_is_still_said(self):
+    @staticmethod
+    def ride_page():
         from tests.test_menu_vision import Canvas
         canvas = Canvas(colour=(90, 140, 200))
         for y in range(0, 1080, 30):
             for x in range(0, 1920, 40):
                 canvas.box(x, y, 40, 30, ((x * 7 + y * 3) % 200 + 30, (x * 3 + y * 11) % 200 + 30, (x + y * 5) % 200 + 30))
-        self.pages = [canvas.page()]
+        return canvas.page()
+
+    async def test_a_frame_left_over_a_ride_goes_and_the_junction_is_read(self):
+        await self.service.run("menu_down", self.config)
+        self.assertTrue(self.service.menu_showing())
+        self.pages.append(self.ride_page())
+        looked = []
+        self.service.junction = lambda client: looked.append(client) or []
+        with self.assertRaisesRegex(RuntimeError, "No junction buttons on screen"):
+            await self.service.run("junction_left", self.config)
+        self.assertEqual(len(looked), 1)
+        self.assertFalse(self.service.menu_showing())
+        self.assertIsNone(self.frames[-1])
+        self.mouse.assert_not_called()
+
+    async def test_no_junction_on_a_ride_is_still_said(self):
+        self.pages = [self.ride_page()]
         self.service.junction = lambda client: []
         with self.assertRaisesRegex(RuntimeError, "No junction buttons on screen"):
             await self.service.run("junction_left", self.config)

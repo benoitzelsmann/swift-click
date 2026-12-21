@@ -253,6 +253,14 @@ class RouteTransportTests(unittest.IsolatedAsyncioTestCase):
         self.controller.windows.menu.hide.assert_called_once()
         self.shifter.shift.assert_awaited_once()
 
+    async def test_a_held_gear_still_shifts_under_the_menu_frame(self):
+        self.shifter.supports.return_value = True
+        self.controller.windows.menu_showing = lambda: True
+        stop = threading.Event()
+        self.assertTrue(await self.controller.emit("y", "hold", "shift_up", stop))
+        self.shifter.hold.assert_awaited_once()
+        self.controller.windows.run.assert_not_awaited()
+
     async def test_gears_shift_when_no_menu_frame_is_up(self):
         self.shifter.supports.return_value = True
         self.controller.windows.menu_showing = lambda: False
