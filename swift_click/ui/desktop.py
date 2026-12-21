@@ -439,9 +439,9 @@ class LeversImage(QWidget):
         paint_levers(painter, QRectF(self.rect()), not self.dim)
 
 
-def gesture_row(key, kind):
-    """The grid row of a press in its card; a Di2 card starts with its switch's name."""
-    return 2 * GESTURES.index(kind) + (1 if key in DI2_KEYS else 0)
+def gesture_row(key, kind, rows=1):
+    """The grid row of a press in its card, each taking that many; a Di2 card starts with its switch's name."""
+    return rows * GESTURES.index(kind) + (1 if key in DI2_KEYS else 0)
 
 
 class BindingCard(QFrame):
@@ -477,6 +477,7 @@ class ControllerEditor(QWidget):
         self.cards = {}
         self.gesture_rows = {}
         self.switch_names = {}
+        self.badges = {}
         self.enable_switches = {}
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -702,11 +703,21 @@ class ControllerEditor(QWidget):
         if getattr(self, "fields_placed", (False, False)) == (managing, below):
             return
         self.fields_placed = (managing, below)
+        # A second row for each press only when a name goes there: empty ones still leave their spacing.
+        rows = 2 if below else 1
         for (key, kind), (caption, field) in self.gesture_rows.items():
             grid = self.cards[key].layout()
-            row = gesture_row(key, kind)
-            grid.removeWidget(field)
+            row = gesture_row(key, kind, rows)
+            toggle = self.enable_switches[key, kind]
+            for widget in (toggle, caption, field):
+                grid.removeWidget(widget)
+            grid.addWidget(toggle, row, 1)
+            grid.addWidget(caption, row, 2)
             grid.addWidget(field, *((row + 1, 1, 1, 3) if below else (row, 3)))
+        for key, badge in self.badges.items():
+            grid = self.cards[key].layout()
+            grid.removeWidget(badge)
+            grid.addWidget(badge, 0, 0, gesture_row(key, GESTURES[-1], rows) + rows, 1, Qt.AlignmentFlag.AlignVCenter)
         for key, switch in self.switch_names.items():
             grid = self.cards[key].layout()
             grid.removeWidget(switch)
@@ -1117,8 +1128,8 @@ class ControllerEditor(QWidget):
         # The badge sits on the left of the card, beside the actions it starts.
         # A Di2 card has a first row for its switch's name; a Click card starts with its actions.
         first = 1 if key in DI2_KEYS else 0
-        # Two rows for each press: its name goes below in a narrow card (see place_fields).
-        grid.addWidget(badge, 0, 0, 2 * len(GESTURES) + first, 1, Qt.AlignmentFlag.AlignVCenter)
+        grid.addWidget(badge, 0, 0, len(GESTURES) + first, 1, Qt.AlignmentFlag.AlignVCenter)
+        self.badges[key] = badge
         grid.setColumnMinimumWidth(0, badge.width())
         grid.setHorizontalSpacing(8)
         if key in DI2_KEYS:

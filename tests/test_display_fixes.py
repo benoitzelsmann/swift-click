@@ -88,6 +88,22 @@ class DisplayTests(unittest.TestCase):
                 self.settle()
                 self.assertEqual(w.editor.height(), before)
 
+    def test_a_card_leaves_no_empty_rows_and_the_current_action_keeps_its_padding(self):
+        self.use("click")
+        self.settle()
+        editor = self.window.editor
+        for key in ("y", "z"):
+            grid = editor.cards[key].layout()
+            shown = [field for (k, _), (_, field) in editor.gesture_rows.items() if k == key and field.isVisible()]
+            bottom = max(field.geometry().bottom() for field in shown)
+            self.assertLessEqual(editor.cards[key].height() - 1 - bottom - grid.contentsMargins().bottom(), 5, key)
+        editor.edit_action(editor.gesture_rows["y", "short"][1])
+        self.settle()
+        pill = editor.current_assignment
+        self.assertEqual(pill.text(), pill.full_text)
+        self.assertGreaterEqual(pill.width() - pill.fontMetrics().horizontalAdvance(pill.text()), 16)
+        editor.end_edit()
+
     def test_names_stay_whole_while_managing_presses_in_the_narrowest_window(self):
         w = self.window
         for language in ("en", "fr"):

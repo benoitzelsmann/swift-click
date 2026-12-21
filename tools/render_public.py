@@ -4,12 +4,14 @@ import copy
 import ctypes
 import json
 import os
+import sys
 import tempfile
 from ctypes import wintypes
 from pathlib import Path
 from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
 
 
 def executable_icon(path):
@@ -53,6 +55,7 @@ with tempfile.TemporaryDirectory() as data:
     os.environ['SWIFT_CLICK_DATA_DIR']=data
     from PySide6.QtCore import QBuffer, QByteArray, QIODevice, Qt
     from PySide6.QtGui import QColor, QFontDatabase, QIcon, QPainter, QPen
+    from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QLabel, QWidget
 
     from swift_click.app import MainWindow
@@ -170,7 +173,8 @@ with tempfile.TemporaryDirectory() as data:
         size = (1060,800) if name == 'controller-buttons.png' else (1240,820) if name in ('mywhoosh-actions.png', 'incyclist-actions.png', 'media-actions.png', 'capture-actions.png') else (1100,720) if name in ('routines.png', 'routine-editor.png', 'windows.png', 'mouse-positions.png') else (900,560) if name == 'connections.png' else (900,700) if name == 'riding-app.png' else (900,740) if name in ('languages.png', 'dark-appearance.png') else (900,820) if name == 'contact.png' else (900,640)
         w.resize(*size)
         w.refresh()
-        qt.processEvents()
+        # An action picker takes its height a moment after its group opens.
+        QTest.qWait(100)
         if not w.grab().save(str(output/name)):
             raise RuntimeError('Could not save '+name)
     def capture_card(name):

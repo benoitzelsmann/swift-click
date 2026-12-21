@@ -16,6 +16,7 @@ from PySide6.QtCore import QUrl
 from PySide6.QtWidgets import QApplication
 from qasync import QEventLoop
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from swift_click.core.settings import DEFAULT
 from swift_click.system.screen_capture import CaptureService
 from swift_click.system.window_actions import WindowActions

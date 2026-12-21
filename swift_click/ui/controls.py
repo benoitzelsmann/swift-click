@@ -511,9 +511,12 @@ class ElidedLabel(QLabel):
         QTimer.singleShot(0, self, self.fit)
 
     def sizeHint(self):
-        margins = self.width() - self.contentsRect().width()
         # One pixel to spare: text exactly as wide as its room would be cut.
-        return QSize(self.fontMetrics().horizontalAdvance(self.full_text) + margins + 2, super().sizeHint().height())
+        return QSize(self.fontMetrics().horizontalAdvance(self.full_text) + self.around() + 2, super().sizeHint().height())
+
+    def around(self):
+        """The padding and border beside the text: the style sheet's are not in contentsRect()."""
+        return max(0, super().sizeHint().width() - self.fontMetrics().horizontalAdvance(self.text()))
 
     def minimumSizeHint(self):
         return QSize(40, super().minimumSizeHint().height())
@@ -523,7 +526,7 @@ class ElidedLabel(QLabel):
         self.fit()
 
     def fit(self):
-        shown = self.fontMetrics().elidedText(self.full_text, Qt.TextElideMode.ElideRight, self.contentsRect().width())
+        shown = self.fontMetrics().elidedText(self.full_text, Qt.TextElideMode.ElideRight, self.width() - self.around())
         self.setText(shown)
         self.setToolTip(self.full_text if shown != self.full_text else "")
 
