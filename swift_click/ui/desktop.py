@@ -122,7 +122,7 @@ def profile_go_text(config, binding):
     target = config["profiles"].get(binding["profile_id"])
     if target is None:
         return tr("Choose a configuration")
-    return tr("Go to {name}").format(name=tr(profiles.label(target)))
+    return tr("Go to {name}").format(name=profiles.shown_name(target))
 
 
 def picker_icon(action):
@@ -296,23 +296,25 @@ class AssignmentButton(KeyboardButton):
     def set_action(self, action):
         self.action = action
         ident = action_id(action)
+        # Not self.window(): the card of a controller not in use is in no window yet.
+        config = self.editor.window_owner.controller.config
         self.setProperty("i18nUserTooltip", True)
         self.full_text = tr(action_text(ident))
         self.symbol = action_icon(ident)
         self.setIcon(self.symbol)
         self.setIconSize(QSize(16,16))
         if ident == "mouse_position":
-            points = self.window().controller.config["positions"]
+            points = config["positions"]
             point = points.get(action["position_id"])
             self.full_text = point["name"] if point else tr("Choose a position")
         if ident == "routine":
-            routine = self.window().controller.config["routines"].get(action["routine_id"])
+            routine = config["routines"].get(action["routine_id"])
             self.full_text = routine["name"] if routine else tr("Choose a routine")
         if ident == "key_shortcut":
             from swift_click.system.keyboard_shortcuts import shortcut_label
             self.full_text = shortcut_label(action)
         if ident == "profile_go":
-            self.full_text = profile_go_text(self.window().controller.config, action)
+            self.full_text = profile_go_text(config, action)
         self.setToolTip("")
         self.setAccessibleName(tr(self.caption) + " · " + self.full_text)
         self.render_text()
@@ -1012,7 +1014,7 @@ class ControllerEditor(QWidget):
         self.pending = None
         config = self.window_owner.controller.config
         for ident, profile in profiles.ordered(config, riding_app.current()):
-            self.profile_choices.addItem(tr(profiles.label(profile)))
+            self.profile_choices.addItem(profiles.shown_name(profile))
             item = self.profile_choices.item(self.profile_choices.count() - 1)
             item.setData(Qt.ItemDataRole.UserRole, ident)
             if action_id(self.field.action) == "profile_go" and self.field.action["profile_id"] == ident:
@@ -1023,6 +1025,16 @@ class ControllerEditor(QWidget):
         self.back_to_actions.show()
         self.update_pending()
         self.fit_stage()
+
+    def refresh_language(self):
+        """The built-in configuration's name in the open list, whose choice is kept."""
+        from swift_click.core import profiles
+        config = self.window_owner.controller.config
+        for row in range(self.profile_choices.count()):
+            item = self.profile_choices.item(row)
+            profile = config["profiles"].get(item.data(Qt.ItemDataRole.UserRole))
+            if profile is not None:
+                item.setText(profiles.shown_name(profile))
 
     def apply_profile(self, item, _previous=None):
         if item:

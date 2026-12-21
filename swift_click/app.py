@@ -290,7 +290,7 @@ class MainWindow(QMainWindow):
             raise RuntimeError(str(error)) from None
         if changed is not config and not apply(self, changed):
             raise RuntimeError("Configuration not changed")
-        text = tr("Configuration") + " · " + tr(profiles.label(self.controller.config["profiles"][ident]))
+        text = tr("Configuration") + " · " + profiles.shown_name(self.controller.config["profiles"][ident])
         # Over the riding app when it is open, where the rider looks.
         try:
             game = await asyncio.to_thread(self.capture.find_game, self.controller.config)
@@ -637,6 +637,7 @@ class MainWindow(QMainWindow):
         for index, text in enumerate(("Network (OpenBikeControl)", "Keyboard (A / D)")):
             self.route_via.setItemText(index, tr(text))
         self.load_bindings()
+        self.editor.refresh_language()
         self.refresh()
         if self.tray:
             actions = self.tray.contextMenu().actions()

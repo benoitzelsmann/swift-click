@@ -55,7 +55,7 @@ class CaptureBadge(QWidget):
         self.setAccessibleName("Capture status")
         self.recording_since = None
         self.recording_area = None
-        self.message = ""
+        self.message = self.shown = ""
         self.message_area = None
         self.message_until = 0.
         self.excluded = False
@@ -101,7 +101,9 @@ class CaptureBadge(QWidget):
         if area is None or area.isEmpty():
             area = QGuiApplication.primaryScreen().availableGeometry()
         metrics = QFontMetrics(self.badge_font())
-        width, height = metrics.horizontalAdvance(text) + 52, 36
+        # A long configuration name never leaves a small riding window.
+        self.shown = metrics.elidedText(text, Qt.TextElideMode.ElideRight, max(60, area.width() - 2 * MARGIN - 52))
+        width, height = metrics.horizontalAdvance(self.shown) + 52, 36
         self.setGeometry(QRect(area.right() + 1 - MARGIN - width, area.top() + MARGIN, width, height))
         if not self.isVisible():
             self.show()
@@ -133,5 +135,5 @@ class CaptureBadge(QWidget):
         painter.setPen(QColor("white"))
         painter.setFont(self.badge_font())
         painter.drawText(QRectF(36, 0, self.width() - 46, self.height()),
-                         Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, self.text())
+                         Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, self.shown)
         painter.end()

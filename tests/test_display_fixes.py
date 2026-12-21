@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-from PySide6.QtCore import QCoreApplication, QEvent, QSize
+from PySide6.QtCore import QCoreApplication, QEvent, QRect, QSize
 from PySide6.QtGui import QFontDatabase, QPalette
 from PySide6.QtWidgets import QApplication, QDialogButtonBox, QScrollArea
 
@@ -240,6 +240,77 @@ class DisplayTests(unittest.TestCase):
         self.qt.setStyleSheet(STYLE)
         apply_theme("light")
         self.assertEqual(self.qt.palette().color(QPalette.ColorRole.Link).name(), color("focus"))
+
+    def test_a_binding_of_the_controller_put_aside_does_not_stop_the_start(self):
+        w = self.window
+        ident = "c056ae84-8c21-4ec4-9d43-7b08bb185572"
+        screen = {"device": "D", "identity": "d", "width": 1920, "height": 1080, "dpi_x": 96, "dpi_y": 96}
+        for binding, name in (({"action": "mouse_position", "position_id": ident}, "Skip ad"),
+                              ({"action": "routine", "routine_id": ident}, "Seek"),
+                              ({"action": "profile_go", "profile_id": w.controller.config["profile"]}, "Go to Default")):
+            with self.subTest(binding=binding["action"]):
+                config = copy.deepcopy(w.controller.config)
+                config["devices"] = "click"
+                config["positions"][ident] = {"name": "Skip ad", "x": 1, "y": 2, "screen": screen}
+                config["routines"][ident] = {"name": "Seek", "steps": [{"action": "wait", "seconds": 1}], "return": False}
+                for place in (config, config["profiles"][config["profile"]]):
+                    place["buttons"]["di2_left_outer"]["short"] = binding
+                w.controller.save(config)
+                again = MainWindow(auto_start=False)
+                again.timer.stop()
+                again.closing = True
+                try:
+                    self.assertEqual(again.bindings["di2_left_outer", "short"].full_text, name)
+                finally:
+                    if again.tray:
+                        again.tray.hide()
+                    again.deleteLater()
+
+    def test_configuration_names_follow_the_language_unless_typed(self):
+        w = self.window
+        self.use("click", "fr")
+        config, ident = profiles.create(w.controller.config, "Mouse", "mywhoosh")
+        w.controller.save(config)
+        field = w.bindings["y", "short"]
+        field.set_action({"action": "profile_go", "profile_id": ident})
+        self.assertEqual(field.full_text, "Aller à Mouse")
+        w.editor.edit_action(field)
+        w.editor.show_profiles()
+        listed = lambda: [w.editor.profile_choices.item(row).text() for row in range(w.editor.profile_choices.count())]
+        self.assertIn("Mouse", listed())
+        self.assertIn("Par défaut", listed())
+        w.change_language("en")
+        self.assertIn("Default", listed())
+        self.assertNotIn("Par défaut", listed())
+        self.assertEqual(w.editor.profile_choices.currentItem().text(), "Mouse")
+
+    def test_a_long_configuration_name_stays_over_a_small_riding_window(self):
+        from swift_click.ui.capture_badge import CaptureBadge
+        badge = CaptureBadge()
+        area = QRect(100, 50, 480, 320)
+        badge.flash("Configuration · " + "W" * 40, area)
+        self.assertTrue(area.contains(badge.geometry()))
+        self.assertTrue(badge.shown.endswith("…"))
+        badge.flash("Configuration · Navigation", area)
+        self.assertEqual(badge.shown, "Configuration · Navigation")
+        badge.timer.stop()
+        badge.hide()
+        badge.deleteLater()
+
+    def test_the_menu_frame_keeps_its_white_edge_outside(self):
+        from PySide6.QtCore import QPoint
+        from PySide6.QtGui import QImage
+        from PySide6.QtWidgets import QWidget
+        from swift_click.ui.menu_frame import MenuFrame
+        frame = MenuFrame()
+        frame.resize(120, 80)
+        image = QImage(120, 80, QImage.Format.Format_ARGB32_Premultiplied)
+        image.fill(0)
+        frame.render(image, QPoint(0, 0), renderFlags=QWidget.RenderFlag(0))
+        line = [image.pixelColor(x, 40) for x in range(12)]
+        blue = next(i for i, c in enumerate(line) if c.blue() > 200 and c.red() < 90)
+        self.assertTrue(any(min(c.red(), c.green(), c.blue()) > 240 for c in line[:blue]), [c.name() for c in line])
+        frame.deleteLater()
 
     def test_the_recording_button_fits_the_rail_in_french(self):
         import time

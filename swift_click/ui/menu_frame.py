@@ -6,9 +6,11 @@ from PySide6.QtWidgets import QWidget
 
 from swift_click.ui.capture_badge import exclude_from_capture
 
-# Space between the element and the frame, and the frame's width, in logical pixels.
+# Space between the element and the frame, the frame's width and its white and dark edges on each
+# side, in logical pixels.
 GAP = 4
 WIDTH = 5
+EDGE = 2
 # The frame never stays longer than the navigator keeps it.
 SECONDS = 21
 # How often the frame checks that its MyWhoosh element can still be seen, in milliseconds.
@@ -55,7 +57,7 @@ class MenuFrame(QWidget):
             area = logical_rect(tuple(int(v) for v in rect), mouse_controls.screens(), QGuiApplication.screens())
         except Exception:
             area = QRect(*(int(v) for v in rect))
-        margin = GAP + WIDTH
+        margin = GAP + WIDTH + EDGE
         self.setGeometry(area.adjusted(-margin, -margin, margin, margin))
         if not self.isVisible():
             self.show()
@@ -77,10 +79,12 @@ class MenuFrame(QWidget):
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        bounds = QRectF(self.rect()).adjusted(WIDTH / 2, WIDTH / 2, -WIDTH / 2, -WIDTH / 2)
+        # The widest line stays inside the window, or its outer edge would be cut.
+        inset = WIDTH / 2 + EDGE
+        bounds = QRectF(self.rect()).adjusted(inset, inset, -inset, -inset)
         # Blue on a white edge over a dark one: visible on light and dark pages, and on MyWhoosh's
         # yellow buttons.
-        painter.setPen(QPen(QColor(10, 14, 22, 160), WIDTH + 4))
+        painter.setPen(QPen(QColor(10, 14, 22, 160), WIDTH + 2 * EDGE))
         painter.drawRoundedRect(bounds, 10, 10)
         painter.setPen(QPen(QColor("white"), WIDTH + 2))
         painter.drawRoundedRect(bounds, 10, 10)
