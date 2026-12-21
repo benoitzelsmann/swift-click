@@ -25,7 +25,7 @@ NOTICE = {
     "en": "Independent project, not affiliated with Zwift, MyWhoosh, TrainingPeaks, Incyclist or Shimano.",
     "fr": "Projet indépendant, sans lien avec Zwift, MyWhoosh, TrainingPeaks, Incyclist ou Shimano.",
 }
-CHIPS = {"en": ("Free", "Windows &amp; Mac", "No account"), "fr": ("Gratuit", "Windows et Mac", "Sans compte")}
+CHIPS = {"en": ("Free", "Windows, Mac &amp; Android", "No account"), "fr": ("Gratuit", "Windows, Mac et Android", "Sans compte")}
 WORKS = {"en": "Works with", "fr": "Fonctionne avec"}
 TEXT = {
     # (kicker, headline, subline); the headline may hold <span class="hl">.
@@ -82,7 +82,7 @@ PAGE = """<!doctype html><html lang="%(lang)s"><head><meta charset="utf-8"><styl
 KOFI_WIDTH, KOFI_HEIGHT = 1200, 400
 # Ko-fi shows its cover at about 3:1 and crops the sides on narrower screens: margins kept wide.
 KOFI_SIDE, KOFI_ART = 72, 64
-KOFI_CHIPS = ("Free", "Open source", "Windows &amp; Mac")
+KOFI_CHIPS = ("Free", "Open source", "Windows, Mac &amp; Android")
 
 KOFI_CSS = """
 @font-face{font-family:'Plus Jakarta Sans';font-weight:400 800;src:url(data:font/woff2;base64,%(font)s) format('woff2')}

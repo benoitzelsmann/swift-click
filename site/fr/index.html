@@ -45,7 +45,7 @@
  "name": "Swift Click",
  "applicationCategory": "SportsApplication",
  "operatingSystem": "Windows 10 22H2, Windows 11 (x64), macOS 13 or later (Apple Silicon), Android 12 or later",
- "description": "Appli gratuite et open source pour Windows, Mac et Android qui connecte une Zwift Click V2 (droite) ou V1 à MyWhoosh, TrainingPeaks Virtual, Incyclist et d’autres applis OpenBikeControl : vitesses virtuelles, direction, actions de l’appli vélo, commandes multimédia, raccourcis clavier, routines, captures d’écran et vidéos. Les leviers Shimano Di2 marchent aussi, seuls ou avec un Click.",
+ "description": "Appli gratuite et open source pour Windows, Mac et Android qui connecte une Zwift Click V2 (droite) ou V1 à MyWhoosh, TrainingPeaks Virtual, Incyclist et d’autres applis OpenBikeControl : vitesses virtuelles, direction, actions de l’appli vélo, commandes multimédia, raccourcis clavier, routines, captures d’écran et vidéos. Les leviers Shimano Di2 marchent aussi, seuls ou avec une Click.",
  "url": "https://swiftclick.org/fr/",
  "downloadUrl": "https://github.com/benoitzelsmann/swift-click/releases/latest",
  "installUrl": "https://apps.microsoft.com/detail/9P98HKQ8D164",
@@ -117,7 +117,7 @@
    "name": "Quelles manettes sont prises en charge ?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "La Zwift Click V2 droite (boutons Y, A, B, Z et +) et la Zwift Click V1 (+ et −). Les leviers Shimano Di2 sont aussi pris en charge, seuls ou avec un Click. Zwift Play et Zwift Ride ne sont pas pris en charge. La page compatibilité liste chaque manette, groupe Di2, appli et ordinateur."
+    "text": "La Zwift Click V2 droite (boutons Y, A, B, Z et +) et la Zwift Click V1 (+ et −). Les leviers Shimano Di2 sont aussi pris en charge, seuls ou avec une Click. Zwift Play et Zwift Ride ne sont pas pris en charge. La page compatibilité liste chaque manette, groupe Di2, appli et ordinateur."
    }
   },
   {
@@ -221,7 +221,7 @@
 </script>
 <link rel="preload" href="../fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../home.css?v=20261221">
-<link rel="stylesheet" href="../scene.css">
+<link rel="stylesheet" href="../scene.css?v=20261221">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
@@ -274,8 +274,9 @@
         <a class="btn btn-line" href="https://apps.microsoft.com/detail/9P98HKQ8D164"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Microsoft Store</a><a class="btn btn-line" href="https://github.com/benoitzelsmann/swift-click"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>Ouvrir sur GitHub</a>
       </div>
       <ul class="checks"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Entièrement gratuit</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Sans compte ni abonnement</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Open source</li></ul>
-      <p class="req">Sans télémétrie. Windows 10 22H2 ou 11 (64 bits), un Mac Apple Silicon (macOS 13 ou plus récent) ou un téléphone Android 12, avec Bluetooth.</p>
+      <p class="req">Sans télémétrie. Windows 10 22H2 ou 11 (64 bits), un Mac Apple Silicon (macOS 13 ou plus récent) ou un téléphone sous Android 12 ou plus récent, avec Bluetooth.</p>
     </div>
+    <h2 class="vh">Un exemple de réglage, bouton par bouton</h2>
     <div class="mapbox" id="mapbox" data-app="mw">
     <div class="seg-ctl" role="group" aria-label="Appli vélo"><button type="button" data-app="mw" aria-pressed="true"><img src="../images/mywhoosh.png" alt="" width="22" height="22">MyWhoosh</button><button type="button" data-app="inc" aria-pressed="false"><img src="../images/incyclist.png" alt="" width="22" height="22">Incyclist</button><button type="button" data-app="tpv" aria-pressed="false"><img src="../images/tpv.png" alt="" width="22" height="22">TrainingPeaks Virtual</button></div>
     <div class="map" id="map">
@@ -519,8 +520,8 @@
       <p class="muted">Il vous faut une Zwift Click V2 droite, une Zwift Click V1 ou un Shimano Di2, le Bluetooth, et une appli vélo sur le même appareil ou le même réseau local.</p>
       <ol class="steps">
         <li><span>Téléchargez Swift Click ci-dessous : lancez l’installateur sous Windows, ouvrez l’image disque et glissez Swift Click dans Applications sur Mac, ou ouvrez l’APK sur un téléphone Android. Tout est inclus.</span></li>
-        <li><span>Sur la page <strong>Manette</strong>, choisissez votre manette (Zwift Click, Shimano Di2 ou les deux), réveillez-la et choisissez <strong>Connecter</strong>.</span></li>
-        <li><span>Sur la page <strong>Appli vélo</strong>, choisissez votre appli puis <strong>Connecter</strong>. Dans MyWhoosh, cliquez sur l’icône de guidon <strong>OpenBikeControl</strong> et acceptez avec <strong>YES</strong> ; dans TrainingPeaks Virtual, appairez <strong>Swift Click</strong> sur son écran d’appairage.</span></li>
+        <li><span>Sur la page <strong>Manette</strong>, choisissez votre manette (Zwift Click, Shimano Di2 ou les deux), réveillez-la et choisissez <strong>Connecter</strong> (<strong>Rechercher</strong> sur Android).</span></li>
+        <li><span>Sur la page <strong>Appli vélo</strong>, choisissez votre appli puis <strong>Connecter</strong> (sur Android, <strong>Démarrer</strong>). Dans MyWhoosh, cliquez sur l’icône de guidon <strong>OpenBikeControl</strong> et acceptez avec <strong>YES</strong> ; dans TrainingPeaks Virtual, appairez <strong>Swift Click</strong> sur son écran d’appairage.</span></li>
         <li><span>Attribuez vos appuis sur la page <strong>Boutons</strong>, et roulez.</span></li>
       </ol>
     </div>
@@ -555,7 +556,7 @@
       <details><summary>Swift Click est-il vraiment gratuit ?</summary><p>Oui, et il est open source. Pas de compte, pas d’abonnement, pas de télémétrie. Les réglages, positions et journaux restent sur votre appareil. Si vos sorties s’en trouvent meilleures, vous pouvez <a href="https://ko-fi.com/E0R52AQP7G">m’offrir un café sur Ko-fi</a>.</p></details>
       <details><summary>Quelles applis vélo sont compatibles ?</summary><p>MyWhoosh, Incyclist et TrainingPeaks Virtual (par Wahoo Direct Connect) sont pris en charge. D’autres applis OpenBikeControl devraient marcher. Les applis qui n’acceptent que des manettes Bluetooth, et Zwift, ne sont pas utilisables. Voir la <a href="guides/riding-apps-zwift-click-openbikecontrol/">liste complète</a>.</p></details>
       <details><summary>Comment l’utiliser avec TrainingPeaks Virtual ?</summary><p>Sur la page Appli vélo, choisissez TrainingPeaks Virtual et connectez, puis appairez Swift Click sur l’écran d’appairage de TPV. Le <a href="guides/zwift-click-trainingpeaks-virtual/">guide TrainingPeaks Virtual</a> l’explique pas à pas.</p></details>
-      <details><summary>Quelles manettes sont prises en charge ?</summary><p>La Zwift Click V2 droite (boutons Y, A, B, Z et +) et la Zwift Click V1 (+ et −). Les leviers Shimano Di2 sont aussi pris en charge, seuls ou avec un Click. Zwift Play et Zwift Ride ne sont pas pris en charge. La <a href="compatibilite/">page compatibilité</a> liste chaque manette, groupe Di2, appli et ordinateur.</p></details>
+      <details><summary>Quelles manettes sont prises en charge ?</summary><p>La Zwift Click V2 droite (boutons Y, A, B, Z et +) et la Zwift Click V1 (+ et −). Les leviers Shimano Di2 sont aussi pris en charge, seuls ou avec une Click. Zwift Play et Zwift Ride ne sont pas pris en charge. La <a href="compatibilite/">page compatibilité</a> liste chaque manette, groupe Di2, appli et ordinateur.</p></details>
       <details><summary>Est-ce que ça marche avec Shimano Di2 ?</summary><p>Oui. Swift Click lit les boutons des leviers d’un Di2 12 vitesses Bluetooth, ou d’un système filaire 11 vitesses avec son unité sans fil. En mode boutons, le dérailleur ne change pas de vitesse tant que Swift Click est connecté : utilisez-le sur home-trainer. Le <a href="guides/shimano-di2-remote-mywhoosh-tpv/">guide Di2</a> donne les détails.</p></details>
       <details><summary>Pourquoi la Click V2 gauche n’est-elle pas prise en charge ?</summary><p>La Click V2 gauche reste verrouillée tant que l’application Zwift ne l’a pas fait déverrouiller par les serveurs de Zwift avec votre compte Zwift, environ une fois par jour. Ce déverrouillage est signé par Zwift et ne peut pas être reproduit hors ligne : Swift Click utilise donc le côté droit, qui n’est jamais verrouillé.</p></details>
       <details><summary>Puis-je utiliser Swift Click sur mon téléphone ?</summary><p>Oui, sur Android depuis la 5.0. Téléchargez l’<a href="https://github.com/benoitzelsmann/swift-click/releases/download/v5.0.0/SwiftClick-5.0.0-Android.apk">APK</a> depuis GitHub sur le téléphone et ouvrez-le. Le téléphone se connecte à la Click ou au Di2 et envoie les vitesses et le reste à MyWhoosh, TPV ou Incyclist, sur le téléphone lui-même ou sur un ordinateur, une tablette ou une télé du même Wi-Fi. Le <a href="guides/zwift-click-mywhoosh-android/">guide Android</a> l’explique pas à pas.</p></details>

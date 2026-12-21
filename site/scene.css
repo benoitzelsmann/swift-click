@@ -1,7 +1,7 @@
 /* Press scenes (scene.js): controller -> Swift Click -> screen. Uses the page's colour tokens. */
 .scene{--vis:1;--sk:var(--accent);position:relative;background:var(--surface);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow);padding:clamp(18px,3vw,36px) clamp(16px,3vw,40px) 18px;overflow:hidden}
 .scene.scrub,.scene.scrub *{transition:none!important}
-.scene .scene-still{display:block;margin:0 auto;max-width:520px}
+.scene .scene-still{display:block;margin:0 auto;max-width:min(520px,100%);height:auto}
 .scene.scene-ready .scene-still{display:none}
 .sc-stage{display:grid;grid-template-columns:minmax(0,.9fr) minmax(96px,.55fr) minmax(0,1.25fr);align-items:center;gap:clamp(8px,2vw,24px);min-height:300px}
 
