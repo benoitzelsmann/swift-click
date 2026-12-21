@@ -23,6 +23,8 @@ PAGE_BACKGROUND = .2
 GROUND = .03
 # Sizes in interface units: pixels of a 1920-wide MyWhoosh window.
 SMALLEST = (40, 34)
+# Letters of a title read as boxes are no taller than this (interface pixels).
+LETTER = 56
 ROW_HEIGHT = 130
 
 
@@ -273,8 +275,71 @@ def read_page(page):
             if rest and rest[2] >= smallest_w:
                 kept.remove(box)
                 kept.extend([tab, rest + ["surface"]])
+    kept = parted(page, kept)
+    kept = [box for box in kept if not lettering(box, kept, unit)]
     page.elements = sorted((Element(*page.to_screen(*box[:4]), colour=mean_colour(page, box[:4])) for box in kept),
                            key=lambda e: (e.top, e.left))
+
+
+def lettering(box, boxes, unit):
+    """Whether box is a letter of a title: small, with two more of its size side by side and
+    close together (the big figures of a workout's name, the thinnest left out already). Icon
+    buttons are bigger or stand further apart."""
+    tall = box[3]
+    if tall > LETTER * unit or box[2] > tall * 2:
+        return False
+    row = [b for b in boxes if abs(b[1] - box[1]) <= tall * .3 and abs(b[3] - tall) <= tall * .3 and b[2] <= b[3] * 2]
+    row.sort(key=lambda b: b[0])
+    i = next(k for k, b in enumerate(row) if b is box)
+    left = i
+    while left > 0 and row[left][0] - (row[left - 1][0] + row[left - 1][2]) <= tall * 1.5:
+        left -= 1
+    right = i
+    while right + 1 < len(row) and row[right + 1][0] - (row[right][0] + row[right][2]) <= tall * 1.5:
+        right += 1
+    return right - left >= 2
+
+
+def parted(page, boxes):
+    """Cards of a row joined into one box: the chosen one is drawn bigger and touches the next.
+    A box about twice as wide as the cards beside it is cut at the straight edge between them."""
+    out = []
+    for box in boxes:
+        left, top, width, height = box[:4]
+        others = [b[2] for b in boxes if b is not box and abs(b[1] - top) <= height * .1
+                  and abs(b[3] - height) <= height * .15 and b[2] <= width * .65]
+        if not others:
+            out.append(box)
+            continue
+        card = sorted(others)[len(others) // 2]
+        pieces = [box]
+        while pieces[-1][2] >= card * 1.7:
+            last = pieces.pop()
+            cut = edge_column(page, last, last[0] + int(card * .75), last[0] + int(card * 1.3))
+            if cut is None:
+                pieces.append(last)
+                break
+            pieces += [[last[0], last[1], cut - last[0], last[3], last[4]],
+                       [cut, last[1], last[0] + last[2] - cut, last[3], last[4]]]
+        out.extend(pieces)
+    return out
+
+
+def edge_column(page, box, lo, hi):
+    """The grid column between lo and hi where the colour jumps on the most rows of box: the
+    straight side of a card. None when no column jumps on half the rows."""
+    gw = page.grid_width
+    best, where = 0, None
+    rows = range(box[1], box[1] + box[3])
+    for x in range(max(lo, box[0] + 1), min(hi, box[0] + box[2] - 1)):
+        jumps = 0
+        for y in rows:
+            i = y * gw + x
+            if max(abs(page.r[i] - page.r[i - 1]), abs(page.g[i] - page.g[i - 1]), abs(page.b[i] - page.b[i - 1])) > 40:
+                jumps += 1
+        if jumps > best:
+            best, where = jumps, x
+    return where if best >= len(rows) * .5 else None
 
 
 def split(page, shape, behind, axis=0):

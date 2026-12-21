@@ -34,6 +34,10 @@ class CaptureTests(unittest.TestCase):
         for box in boxes:
             self.assertIsNotNone(find(name, box), f"{name}: {box} in {[tuple(e[:4]) for e in page(name).elements]}")
 
+    def test_the_chosen_world_drawn_bigger_does_not_swallow_the_next(self):
+        # Hudayriyat grown till it touches Switzerland: two cards, cut at their common side.
+        self.assertFound("worlds-touching", (906, 183, 411, 651), (1317, 183, 402, 651))
+
     def test_nothing_is_framed_on_the_rider_of_the_home_page(self):
         rider = (1380, 250, 480, 800)
         self.assertEqual([tuple(e[:4]) for e in page("home").elements if menu_vision.within(e[:4], rider)], [])
@@ -218,10 +222,14 @@ class ScrollTests(unittest.TestCase):
         # A notch at a time only once: then the notches needed go in one turn.
         self.assertEqual(screen.turns[0], 1)
         self.assertLessEqual(len(screen.turns), 3, screen.turns)
-        # The next time, the notch size is known: one turn straight away.
+        # The next time, the notch size is known: one turn straight away, and the frame goes
+        # at once where the next card will stop.
         screen.turns.clear()
+        before = len(self.frames)
         self.press(screen, "right")
         self.assertGreaterEqual(screen.turns[0], 4, screen.turns)
+        self.assertGreaterEqual(len(self.frames) - before, 2)
+        self.assertLess(abs(self.frames[before][0] - self.frames[-1][0]), 40, self.frames[before:])
 
     def test_the_end_of_a_list_stays_put(self):
         screen = Scrolling("worlds", (0, 180, 1917, 660), 0)

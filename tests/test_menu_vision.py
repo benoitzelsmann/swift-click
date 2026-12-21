@@ -73,6 +73,16 @@ class MenuVisionTests(unittest.TestCase):
         self.assertTrue(page.is_menu)
         self.assertEqual(page.elements, [])
 
+    def test_big_letters_of_a_title_are_no_buttons_but_icons_in_a_row_are(self):
+        canvas = Canvas()
+        for k, width in enumerate((40, 36, 40, 40, 44)):  # "1h 200W" in heavy figures
+            canvas.box(700 + k * 52, 130, width, 44, DARK)
+        for k in range(4):  # round icon buttons, further apart
+            canvas.box(1300 + k * 120, 130, 80, 80, WHITE)
+        boxes = [e[:4] for e in canvas.page().elements]
+        self.assertFalse([b for b in boxes if b[0] < 1000], boxes)
+        self.assertEqual(len([b for b in boxes if b[0] >= 1300]), 4, boxes)
+
     def test_a_ride_is_no_menu_page(self):
         canvas = Canvas(colour=(90, 140, 200))
         # A 3D scene: no surface covers a fifth of the window.

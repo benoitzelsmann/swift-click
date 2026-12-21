@@ -137,6 +137,9 @@ class MenuNavigator:
         while sent < SCROLL_NOTCHES:
             scroll(x, y, sign * notches)
             sent += notches
+            if per is not None and target is not None and moved == 0:
+                # The frame goes at once where the card will stop, while the list glides there.
+                self.show(menu_vision.Element(*self.moved(target, -sign * sent * per, axis)))
             now = self.glide(look, wait, here[:4])
             change = menu_vision.shift(page, now, here[:4], axis)
             if change is None:

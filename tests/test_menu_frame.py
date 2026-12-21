@@ -40,5 +40,30 @@ class MenuFrameTests(unittest.TestCase):
         self.assertFalse(frame.isVisible())
 
 
+class RecordTests(unittest.TestCase):
+    def test_each_press_keeps_the_page_and_what_was_found(self):
+        import tempfile
+        from unittest import mock
+        from swift_click.mywhoosh import menu_record
+        from tests.test_menu_vision import route_page
+        page = route_page().page()
+        with tempfile.TemporaryDirectory() as where, mock.patch.dict(os.environ, {"SWIFT_CLICK_MENU_RECORD": where}):
+            menu_record.record("menu_down", page, page.elements[0])
+            menu_record.record("menu_back", page, None, RuntimeError("No way back"))
+            pictures = sorted(f for f in os.listdir(where) if f.endswith(".png"))
+            self.assertEqual(len(pictures), 2)
+            self.assertEqual(sorted(os.listdir(os.path.join(where, "raw"))), pictures)
+            with open(os.path.join(where, "presses.txt"), encoding="utf-8") as notes:
+                lines = notes.read().splitlines()
+            self.assertIn("No way back", lines[1])
+
+    def test_nothing_is_kept_without_the_setting(self):
+        from unittest import mock
+        from swift_click.mywhoosh import menu_record
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("SWIFT_CLICK_MENU_RECORD", None)
+            self.assertIsNone(menu_record.record("menu_down", object(), None))
+
+
 if __name__ == "__main__":
     unittest.main()

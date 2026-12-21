@@ -15,7 +15,7 @@ def record(action, page, chosen, error=None):
     if not where or page is None:
         return
     from PySide6.QtGui import QColor, QImage, QPainter, QPen
-    os.makedirs(where, exist_ok=True)
+    os.makedirs(os.path.join(where, "raw"), exist_ok=True)
     image = QImage(page.pixels, page.width, page.height, page.stride, QImage.Format.Format_ARGB32).copy()
     left, top = page.origin
     painter = QPainter(image)
@@ -28,10 +28,14 @@ def record(action, page, chosen, error=None):
     painter.end()
     stamp = time.strftime("%H-%M-%S") + f"-{int(time.time() * 1000) % 1000:03d}"
     name = f"{stamp} {action}{' ERROR' if error else ''}.png"
+    # The page as it was, full size, to read again.
+    QImage(page.pixels, page.width, page.height, page.stride, QImage.Format.Format_ARGB32).save(
+        os.path.join(where, "raw", name))
     image.scaled(image.width() // 2, image.height() // 2).save(os.path.join(where, name))
     with open(os.path.join(where, "presses.txt"), "a", encoding="utf-8") as notes:
         found = [tuple(int(v) for v in e[:4]) for e in page.elements] if page.is_menu else "not a menu"
         notes.write(f"{name}\tframe {tuple(int(v) for v in chosen[:4]) if chosen else None}\t{error or ''}\t{found}\n")
-    pictures = sorted(f for f in os.listdir(where) if f.endswith(".png"))
-    for old in pictures[:-KEEP]:
-        os.remove(os.path.join(where, old))
+    for kept in (where, os.path.join(where, "raw")):
+        pictures = sorted(f for f in os.listdir(kept) if f.endswith(".png"))
+        for old in pictures[:-KEEP]:
+            os.remove(os.path.join(kept, old))
