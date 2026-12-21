@@ -45,7 +45,7 @@ Five editable timing controls were added in 1.4.0. Existing configurations recei
 | Captures | Screen recording and last 30 seconds through MediaProjection, H.264 without sound, allowed on the Riding app page at each session; files in Movies/Swift Click |
 | Settings | Same `controller.json` as the desktop: backups move between phone and computer; desktop-only actions are kept and marked *computer only* |
 | Not available | Keyboard shortcuts, routines, window and browser-tab actions, the developer panel |
-| Checked | Samsung Galaxy S25 with a Zwift Click V2 right (firmware 1.2.0), a Di2 RD-R8150 in button mode and MyWhoosh on a PC |
+| Checked | Samsung Galaxy S25 (Android 17) with a Zwift Click V2 right (firmware 1.2.0), a Di2 RD-R8150 in button mode and MyWhoosh on a PC. Keep-awake with the Click V2 checked on 2026-12-21 |
 
 More in the [Android guide](ANDROID.md).
 
