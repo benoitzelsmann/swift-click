@@ -158,6 +158,8 @@ Next interval, Previous interval, Difficulty + and −, U-turn, Camera view, HUD
 control. Swift Click offers only the buttons the connected app announces; with no app connected
 it uses the list the last app sent. Brake and steering can stay down on a continuous hold.
 Junctions and ERG intensity read MyWhoosh's window: they are offered only with MyWhoosh.
+MyWhoosh has no controller command for its **U-turn** either: Swift Click opens the ☰ bar at the
+bottom of the ride, presses U-turn and closes the bar again. MyWhoosh must be visible on this computer.
 Incyclist takes gears, Difficulty + and − (named **Intensity + / −** there: the workout's
 intensity, or the power outside a workout, 5 W per press) and Next / Previous interval; it has no
 steering, so Move left / right is not offered with it.
@@ -170,6 +172,24 @@ Choose the app on the **Riding app** page, under *Which app do you ride with?*:
 - **TrainingPeaks Virtual**: start the connection, then pair **Swift Click** in TrainingPeaks
   Virtual's pairing screen.
 
+## MyWhoosh menus
+
+*Windows only for now.* **Menu up**, **down**, **left** and **right**, **Menu select** and **Menu back**
+move through MyWhoosh's pages from the bike. Swift Click reads the page on screen and draws a blue
+frame around the element chosen:
+
+- The first press only shows the frame, on the page's main button or card. The arrows then move it;
+  at the end of a list or a row of cards they scroll it. Presses in a row each count.
+- **Menu select** clicks the framed element, then frames the next page. **Menu back** clicks the page's
+  cross or back arrow.
+- The frame goes away after 20 seconds without a press, or when MyWhoosh is covered, minimised or
+  closed. It is not in your screenshots and videos.
+
+The buttons you ride with work there too, without these actions: on a menu page, the junction left,
+right and straight buttons move left, right and select. While the frame shows, gear up and
+gear down move up and down; otherwise they change gear as always. On a ride there is no
+frame: the menu actions say that there is no menu.
+
 ## Configurations
 
 The **Configuration** bar at the top of the **Buttons** page keeps several named sets of button
@@ -178,6 +198,22 @@ ride with, from the current assignments; **Rename** and **Delete** change the se
 last one cannot be deleted). Choosing a configuration of the other app switches the riding app
 too, and choosing another app on the **Riding app** page brings back the last configuration used
 with it, or starts one. Junction and ERG intensity actions are cleared in a TPV configuration.
+
+The **Configuration** category of the action picker changes configuration from the controller, on
+Simple, Double and Long. Its name shows for a moment over the ride:
+
+- **Next configuration** goes round the configurations of the app you ride with.
+- **Go to configuration** goes to the one you choose.
+- **Switch to Navigation** goes to the one made for MyWhoosh's menus.
+
+If the new configuration has no enabled press that changes configuration, the button you pressed is given one there,
+so you can always come back.
+
+**Navigation** is added once for MyWhoosh riders with a Zwift Click on Windows, beside the configuration
+they ride with. Y, B, Z and A move up, down, left and right, **+** selects, a long **Z** goes back and a long
+**+** returns to your ride's configuration. Assign **Switch to Navigation** to a press to get there. If
+you delete it, that action makes it again. Swift Click always starts with a configuration to ride with, and
+keeps the last 30 seconds while you are in Navigation if your ride's configuration saves them.
 
 ## Di2 buttons
 
