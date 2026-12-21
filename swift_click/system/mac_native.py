@@ -259,6 +259,31 @@ def click(target, stop=None, guard=None):
                 move_to(original)
 
 
+def scroll(target, notches, stop=None, guard=None):
+    """Turn the wheel over target, notches > 0 towards the end of a list; put the pointer back."""
+    Q = _quartz()
+    _require_access()
+    original = position()
+    if stop and stop.is_set():
+        return
+    move_to(target)
+    try:
+        if stop and stop.is_set():
+            return
+        if guard:
+            guard()
+        for _ in range(abs(notches)):
+            event = Q.CGEventCreateScrollWheelEvent(None, Q.kCGScrollEventUnitLine, 1, -1 if notches > 0 else 1)
+            if event is None:
+                raise RuntimeError("macOS did not accept the scroll")
+            _post(event)
+            time.sleep(.01)
+    finally:
+        time.sleep(.06)
+        if position() == tuple(target):
+            move_to(original)
+
+
 # Windows ------------------------------------------------------------------------
 
 @dataclass(frozen=True)

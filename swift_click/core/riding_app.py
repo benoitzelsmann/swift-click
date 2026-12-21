@@ -3,6 +3,7 @@
 The choice is saved with the window preferences (link/app, and link/service for the network). This module keeps it for the code
 that finds, opens and records the app's own window, which never reads the preferences itself.
 """
+import sys
 from pathlib import PureWindowsPath
 
 MYWHOOSH, INCYCLIST, TPV = "mywhoosh", "incyclist", "tpv"
@@ -16,9 +17,14 @@ PROGRAMS = {MYWHOOSH: ("mywhoosh",), INCYCLIST: ("incyclist",), TPV: ("tpvirtual
 START_MENU = {MYWHOOSH: r"^MyWhoosh(?: HD)?$", INCYCLIST: r"^Incyclist$",
               TPV: r"^(?:TPVirtual|TrainingPeaks Virtual)$"}
 MAC_NAMES = {MYWHOOSH: "MyWhoosh", INCYCLIST: "Incyclist", TPV: "TPVirtual"}
-# Actions only one app understands: MyWhoosh junction buttons and ERG intensity.
+# Moving through MyWhoosh's menus is not tried on a Mac yet: no menu actions, Navigation
+# configuration or frame there. Remove this switch once it is.
+MENUS = sys.platform != "darwin"
+# Actions only one app understands: MyWhoosh junction buttons, ERG intensity and menus.
 ONLY = {MYWHOOSH: ("junction_left", "junction_straight", "junction_right", "junction_next",
-                   "intensity_down", "intensity_up")}
+                   "intensity_down", "intensity_up",
+                   "menu_up", "menu_down", "menu_left", "menu_right", "menu_select", "menu_back",
+                   "profile_navigation")}
 # Actions an app ignores although no other app owns them: Incyclist has no steering.
 IGNORED = {INCYCLIST: ("whoosh_left", "whoosh_right")}
 # Same button, the app's own word: in Incyclist "difficulty" sets the workout intensity

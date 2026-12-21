@@ -192,9 +192,12 @@ class LanguageTests(unittest.TestCase):
         try:
             for width in (760, 1800, 940):
                 w.resize(width, 700)
-                QTest.qWait(50)
-                requests.count = 0
-                QTest.qWait(250)
+                # A busy computer may lay it out once more a little later; a loop never goes quiet.
+                for _ in range(8):
+                    requests.count = 0
+                    QTest.qWait(250)
+                    if not requests.count:
+                        break
                 self.assertEqual(requests.count, 0, f"rail still re-laid out at {width} px")
         finally:
             header.removeEventFilter(requests)

@@ -215,14 +215,18 @@ def read(client):
             for ax, ay, direction, chosen in find_tiles(grab(x, y, w, h), w, h, w * 4, height)]
 
 
+class NoJunction(RuntimeError):
+    """No junction on screen: the press may be meant for a menu page."""
+
+
 def pick(choice, tiles):
     """The tile for 'left', 'straight', 'right' or 'next' (the one after the chosen tile, round
     again from the left), or a clear error."""
     if not tiles:
-        raise RuntimeError("No junction buttons on screen")
+        raise NoJunction("No junction buttons on screen")
     if choice == "next":
         if len(tiles) < 2:
-            raise RuntimeError("No junction buttons on screen")
+            raise NoJunction("No junction buttons on screen")
         chosen = [i for i, tile in enumerate(tiles) if tile[3]]
         return tiles[(chosen[0] + 1) % len(tiles)] if chosen else tiles[0]
     for tile in tiles:

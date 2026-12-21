@@ -102,8 +102,9 @@ Upgrading from 4.1 or 4.0 to 4.3 keeps everything as well. Swift Click asks once
 riding app you use; your buttons become that app's configuration, shown as **Default**,
 and the other apps start from their own layout.
 
-Upgrading from 4.3 to 5.0 changes nothing in your settings: 5.0 uses the same format, and
-4.3 can open it again.
+Upgrading from 4.3 to 5.0 keeps everything too. On Windows, MyWhoosh riders with a Zwift Click get one more
+configuration, **Navigation**, for MyWhoosh's menus; the one you ride with stays selected. If you use the new
+actions, read the end of the next section before going back to 4.3.
 
 Before upgrading, you can also export your settings under **Settings →
 Settings backup**.
@@ -137,6 +138,11 @@ settings folder. To go back to 4.1:
 
 Changes made after the upgrade, such as configurations and the Di2, are not in
 `controller.pre-v7.json`.
+
+Swift Click 4.3 and earlier do not know the menu, Navigation and configuration-switching actions. If a
+button in use has one, 4.3 cannot read the settings and starts with empty assignments; the ones kept in
+another configuration are cleared. Before going back, set those presses to **None** in the configuration
+you ride with and select it, or restore a backup exported before the upgrade.
 
 ## Removal
 

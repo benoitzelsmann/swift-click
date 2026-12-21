@@ -29,6 +29,10 @@ class FakeWindows:
             self.active = handle
     def point_visible(self, handle, physical):
         return self.visible and self.active == handle
+    def exists(self, handle):
+        return any(win.handle == handle for win in self.windows)
+    def minimized(self, handle):
+        return False
 
 
 class WindowTests(unittest.IsolatedAsyncioTestCase):
@@ -38,7 +42,8 @@ class WindowTests(unittest.IsolatedAsyncioTestCase):
         self.down = Mock()
         self.up = Mock()
         self.mouse = Mock()
-        self.service = WindowActions(self.native,send=self.send,down=self.down,up=self.up,mouse=self.mouse,point=lambda _: (80,60),timeout=.03)
+        self.wheel = Mock()
+        self.service = WindowActions(self.native,send=self.send,down=self.down,up=self.up,mouse=self.mouse,point=lambda _: (80,60),timeout=.03,wheel=self.wheel)
         self.config = copy.deepcopy(DEFAULT)
         self.config["windows"] = {"mywhoosh":self.native.windows[0].identity(),"video":self.native.windows[1].identity()}
 

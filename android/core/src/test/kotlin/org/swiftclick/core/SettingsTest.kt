@@ -45,12 +45,12 @@ class SettingsTest {
     @Test fun actionsOfANewerVersionAreKept() {
         val (settings, first) = Settings.defaults().assign("y", Gesture.LONG, "obc_pause").createProfile("One", RidingApp.MYWHOOSH)
         val (two, _) = settings.createProfile("Two", RidingApp.MYWHOOSH)
-        val newer = Settings.parse(two.toText().replace("\"obc_pause\"", "\"menu_select\""))
-        assertEquals("menu_select", newer.binding("y", Gesture.LONG).action)
+        val newer = Settings.parse(two.toText().replace("\"obc_pause\"", "\"future_action\""))
+        assertEquals("future_action", newer.binding("y", Gesture.LONG).action)
         val chosen = Settings.parse(newer.activateProfile(first).toText())
-        assertEquals("menu_select", chosen.binding("y", Gesture.LONG).action)
-        assertFalse("menu_select" in Actions.ANDROID)
-        assertThrows(SettingsError::class.java) { chosen.assign("y", Gesture.LONG, "menu_select") }
+        assertEquals("future_action", chosen.binding("y", Gesture.LONG).action)
+        assertFalse("future_action" in Actions.ANDROID)
+        assertThrows(SettingsError::class.java) { chosen.assign("y", Gesture.LONG, "future_action") }
     }
 
     /** A stored configuration that could not be used is left out instead of breaking the file once chosen. */

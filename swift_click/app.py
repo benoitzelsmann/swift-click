@@ -108,6 +108,13 @@ class MainWindow(QMainWindow):
         from swift_click.ui.capture_badge import CaptureBadge
         self.capture = CaptureService(self.controller.windows, CaptureBadge(), on_change=self.capture_changed)
         self.controller.capture = self.capture
+        # The frame around the MyWhoosh menu element the controller has chosen.
+        from swift_click.core import riding_app
+        if riding_app.MENUS:
+            from swift_click.ui.menu_frame import MenuFrame
+            self.menu_frame = MenuFrame(self.controller.windows.menu_in_sight)
+            self.controller.windows.menu.highlight = self.menu_frame.show_rect
+        self.controller.switch_profile = self.switch_profile
         self.messages = []
         self.log_snapshot = None
         self.preferences = QSettings(str(config_dir() / "interface.ini"), QSettings.Format.IniFormat)
@@ -256,6 +263,42 @@ class MainWindow(QMainWindow):
             action = config["buttons"][key][kind]
             select.set_action(action)
         self.editor.refresh_enabled()
+
+    async def switch_profile(self, key=None, kind=None, binding="profile_next"):
+        """The controller's configuration actions: make the configuration active and show its name
+        over the ride."""
+        from swift_click.core import profiles, riding_app
+        from swift_click.core.i18n import tr
+        from swift_click.core.settings import action_id
+        from swift_click.ui.profiles_view import apply
+        config, action = self.controller.config, action_id(binding)
+        try:
+            if action == "profile_next":
+                changed, ident = profiles.following(config, key, kind)
+            else:
+                if action == "profile_navigation":
+                    app = (profiles.active(config) or {}).get("app", riding_app.current())
+                    # Deleted, or lost in an older version: made again.
+                    config = profiles.add_navigation(config, app)
+                    target = profiles.navigation(config, app)
+                    if target is None:
+                        raise ValueError("Navigation needs MyWhoosh and a Zwift Click, on Windows.")
+                else:
+                    target = binding["profile_id"]
+                changed, ident = profiles.go(config, target, key, kind)
+        except ValueError as error:
+            raise RuntimeError(str(error)) from None
+        if changed is not config and not apply(self, changed):
+            raise RuntimeError("Configuration not changed")
+        text = tr("Configuration") + " · " + tr(profiles.label(self.controller.config["profiles"][ident]))
+        # Over the riding app when it is open, where the rider looks.
+        try:
+            game = await asyncio.to_thread(self.capture.find_game, self.controller.config)
+            displays = await asyncio.to_thread(self.capture.displays) if game else None
+            self.capture.flash(text, *((game[1], displays) if game else ()))
+        except Exception:
+            self.capture.flash(text)
+        return text
 
     def save_bindings(self):
         try:

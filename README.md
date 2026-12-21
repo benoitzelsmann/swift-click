@@ -59,7 +59,7 @@ Only **Simple** is active by default, so each press reacts instantly. Choose **M
 
 To assign an action, click the gesture's slot on the diagram and pick a category (the riding app's, named **MyWhoosh** or **TPV**; **Media**, **Mouse**, **Routines**, **Keyboard** or **Capture**), then the action. With a Click V1 the diagram shows its photo with **+** above and **−** below. Switching between Click V1 and Click V2 keeps every assignment; **+** is shared by both.
 
-**Configurations.** The **Configuration** bar at the top of the Buttons page keeps several named sets of assignments, each tied to MyWhoosh, Incyclist or TrainingPeaks Virtual: **New** starts one from the current assignments, **Rename** and **Delete** change the selected one. Choosing a configuration of the other app switches the riding app too, and choosing another app on the **Riding app** page brings back the last configuration used with it. Junction and ERG intensity actions are cleared in a TPV or Incyclist configuration.
+**Configurations.** The **Configuration** bar at the top of the Buttons page keeps several named sets of assignments, each tied to MyWhoosh, Incyclist or TrainingPeaks Virtual: **New** starts one from the current assignments, **Rename** and **Delete** change the selected one. Choosing a configuration of the other app switches the riding app too, and choosing another app on the **Riding app** page brings back the last configuration used with it. **Next configuration** and **Go to configuration** switch from the controller. Junction and ERG intensity actions are cleared in a TPV or Incyclist configuration.
 
 ## MyWhoosh
 
@@ -68,6 +68,8 @@ To assign an action, click the gesture's slot on the diagram and pick a category
 | **Gear up / Gear down** | Shifts through MyWhoosh's virtual gears, sent over the network, so MyWhoosh doesn't need to be in front. |
 | **Move left / Move right** | Moves your rider across the road for as long as you hold, using OpenBikeControl *Steer* commands. A keyboard fallback (A / D) is available on the **MyWhoosh** card of **Settings** (*Directions sent by*). |
 | **Junction left / straight / right** | Chooses your road when MyWhoosh shows its direction tiles. |
+| **U-turn** | Opens MyWhoosh's ☰ bar, presses U-turn and closes the bar again. |
+| **Menu up / down / left / right / select / back** | *Windows.* Moves through MyWhoosh's menus with a blue frame: [how it works](docs/ACTIONS.md#mywhoosh-menus). |
 | **Next direction** | Chooses the way after the one MyWhoosh shows as chosen, round again from the left: one button handles every junction. |
 | **ERG intensity − / +** | Clicks the − or + button of MyWhoosh's *Intensity* bar during an ERG workout, 1 % to 10 % per press (*ERG intensity step* on the **MyWhoosh** card of **Settings**). |
 

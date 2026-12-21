@@ -516,6 +516,9 @@ class CaptureService:
 
     def maintain(self, config, session_running):
         """Keep frames only while a press can save them and the controller session runs."""
+        # A look at the menus in Navigation does not drop the ride's last seconds.
+        from swift_click.core import profiles
+        config = profiles.riding(config)
         wanted = bool(session_running) and replay_assigned(config)
         setting = config.get("capture", {}).get("source", "mywhoosh")
         if setting != self.source_setting:

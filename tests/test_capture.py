@@ -133,6 +133,19 @@ class CaptureDispatchTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(ctrl.last_command, "Nothing to save yet")
             self.assertTrue(ctrl.last_command_error)
 
+    async def test_button_press_switches_configuration(self):
+        from swift_click.ble import controller as module
+        from swift_click.obc.server import Shifter
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch.object(module, "CONFIG", Path(folder) / "controller.json"):
+            ctrl = module.Controller(Shifter())
+            self.assertFalse(await ctrl.emit("plus", "long", "profile_next", threading.Event()))
+            self.assertIn("Swift Click window", ctrl.last_command)
+            ctrl.switch_profile = mock.AsyncMock(return_value="Configuration · Navigation")
+            self.assertTrue(await ctrl.emit("plus", "long", "profile_next", threading.Event()))
+            ctrl.switch_profile.assert_awaited_once_with("plus", "long", "profile_next")
+            self.assertIn("Configuration · Navigation", ctrl.events[0])
+
 
 class CaptureServiceTests(unittest.IsolatedAsyncioTestCase):
     async def test_a_cancelled_press_does_not_cut_the_capture(self):
@@ -184,6 +197,20 @@ class CaptureServiceTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(RuntimeError, "kept while the controller session runs"):
             service.replay_starting = False
             await service.save_replay(config)
+        service.pool.shutdown()
+
+    async def test_replay_frames_stay_while_navigation_is_active(self):
+        from swift_click.core import profiles, riding_app
+        from swift_click.system.screen_capture import CaptureService
+        service = CaptureService(mock.Mock())
+        config = profiles.ensure(copy.deepcopy(DEFAULT), "mywhoosh", "MyWhoosh")  # long + saves them
+        with mock.patch.object(riding_app, "MENUS", True):
+            config = profiles.add_navigation(config)
+        config, _ = profiles.go(config, profiles.navigation(config, "mywhoosh"))
+        with mock.patch.object(service, "start_replay", mock.AsyncMock()):
+            service.maintain(config, True)
+            self.assertTrue(service.replay_wanted)
+            await asyncio.sleep(0)
         service.pool.shutdown()
 
 
