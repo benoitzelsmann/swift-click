@@ -2,8 +2,9 @@
 import copy
 import unittest
 import uuid
+from unittest import mock
 
-from swift_click.core import profiles
+from swift_click.core import profiles, riding_app
 from swift_click.core.settings import DEFAULT, validate
 
 
@@ -204,6 +205,126 @@ class ProfileTests(unittest.TestCase):
         del config["profiles"], config["profile"]
         loaded = validate(config)
         self.assertEqual((loaded["profiles"], loaded["profile"]), ({}, ""))
+
+
+@mock.patch.object(riding_app, "MENUS", True)
+class SwitchTests(unittest.TestCase):
+    def setUp(self):
+        config = fresh()
+        config["buttons"]["plus"]["long"] = "profile_next"
+        config["enabled"]["plus"]["long"] = True
+        self.default = config["profile"]
+        start = {"buttons": copy.deepcopy(config["buttons"]), "enabled": copy.deepcopy(config["enabled"])}
+        start["buttons"]["y"]["short"] = "menu_up"
+        config, self.navigation = profiles.create(config, "Navigation", "mywhoosh", start)
+        self.config = validate(profiles.activate(config, self.default))
+
+    def test_next_goes_round_the_app_configurations(self):
+        config, ident = profiles.following(self.config, "plus", "long")
+        self.assertEqual((ident, config["profile"]), (self.navigation, self.navigation))
+        self.assertEqual(config["buttons"]["y"]["short"], "menu_up")
+        config, ident = profiles.following(validate(config), "plus", "long")
+        self.assertEqual(ident, self.default)
+        self.assertEqual(config["buttons"]["y"]["short"], "shift_up")
+
+    def test_other_apps_configurations_are_left_out(self):
+        config, tpv = profiles.create(self.config, "TPV", "tpv")
+        config = profiles.activate(config, self.default)
+        seen = {profiles.following(config, "plus", "long")[1]}
+        seen.add(profiles.following(profiles.following(config, "plus", "long")[0], "plus", "long")[1])
+        self.assertNotIn(tpv, seen)
+
+    def test_the_button_that_switched_can_switch_back(self):
+        config = copy.deepcopy(self.config)
+        config["profiles"][self.navigation]["buttons"]["plus"]["long"] = "none"
+        config["profiles"][self.navigation]["enabled"]["plus"]["long"] = False
+        config, ident = profiles.following(validate(config), "plus", "long")
+        self.assertEqual(config["buttons"]["plus"]["long"], "profile_next")
+        self.assertTrue(config["enabled"]["plus"]["long"])
+        self.assertEqual(config["profiles"][ident]["buttons"]["plus"]["long"], "profile_next")
+        validate(config)
+
+    def test_a_way_back_elsewhere_is_kept_as_it_is(self):
+        config = copy.deepcopy(self.config)
+        navigation = config["profiles"][self.navigation]
+        navigation["buttons"]["plus"]["long"] = "capture_replay"
+        navigation["buttons"]["a"]["double"] = "profile_next"
+        navigation["enabled"]["a"]["double"] = True
+        config, _ = profiles.following(validate(config), "plus", "long")
+        self.assertEqual(config["buttons"]["plus"]["long"], "capture_replay")
+
+    def test_go_to_a_configuration_keeps_a_way_back(self):
+        config = copy.deepcopy(self.config)
+        config["profiles"][self.navigation]["buttons"]["plus"]["long"] = "none"
+        config, ident = profiles.go(validate(config), self.navigation, "a", "double")
+        self.assertEqual(config["buttons"]["a"]["double"], {"action": "profile_go", "profile_id": self.default})
+        validate(config)
+        same, _ = profiles.go(config, self.navigation)
+        self.assertIs(same, config)
+        with self.assertRaises(ValueError):
+            profiles.go(config, str(uuid.uuid4()))
+
+    def test_navigation_is_made_once_and_rides_with_menus(self):
+        config = profiles.add_navigation(fresh())
+        ident = profiles.navigation(config, "mywhoosh")
+        navigation = config["profiles"][ident]
+        self.assertEqual((navigation["name"], navigation["used"]), ("Navigation", 0))
+        self.assertEqual(navigation["buttons"]["plus"]["long"], {"action": "profile_go", "profile_id": config["profile"]})
+        # Single presses answer at once: no double press anywhere on the Click.
+        for key in ("y", "z", "a", "b", "plus"):
+            self.assertFalse(navigation["enabled"][key]["double"], key)
+        self.assertEqual(navigation["buttons"]["di2_right_inner"]["short"], "shift_up")
+        self.assertTrue(validate(config)["profiles"][ident]["navigation"])
+        self.assertIs(profiles.add_navigation(config), config)
+        tpv = profiles.ensure(validate(copy.deepcopy(DEFAULT)), "tpv", "TPV")
+        self.assertIs(profiles.add_navigation(tpv, "tpv"), tpv)
+
+    def test_deleting_a_configuration_clears_the_buttons_going_there(self):
+        config = copy.deepcopy(self.config)
+        config["buttons"]["a"]["double"] = {"action": "profile_go", "profile_id": self.navigation}
+        config["enabled"]["a"]["double"] = True
+        config = profiles.delete(validate(config), self.navigation)
+        self.assertEqual(config["buttons"]["a"]["double"], "none")
+        self.assertEqual(config["profiles"][self.default]["buttons"]["a"]["double"], "none")
+
+    def test_no_navigation_without_a_click_or_on_a_mac(self):
+        config = fresh()
+        config["devices"] = "di2"
+        self.assertIs(profiles.add_navigation(config), config)
+        with mock.patch.object(riding_app, "MENUS", False):
+            config = fresh()
+            self.assertIs(profiles.add_navigation(config), config)
+
+    def test_a_way_back_only_counts_on_the_controllers_in_use(self):
+        config = profiles.add_navigation(fresh())
+        default, ident = config["profile"], profiles.navigation(config, "mywhoosh")
+        back = {"action": "profile_go", "profile_id": default}
+        # Navigation's long + is on a Click this rider does not have.
+        config["devices"] = "di2"
+        switched, _ = profiles.go(validate(config), ident, "di2_left_hood", "long")
+        self.assertEqual(switched["buttons"]["di2_left_hood"]["long"], back)
+        self.assertTrue(switched["enabled"]["di2_left_hood"]["long"])
+        # Or it is turned off.
+        config["devices"] = "click"
+        config["profiles"][ident]["enabled"]["plus"]["long"] = False
+        switched, _ = profiles.go(validate(config), ident, "a", "double")
+        self.assertEqual(switched["buttons"]["a"]["double"], back)
+
+    def test_navigation_is_not_the_configuration_to_ride_with(self):
+        config = profiles.add_navigation(fresh())
+        default, ident = config["profile"], profiles.navigation(config, "mywhoosh")
+        self.assertIs(profiles.riding(config), config)
+        config, _ = profiles.go(config, ident)
+        self.assertEqual(profiles.latest(config, "mywhoosh"), default)
+        self.assertEqual(profiles.riding(config)["buttons"], config["profiles"][default]["buttons"])
+        tpv = profiles.for_app(config, "tpv", "TPV")
+        self.assertEqual(profiles.for_app(tpv, "mywhoosh", "MyWhoosh")["profile"], default)
+        # The last one left can still be used.
+        self.assertEqual(profiles.latest(profiles.delete(config, default), "mywhoosh"), ident)
+
+    def test_a_single_configuration_cannot_switch(self):
+        with self.assertRaises(ValueError):
+            profiles.following(fresh(), "plus", "long")
 
 
 if __name__ == "__main__":

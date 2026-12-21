@@ -595,7 +595,8 @@ def app_logo(app=None):
 
 
 def action_icon(action):
-    if action in ("junction_left","junction_straight","junction_right","junction_next","intensity_down","intensity_up"):
+    if action in ("junction_left","junction_straight","junction_right","junction_next","intensity_down","intensity_up") \
+            or action.startswith("menu_"):
         return app_logo("mywhoosh")
     if action in ("shift_up","shift_down","whoosh_left","whoosh_right") or action.startswith("obc_"):
         return app_logo()
@@ -605,7 +606,8 @@ def action_icon(action):
         return icon("routine")
     names = {"mouse_click": "click", "mouse_position": "position", "switch_windows": "windows",
              "key_shortcut": "keyboard", "capture_screenshot": "camera", "capture_record": "record",
-             "capture_replay": "replay"}
+             "capture_replay": "replay", "profile_next": "switch", "profile_go": "switch",
+             "profile_navigation": "switch"}
     if action.startswith(("volume_", "media_", "seek_")):
         return icon(action)
     return icon(names.get(action, "system"))

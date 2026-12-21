@@ -218,9 +218,9 @@ class PhysicalMouse:
             api.UnhookWindowsHookEx(handle)
 
 
-def send_mouse(flags, x=0, y=0):
+def send_mouse(flags, x=0, y=0, data=0):
     event = Input(type=0)
-    event.mi = MouseInput(x,y,0,flags,0,0)
+    event.mi = MouseInput(x,y,data & 0xFFFFFFFF,flags,0,0)
     if _api().SendInput(1,c.byref(event),c.sizeof(Input)) != 1:
         raise RuntimeError("Windows did not accept the click")
 
@@ -282,3 +282,35 @@ def click(point=None, stop=None, *, guard=None):
         finally:
             if watcher is not None:
                 watcher.close()
+
+
+def scroll(point, notches, stop=None, *, guard=None):
+    """Turn the mouse wheel over point: notches > 0 towards the end of a list (down, or right in a
+    row that scrolls sideways), < 0 back. The pointer goes back where it was if untouched."""
+    if sys.platform == "darwin":
+        from swift_click.system import mac_native
+        with _LOCK:
+            return mac_native.scroll(resolve(point), notches, stop, guard)
+    with _LOCK:
+        if stop and stop.is_set():
+            return
+        target = resolve(point)
+        original = position()
+        watcher = PhysicalMouse()
+        try:
+            count = watcher.moves
+            move_to(target)
+            try:
+                if not stop or not stop.is_set():
+                    if guard:
+                        guard()
+                    for _ in range(abs(notches)):
+                        # One notch is 120; a turn towards the person scrolls down.
+                        send_mouse(0x0800, data=-120 if notches > 0 else 120)
+                        time.sleep(.01)
+            finally:
+                time.sleep(.06)
+                if watcher.moves == count and position() == target:
+                    move_to(original)
+        finally:
+            watcher.close()

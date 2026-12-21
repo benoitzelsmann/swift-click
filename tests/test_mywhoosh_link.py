@@ -227,6 +227,72 @@ class RouteTransportTests(unittest.IsolatedAsyncioTestCase):
         self.shifter.shift.assert_not_awaited()
         self.assertEqual(self.controller.last_command, "Sent as a keyboard arrow")
 
+    async def test_buttons_mywhoosh_only_shows_are_pressed_on_its_screen(self):
+        self.shifter.supports.return_value = False  # MyWhoosh does not announce U-turn.
+        self.assertTrue(await self.controller.emit("a", "short", "obc_u_turn"))
+        self.assertEqual(self.controller.windows.run.await_args.args[0], "obc_u_turn")
+        self.shifter.shift.assert_not_awaited()
+        self.assertEqual(self.controller.last_command, "Action completed")
+        # An app that takes it by the network gets it there.
+        self.shifter.supports.return_value = True
+        self.assertTrue(await self.controller.emit("a", "short", "obc_u_turn"))
+        self.shifter.shift.assert_awaited_once()
+        self.assertEqual(self.controller.windows.run.await_count, 1)
+
+    async def test_gears_step_through_a_menu_while_its_frame_is_up(self):
+        from swift_click.mywhoosh.menu_navigation import NoMenu
+        self.shifter.supports.return_value = True
+        self.controller.windows.menu_showing = lambda: True
+        self.assertTrue(await self.controller.emit("y", "short", "shift_up"))
+        self.assertEqual(self.controller.windows.run.await_args.args[0], "menu_up")
+        self.shifter.shift.assert_not_awaited()
+        self.assertIn("Menu up", self.controller.events[0])
+        # The ride is back under a frame left up: the frame goes and the gear changes.
+        self.controller.windows.run.side_effect = NoMenu("No MyWhoosh menu on screen")
+        self.assertTrue(await self.controller.emit("b", "short", "shift_down"))
+        self.controller.windows.menu.hide.assert_called_once()
+        self.shifter.shift.assert_awaited_once()
+
+    async def test_a_gear_shifts_when_the_menu_step_fails(self):
+        self.shifter.supports.return_value = True
+        self.controller.windows.menu_showing = lambda: True
+        self.controller.windows.run.side_effect = RuntimeError("MyWhoosh is not open: start it, then try again")
+        self.assertTrue(await self.controller.emit("y", "short", "shift_up"))
+        self.shifter.shift.assert_awaited_once()
+        self.assertFalse(self.controller.last_command_error)
+
+    async def test_quick_menu_presses_wait_for_each_other(self):
+        self.controller.windows.menu_showing = lambda: True
+        running, order = [], []
+
+        async def run(binding, *_, **__):
+            running.append(binding)
+            self.assertEqual(len(running), 1)
+            await asyncio.sleep(.01)
+            running.pop()
+            order.append(binding)
+            return True
+
+        self.controller.windows.run = run
+        await asyncio.gather(*(self.controller.emit(key, "short", action) for key, action in (
+            ("a", "menu_right"), ("y", "shift_up"), ("a", "junction_right"), ("plus", "menu_select"))))
+        self.assertEqual(order, ["menu_right", "menu_up", "junction_right", "menu_select"])
+
+    async def test_a_held_gear_still_shifts_under_the_menu_frame(self):
+        self.shifter.supports.return_value = True
+        self.controller.windows.menu_showing = lambda: True
+        stop = threading.Event()
+        self.assertTrue(await self.controller.emit("y", "hold", "shift_up", stop))
+        self.shifter.hold.assert_awaited_once()
+        self.controller.windows.run.assert_not_awaited()
+
+    async def test_gears_shift_when_no_menu_frame_is_up(self):
+        self.shifter.supports.return_value = True
+        self.controller.windows.menu_showing = lambda: False
+        self.assertTrue(await self.controller.emit("y", "short", "shift_up"))
+        self.shifter.shift.assert_awaited_once()
+        self.controller.windows.run.assert_not_awaited()
+
     async def test_failed_network_direction_is_reported(self):
         self.shifter.supports.return_value = True
         self.shifter.shift.return_value = False

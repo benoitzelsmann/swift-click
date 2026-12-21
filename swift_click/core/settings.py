@@ -41,7 +41,11 @@ ACTIONS = {"none": (None,"None"), "shift_up": (1,"Gear up"), "shift_down": (2,"G
            "junction_left": (None,"Junction left"), "junction_straight": (None,"Junction straight"),
            "junction_right": (None,"Junction right"), "junction_next": (None,"Junction next direction"),
            "intensity_down": (None,"ERG intensity −"), "intensity_up": (None,"ERG intensity +"),
+           "menu_up": (None,"Menu up"), "menu_down": (None,"Menu down"), "menu_left": (None,"Menu left"),
+           "menu_right": (None,"Menu right"), "menu_select": (None,"Menu select"), "menu_back": (None,"Menu back"),
            "switch_windows": (None,"Switch windows"), "routine": (None,"Run routine"),
+           "profile_next": (None,"Next configuration"), "profile_navigation": (None,"Switch to Navigation"),
+           "profile_go": (None,"Go to configuration"),
            "key_shortcut": (None,"Keyboard shortcut"),
            "capture_screenshot": (None,"Screenshot"), "capture_record": (None,"Start / stop recording"),
            "capture_replay": (None,"Save last 30 seconds")}
@@ -407,6 +411,10 @@ def check_binding(kind, binding, points, routines):
     elif action == "routine":
         if not isinstance(binding,dict) or set(binding) != {"action","routine_id"} or binding["routine_id"] not in routines:
             raise ValueError("Choose a routine")
+    elif action == "profile_go":
+        # The configuration may be saved after this one: a missing one is reported when pressed.
+        if not isinstance(binding,dict) or set(binding) != {"action","profile_id"} or not isinstance(binding["profile_id"],str):
+            raise ValueError("Choose a configuration")
     elif action == "key_shortcut":
         from swift_click.system.keyboard_shortcuts import validate_shortcut
         validate_shortcut(binding)
@@ -442,7 +450,7 @@ def validate_profiles(result, points, routines):
     profiles = result.setdefault("profiles", {})
     if not isinstance(profiles, dict):
         raise ValueError("Invalid configurations")
-    flagged = set()
+    flagged, navigation = set(), set()
     for ident, profile in profiles.items():
         if not isinstance(ident, str) or str(uuid.UUID(ident)) != ident or not isinstance(profile, dict):
             raise ValueError("Invalid configuration")
@@ -456,6 +464,10 @@ def validate_profiles(result, points, routines):
             raise ValueError("Invalid configuration")
         buttons, enabled = stored_assignments(profile.get("buttons"), profile.get("enabled"), points, routines)
         clean = {"name": name, "app": profile["app"], "used": used, "buttons": buttons, "enabled": enabled}
+        # The menu configuration Swift Click made for MyWhoosh: Switch to Navigation goes there.
+        if profile.get("navigation") is True and profile["app"] not in navigation:
+            navigation.add(profile["app"])
+            clean["navigation"] = True
         # The built-in configuration of its app, shown as "Default": one per app at most.
         if profile.get("default") is True and profile["app"] not in flagged:
             flagged.add(profile["app"])

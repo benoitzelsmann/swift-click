@@ -48,6 +48,8 @@ class DesktopTests(unittest.TestCase):
         self.data_patch.start()
         self.config_patch = patch("swift_click.ble.controller.CONFIG", Path(self.temp.name) / "controller.json")
         self.config_patch.start()
+        # These tests start with a single configuration: the Navigation one was offered already.
+        (Path(self.temp.name) / "interface.ini").write_text("[profiles]\nnavigation_offered=true\n", encoding="utf-8")
         self.window = MainWindow(auto_start=False)
         self.window.show()
         self.qt.processEvents()

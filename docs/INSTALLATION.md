@@ -138,6 +138,11 @@ settings folder. To go back to 4.1:
 Changes made after the upgrade, such as configurations and the Di2, are not in
 `controller.pre-v7.json`.
 
+Swift Click 4.3 and earlier do not know the menu, Navigation and configuration-switching actions. If a
+button in use has one, 4.3 cannot read the settings and starts with empty assignments; the ones kept in
+another configuration are cleared. Before going back, set those presses to **None** in the configuration
+you ride with and select it, or restore a backup exported before the upgrade.
+
 ## Removal
 
 Uninstalling on Windows removes the installed files and shortcuts. Settings, backups
