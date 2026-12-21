@@ -284,6 +284,14 @@ class SideRail(QFrame):
         for target, button in self.buttons.items():
             button.setChecked(target == page)
 
+    def fits_recording(self, text):
+        """Whether the recording button can show this text whole in the open rail."""
+        margins = self.layout().contentsMargins()
+        self.recording.ensurePolished()
+        # Its padding on both sides, and a pixel to spare.
+        room = self.width() - margins.left() - margins.right() - 25
+        return self.recording.fontMetrics().horizontalAdvance(text) <= room
+
     def fit(self, width):
         """Fold to icons when the window is narrow; True when that changed."""
         before = self.compact

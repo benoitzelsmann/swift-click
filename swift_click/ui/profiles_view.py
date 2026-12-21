@@ -1,5 +1,5 @@
 """The configuration bar of the Buttons page: saved sets of assignments, each for one riding app."""
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import QEvent, QSize, Qt
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QInputDialog, QLabel, QLineEdit
 
 from swift_click.core import profiles, riding_app
@@ -24,6 +24,7 @@ class ProfileBar(QFrame):
         title.setStyleSheet("font-weight:600")
         row.addWidget(title, 0, Qt.AlignmentFlag.AlignVCenter)
         self.choice = ChoiceGroup()
+        self.choice.installEventFilter(self)
         self.choice.setAccessibleName("Configuration")
         self.choice.currentIndexChanged.connect(self.chosen)
         row.addWidget(self.choice, 1)
@@ -78,6 +79,7 @@ class ProfileBar(QFrame):
                 chip.setIconSize(QSize(18, 18))
                 show_name(chip, name, default, app)
             self.choice.blockSignals(blocked)
+            self.fit_names()
             if len(shown) == 1:
                 show_name(self.single, *shown[0][1:], app)
         blocked = self.choice.blockSignals(True)
@@ -88,6 +90,22 @@ class ProfileBar(QFrame):
         self.actions["trash"].setEnabled(len(shown) > 1)
         self.actions["trash"].setVisible(len(shown) > 1)
         self.setVisible(bool(shown))
+
+    def eventFilter(self, watched, event):
+        if event.type() == QEvent.Type.Resize:
+            self.fit_names()
+        return super().eventFilter(watched, event)
+
+    def fit_names(self):
+        """A long name ends with "…" when a line is too short for it; its tooltip has it whole."""
+        for chip, (_, name, default) in zip(self.choice.buttons, self.shown or ()):
+            if default:
+                continue
+            # The chip's padding, border, logo and gap, and a pixel to spare.
+            room = max(60, self.choice.width() - 34 - chip.iconSize().width() - 5)
+            chip.setText(chip.fontMetrics().elidedText(name, Qt.TextElideMode.ElideRight, room))
+            chip.setAccessibleName(name)
+            chip.setProperty("i18nUserAccessible", True)
 
     def shown_name(self):
         """The active configuration's name as shown, in the interface language."""

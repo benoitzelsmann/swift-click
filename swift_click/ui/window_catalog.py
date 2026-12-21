@@ -20,9 +20,9 @@ from PySide6.QtWidgets import (
 from swift_click.system.browser_tabs import list_tabs, matching_tabs, supported
 from swift_click.ui.desktop import card, label, make_page, push
 from swift_click.core.destinations import SITES, site_host, website_url
-from swift_click.core.i18n import language, tr
+from swift_click.core.i18n import apply_widgets, language, tr
 from swift_click.core.settings import role_ref, routine_references
-from swift_click.ui.controls import CatalogList, ChoiceGroup, confirm_dialog
+from swift_click.ui.controls import CatalogList, ChoiceGroup, ChoiceScroll, confirm_dialog
 from swift_click.ui.icons import application_icon, application_name, icon, paired_icon, site_icon
 
 
@@ -110,7 +110,6 @@ class WindowsPage(QWidget):
         self.source.currentIndexChanged.connect(self.update_source)
         edit.addWidget(self.source)
         self.source_hint = label("", "muted")
-        self.source_hint.setProperty("i18nUserText", True)
         edit.addWidget(self.source_hint)
         self.name = QLineEdit()
         self.name.setPlaceholderText("Window name")
@@ -130,7 +129,9 @@ class WindowsPage(QWidget):
         site_row = QVBoxLayout(self.site_fields)
         site_row.setContentsMargins(0, 0, 0, 0)
         self.preset = ChoiceGroup()
-        self.preset.addItem(tr("Custom website"), "")
+        self.preset.addItem("Custom website", "")
+        # The one chip that is not a site's name follows the interface language.
+        self.preset.buttons[0].setProperty("i18nUserText", False)
         for name, url in SITES.items():
             self.preset.addItem(name, url)
             self.preset.buttons[-1].setIcon(site_icon(name))
@@ -141,7 +142,7 @@ class WindowsPage(QWidget):
         self.url.setMaxLength(2048)
         self.preset.currentIndexChanged.connect(self.choose_preset)
         self.url.textChanged.connect(self.update_save)
-        site_row.addWidget(self.preset)
+        site_row.addWidget(ChoiceScroll(self.preset))
         site_row.addWidget(self.url)
         edit.addWidget(self.site_fields)
         self.site_fields.hide()
@@ -212,11 +213,13 @@ class WindowsPage(QWidget):
             return
         website = self.source.currentData() == 'website'
         self.site_fields.setVisible(website)
-        self.list_heading.setText(tr("Browser" if website else "Open windows"))
-        self.source_hint.setText(tr(
+        self.list_heading.setText("Browser" if website else "Open windows")
+        self.source_hint.setText(
             "Pick a service or type its address, then the browser that opens it. Swift Click finds "
             "the tab by its address, even after the browser restarts." if website else
-            "Click the window to use. For a browser, then pick the tab."))
+            "Click the window to use. For a browser, then pick the tab.")
+        apply_widgets(self.list_heading)
+        apply_widgets(self.source_hint)
         self.kind.setCurrentIndex(self.kind.findData('website' if website else 'application'))
         self.show_browsers_only()
         self.show_tabs()
@@ -229,6 +232,9 @@ class WindowsPage(QWidget):
         website = hasattr(self, 'source') and self.source.currentData() == 'website'
         for row, window in enumerate(getattr(self, 'available', [])[:self.list.count()]):
             self.list.item(row).setHidden(website and not supported(window.path))
+            if row == self.list.currentRow() and self.list.item(row).isHidden():
+                # Out of sight, it must not stay the one that is saved.
+                self.list.setCurrentRow(-1)
 
     def choose_preset(self, *_):
         if self.preset.currentData():
@@ -376,7 +382,10 @@ class WindowsPage(QWidget):
         self.update_source()
         self.kind.setCurrentIndex(1 if target.get('kind') in ('website', 'legacy') else 0)
         self.url.setText(target.get('url', ''))
-        self.preset.setCurrentIndex(0)
+        # Show the service this address belongs to, without renaming the destination.
+        blocked = self.preset.blockSignals(True)
+        self.preset.setCurrentIndex(max(0, self.preset.findData(target.get('url', ''))))
+        self.preset.blockSignals(blocked)
         self.name.setText(target["name"])
         self.role = next((r for r in ("mywhoosh","video") if role_ref(self.owner.controller.config,r) == self.ident),None)
         self.populate()

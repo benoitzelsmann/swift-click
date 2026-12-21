@@ -8,6 +8,7 @@ from PySide6.QtCore import (
     QRectF,
     QSize,
     Qt,
+    QTimer,
     QVariantAnimation,
     Signal,
 )
@@ -26,6 +27,7 @@ from PySide6.QtWidgets import (
     QListWidget,
     QMessageBox,
     QPushButton,
+    QScrollArea,
     QSizePolicy,
     QSpinBox,
     QStyle,
@@ -153,7 +155,8 @@ def number_stepper(field,title):
         button.setFixedSize(38,38)
         button.setStyleSheet('padding:0;font-size:18px')
         button.setCursor(Qt.CursorShape.PointingHandCursor)
-        button.setAccessibleName(verb+' · '+title)
+        button.setProperty('i18nAccessibleParts',[verb,title])
+        apply_widgets(button)
     line.addWidget(down)
     line.addWidget(field)
     line.addWidget(up)
@@ -464,6 +467,65 @@ class LineLabel(QLabel):
         hint = super().minimumSizeHint()
         width = min(self.longest, self.fontMetrics().horizontalAdvance(self.text()) + 2)
         return QSize(max(hint.width(), width), hint.height())
+
+
+class ChoiceScroll(QScrollArea):
+    """Many choices: all of them when there is room, otherwise at least two lines and a scroll bar."""
+
+    def __init__(self, choices):
+        super().__init__()
+        self.choices = choices
+        self.setWidget(choices)
+        self.setWidgetResizable(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
+        self.setStyleSheet("QScrollArea, QScrollArea > QWidget > QWidget { background:transparent; }")
+
+    def sizeHint(self):
+        room = self.width() - self.verticalScrollBar().sizeHint().width()
+        return QSize(super().sizeHint().width(), self.choices.heightForWidth(room))
+
+    def minimumSizeHint(self):
+        line = self.choices.buttons[0].sizeHint().height() if self.choices.buttons else 0
+        return QSize(0, 2 * line + self.choices.flow.gap)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if event.size().width() != event.oldSize().width():
+            self.updateGeometry()
+
+
+class ElidedLabel(QLabel):
+    """One line of text that ends with "…" when its room is too short, with the whole text as tooltip."""
+
+    def __init__(self):
+        super().__init__()
+        self.full_text = ""
+        self.setProperty("i18nUserTooltip", True)
+
+    def setFullText(self, text):
+        self.full_text = text
+        self.setText(text)
+        # Cut it, if need be, once the layout has given the label the width of its new text.
+        self.updateGeometry()
+        QTimer.singleShot(0, self, self.fit)
+
+    def sizeHint(self):
+        margins = self.width() - self.contentsRect().width()
+        # One pixel to spare: text exactly as wide as its room would be cut.
+        return QSize(self.fontMetrics().horizontalAdvance(self.full_text) + margins + 2, super().sizeHint().height())
+
+    def minimumSizeHint(self):
+        return QSize(40, super().minimumSizeHint().height())
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.fit()
+
+    def fit(self):
+        shown = self.fontMetrics().elidedText(self.full_text, Qt.TextElideMode.ElideRight, self.contentsRect().width())
+        self.setText(shown)
+        self.setToolTip(self.full_text if shown != self.full_text else "")
 
 
 class LineFlowLayout(FlowLayout):

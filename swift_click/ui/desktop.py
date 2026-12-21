@@ -1,6 +1,7 @@
 """Qt views: the controller, riding app and button pages, and the shell around them."""
 
 import copy
+import re
 
 from PySide6.QtCore import (
     QRectF,
@@ -23,9 +24,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from swift_click.core.i18n import language, tr
+from swift_click.core.i18n import apply_widgets, language, tr
 from swift_click.core.paths import resource
-from swift_click.core.settings import ACTIONS, ASSIGNABLE, GESTURE_NAMES, GESTURES, OBC_ACTIONS, REPEATABLE, action_id
+from swift_click.core.settings import ACTIONS, ASSIGNABLE, GESTURE_NAMES, GESTURES, OBC_ACTIONS, REPEATABLE, action_id, active_keys
 from swift_click.ui.controls import FoldingButton, GestureCheck, KeyboardButton, SelectionList, ToggleSwitch
 from swift_click.ui.icons import action_icon, icon
 
@@ -69,6 +70,8 @@ AROUND_PLACES = {
 AROUND_STRETCH = {"click_v2_right": (4, 3, 3, 3, 3, 4), "click_v1": (4, 3, 3, 3, 3, 4), "di2": (5, 5, 6, 6, 5, 5)}
 # Every card has the same width, within these bounds, and leans towards the picture.
 CARD_WIDTH = (200, 340)
+# Narrower than this, a card being managed has no room for a name beside its check and caption.
+MANAGE_BESIDE = 290
 # The narrowest the Di2 levers are drawn beside their cards.
 DI2_PICTURE_MIN = 180
 MODEL_TITLES = {"click_v2_right": "Zwift Click V2 · Right", "click_v1": "Zwift Click V1"}
@@ -288,7 +291,7 @@ class AssignmentButton(KeyboardButton):
         if ident == "mouse_position":
             points = self.window().controller.config["positions"]
             point = points.get(action["position_id"])
-            self.full_text = point["name"] if point else "Choose a position"
+            self.full_text = point["name"] if point else tr("Choose a position")
         if ident == "routine":
             routine = self.window().controller.config["routines"].get(action["routine_id"])
             self.full_text = routine["name"] if routine else tr("Choose a routine")
@@ -308,9 +311,12 @@ class AssignmentButton(KeyboardButton):
         # Widths are rounded down to whole pixels while elidedText counts fractions: a word exactly
         # as wide as the room would be cut, so keep a pixel to spare.
         fits = lambda text: metrics.horizontalAdvance(text) < room
-        for word in self.full_text.split(" "):
-            if lines and fits(lines[-1] + " " + word):
-                lines[-1] += " " + word
+        # "Afficher/masquer" may also break after its slash.
+        pieces = [("" if part else " ", text) for word in self.full_text.split(" ")
+                  for part, text in enumerate(re.split(r"(?<=\w/)(?=\w)", word))]
+        for gap, word in pieces:
+            if lines and fits(lines[-1] + gap + word):
+                lines[-1] += gap + word
             else:
                 lines.append(word)
         if len(lines) > 3:
@@ -324,8 +330,9 @@ class AssignmentButton(KeyboardButton):
         if self.styleSheet():
             self.setStyleSheet("")
         lines, whole = self.wrap(max(0, self.width() - 36))
+        # Padding and border take 20 px, the symbol 16 more.
         if not whole and symbol is not None and not symbol.isNull():
-            lines, whole = self.wrap(max(0, self.width() - 14))
+            lines, whole = self.wrap(max(0, self.width() - 20))
             symbol = None
         if not whole:
             # A long word, or a wider font than Segoe UI (macOS): a slightly smaller text before a cut one.
@@ -333,12 +340,12 @@ class AssignmentButton(KeyboardButton):
             # A size given in pixels may come back in points (macOS): ask what the font really is.
             for size in range(QFontInfo(font).pixelSize() - 1, 10, -1):
                 font.setPixelSize(size)
-                lines, whole = self.wrap(max(0, self.width() - 14), QFontMetrics(font))
+                lines, whole = self.wrap(max(0, self.width() - 20), QFontMetrics(font))
                 if whole:
                     self.setStyleSheet(f"font-size:{size}px;")
                     break
             else:
-                lines, whole = self.wrap(max(0, self.width() - 14))
+                lines, whole = self.wrap(max(0, self.width() - 20))
         if symbol is not None and self.icon().isNull() != symbol.isNull():
             self.setIcon(symbol)
         elif symbol is None and not self.icon().isNull():
@@ -346,7 +353,7 @@ class AssignmentButton(KeyboardButton):
         text = self.full_text
         self.setText("\n".join(lines))
         # Cut text keeps its whole name in the tooltip.
-        self.setToolTip(text if " ".join(lines) != text else "")
+        self.setToolTip("" if whole else text)
         height = (28, 48, 66)[len(lines) - 1]
         if self.height() != height or self.minimumHeight() != height:
             self.setFixedHeight(height)
@@ -354,6 +361,24 @@ class AssignmentButton(KeyboardButton):
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self.render_text()
+
+
+class PageStack(QStackedWidget):
+    """A stack as tall as the page shown. Qt's own one keeps the height a hidden page wants for its
+    width, so a picker opened once left the cards stretched apart."""
+
+    def hasHeightForWidth(self):
+        return False
+
+    def sizeHint(self):
+        page = self.currentWidget()
+        hint = page.sizeHint()
+        return QSize(hint.width(), max(hint.height(), page.heightForWidth(self.width())))
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if event.size().width() != event.oldSize().width():
+            self.updateGeometry()
 
 
 class ControllerImage(QWidget):
@@ -397,6 +422,11 @@ class LeversImage(QWidget):
         paint_levers(painter, QRectF(self.rect()), not self.dim)
 
 
+def gesture_row(key, kind):
+    """The grid row of a press in its card; a Di2 card starts with its switch's name."""
+    return 2 * GESTURES.index(kind) + (1 if key in DI2_KEYS else 0)
+
+
 class BindingCard(QFrame):
     """A button's card. Pressing it with the mouse acts as pressing that button, to try
     the assigned actions without the controller; its own fields keep their clicks."""
@@ -429,10 +459,11 @@ class ControllerEditor(QWidget):
         self.pressed = set()
         self.cards = {}
         self.gesture_rows = {}
+        self.switch_names = {}
         self.enable_switches = {}
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        self.settings = QStackedWidget()
+        self.settings = PageStack()
         layout.addWidget(self.settings)
 
         diagram = QWidget()
@@ -484,9 +515,10 @@ class ControllerEditor(QWidget):
         self.choice_title.setWordWrap(False)
         header.addWidget(self.choice_title)
         header.addStretch()
-        self.current_assignment = label("","pill")
+        from swift_click.ui.controls import ElidedLabel
+        self.current_assignment = ElidedLabel()
+        self.current_assignment.setObjectName("pill")
         self.current_assignment.setProperty("i18nUserText",True)
-        self.current_assignment.setWordWrap(False)
         header.addWidget(self.current_assignment, alignment=Qt.AlignmentFlag.AlignVCenter)
         choice_box.addLayout(header)
         self.timing = label("","muted")
@@ -505,7 +537,7 @@ class ControllerEditor(QWidget):
             button = push(group,lambda _=False,g=group:self.show_group(g))
             button.setObjectName("category")
             button.setMinimumHeight(62)
-            button.setIcon(action_icon({"Riding app": "shift_up",
+            button.setIcon(action_icon({"Riding app": "shift_up", "Media": "media_play_pause",
                                         "Routines": "routine", "Keyboard": "key_shortcut",
                                         "Capture": "capture_screenshot"}.get(group, "mouse_click")))
             self.category_buttons[group] = button
@@ -615,7 +647,8 @@ class ControllerEditor(QWidget):
     def toggle_presses(self, checked=None):
         self.managing = self.manage.isChecked() if checked is None else bool(checked)
         self.manage.setChecked(self.managing)
-        self.manage.setText(tr("Done" if self.managing else "Manage presses"))
+        self.manage.setText("Done" if self.managing else "Manage presses")
+        apply_widgets(self.manage)
         self.manage.setIcon(icon("check" if self.managing else "sliders"))
         self.refresh_enabled()
 
@@ -632,6 +665,25 @@ class ControllerEditor(QWidget):
             caption.setVisible(managing or (enabled and several))
             caption.setEnabled(enabled)
             field.setVisible(enabled)
+        self.place_fields()
+
+    def place_fields(self):
+        """While managing, checks and captions take the room of the names: in a card too narrow for
+        all three, each name goes on its own line below, and a Di2 switch's name starts at the left."""
+        managing = getattr(self, "managing", False)
+        below = managing and getattr(self, "card_width", CARD_WIDTH[0]) < MANAGE_BESIDE
+        if getattr(self, "fields_placed", (False, False)) == (managing, below):
+            return
+        self.fields_placed = (managing, below)
+        for (key, kind), (caption, field) in self.gesture_rows.items():
+            grid = self.cards[key].layout()
+            row = gesture_row(key, kind)
+            grid.removeWidget(field)
+            grid.addWidget(field, *((row + 1, 1, 1, 3) if below else (row, 3)))
+        for key, switch in self.switch_names.items():
+            grid = self.cards[key].layout()
+            grid.removeWidget(switch)
+            grid.addWidget(switch, *((0, 1, 1, 3) if managing else (0, 3)))
 
     def edit_action(self, field):
         self.field = field
@@ -642,7 +694,6 @@ class ControllerEditor(QWidget):
                  "long":"On release after 650 ms, before continuous hold starts.",
                  "hold":"Starts at 1.5 s. Volume repeats every 150 ms; video every 400 ms; steering and brake stay down."}
         self.timing.setText(rules[field.gesture])
-        self.current_assignment.setText(tr("Current action: {action}").format(action=self.binding_text(field.action)))
         self.refresh_usage()
         self.show_actions()
         self.save_button.setEnabled(True)
@@ -660,6 +711,19 @@ class ControllerEditor(QWidget):
         """What the picker card can take: the page's width, less the picker's own margins."""
         margins = self.picker_layout.contentsMargins()
         return max(360, self.available_width() - margins.left() - margins.right())
+
+    def picker_inside(self):
+        """The width left for the tiles inside the picker card."""
+        margins = self.choices_frame.layout().contentsMargins()
+        return min(640, self.picker_room()) - margins.left() - margins.right()
+
+    def tile_width(self, action):
+        """What a tile needs for its symbol, its whole name in bold and at least a "+2" badge."""
+        cell = self.option_cells[action]
+        font = QFont(cell.font())
+        font.setWeight(QFont.Weight.DemiBold)
+        text = QFontMetrics(font).horizontalAdvance(tr(action_text(action, True)))
+        return 12 + 18 + 8 + text + 12 + (44 if self.uses(action) else 0)
 
     def show_actions(self):
         self.choices_frame.setMinimumWidth(self.picker_width(540))
@@ -740,8 +804,10 @@ class ControllerEditor(QWidget):
         # own buttons three to a line.
         # Gears and moving go two to a line: "Se décaler à gauche" needs the room.
         lines = [(basics[i:i + 2], 6) for i in range(0, len(basics), 2)] + [(junctions, 4), (cycle, 6), (intensity, 6)]
-        # A short list (Incyclist's four) goes two to a line, so pairs stay together and labels fit.
-        per = 2 if len(extras) <= 4 else 3
+        # A short list (Incyclist's four) goes two to a line, so pairs stay together and labels fit;
+        # so does a longer one when a name and its badge would not fit in a third of the picker.
+        third = (self.picker_inside() - 2 * self.action_grid.horizontalSpacing()) // 3
+        per = 2 if len(extras) <= 4 or any(self.tile_width(a) > third for a in extras) else 3
         lines += [(extras[i:i + per], 12 // per) for i in range(0, len(extras), per)]
         places = {}
         row = 0
@@ -759,9 +825,7 @@ class ControllerEditor(QWidget):
                 cell.setText(action_text(action, True))
                 apply_widgets(cell)
         # Two tiles to a line, or one when a name would not fit in half the picker.
-        margins = self.choices_frame.layout().contentsMargins()
-        room = min(640, self.picker_room()) - margins.left() - margins.right()
-        half = (room - self.action_grid.horizontalSpacing()) / 2
+        half = (self.picker_inside() - self.action_grid.horizontalSpacing()) / 2
         columns = 2 if all(self.option_cells[a].sizeHint().width() <= half for a in allowed) else 1
         for index, action in enumerate(allowed):
             cell = self.option_cells[action]
@@ -799,8 +863,10 @@ class ControllerEditor(QWidget):
 
     def uses(self, action, position_id=None, detailed=False):
         found = []
-        for key, gestures in self.window_owner.controller.config["buttons"].items():
-            for gesture, binding in gestures.items():
+        config = self.window_owner.controller.config
+        # Only the buttons the rider has: the others keep their assignments unseen.
+        for key in active_keys(config):
+            for gesture, binding in config["buttons"][key].items():
                 if action_id(binding) != action:
                     continue
                 if position_id is not None and binding.get("position_id") != position_id:
@@ -821,7 +887,7 @@ class ControllerEditor(QWidget):
     def refresh_usage(self):
         self.rendered_language = language()
         self.choice_title.setText(tr(self.field.caption))
-        self.current_assignment.setText(tr("Current action: {action}").format(action=self.binding_text(self.field.action)))
+        self.current_assignment.setFullText(tr("Current action: {action}").format(action=self.binding_text(self.field.action)))
         if self.active_group:
             self.group_title.setText(tr(self.group_name(self.active_group)))
         for action, used in self.usage_labels.items():
@@ -957,22 +1023,23 @@ class ControllerEditor(QWidget):
         grid.setContentsMargins(10, 9, 10, 9)
         grid.setHorizontalSpacing(6)
         grid.setVerticalSpacing(4)
-        name = key_name(key)
         # Built from the English badge so a language change translates it (L1 → G1).
-        badge = label(DI2_BADGES.get(key, name))
+        name = DI2_BADGES.get(key) or key_name(key)
+        badge = label(name)
         badge.setFixedSize(34 if key in DI2_KEYS else 25, 25)
         badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
         from swift_click.ble.di2 import key_label
         if key in DI2_KEYS:
             # The Buttons page has no hover tooltips: the full name goes to assistive tools.
-            badge.setAccessibleName(tr(key_label(key)))
-            frame.setAccessibleName(tr(key_label(key)))
+            badge.setAccessibleName(key_label(key))
+            frame.setAccessibleName(key_label(key))
         ink = "white" if key in ("plus", "minus") or key in DI2_KEYS else "#101822"
         badge.setStyleSheet(f"background:{COLORS[key]};color:{ink};border-radius:8px;font-weight:700")
         # The badge sits on the left of the card, beside the actions it starts.
         # A Di2 card has a first row for its switch's name; a Click card starts with its actions.
         first = 1 if key in DI2_KEYS else 0
-        grid.addWidget(badge, 0, 0, len(GESTURES) + first, 1, Qt.AlignmentFlag.AlignVCenter)
+        # Two rows for each press: its name goes below in a narrow card (see place_fields).
+        grid.addWidget(badge, 0, 0, 2 * len(GESTURES) + first, 1, Qt.AlignmentFlag.AlignVCenter)
         grid.setColumnMinimumWidth(0, badge.width())
         grid.setHorizontalSpacing(8)
         if key in DI2_KEYS:
@@ -981,8 +1048,9 @@ class ControllerEditor(QWidget):
             switch.setStyleSheet("font-size:12px")
             switch.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
             grid.addWidget(switch, 0, 3)
-        for index, kind in enumerate(GESTURES):
-            row = index + first
+            self.switch_names[key] = switch
+        for kind in GESTURES:
+            row = gesture_row(key, kind)
             title = GESTURE_NAMES[kind]
             toggle = GestureCheck(f"{name} · {title}")
             toggle.clicked.connect(lambda checked, k=key, g=kind: self.enable_gesture(k, g, checked))
@@ -1077,6 +1145,7 @@ class ControllerEditor(QWidget):
             self.card_width = width
             for frame in self.cards.values():
                 frame.setFixedWidth(width)
+            self.place_fields()
             # Narrower cards make a narrower page: let it follow, even if they changed while it was hidden.
             refit_page(self)
         # The fields learn their final width once the cards' layouts settle: lay the names out then.
@@ -1229,7 +1298,7 @@ class PageScroll(QScrollArea):
         """A page resized while hidden kept its old width: once its content has settled,
         measure it again and fit it to the window."""
         super().showEvent(event)
-        QTimer.singleShot(0, self.fit_page)
+        QTimer.singleShot(0, self, self.fit_page)
 
     def fit_page(self):
         page = self.widget()
@@ -1261,7 +1330,7 @@ def refit_page(widget):
     while widget is not None and not isinstance(widget, PageScroll):
         widget = widget.parentWidget()
     if widget is not None:
-        QTimer.singleShot(0, widget.fit_page)
+        QTimer.singleShot(0, widget, widget.fit_page)
 
 
 def scroll_page(page):
@@ -1555,7 +1624,8 @@ def build_buttons_page(w):
     content.setSpacing(16)
     box.addWidget(surface)
     # With both controllers, these tabs head the editor: which controller's buttons are shown.
-    w.buttons_device = ChoiceGroup(translate=True)
+    # Product names: "Click" must not become the verb "Cliquer".
+    w.buttons_device = ChoiceGroup()
     w.buttons_device.setAccessibleName("Controller shown")
     # Short names: the pictures say which device; the configurations need the room.
     for text, value in (("Click", "click"), ("Di2", "di2")):
@@ -1565,8 +1635,7 @@ def build_buttons_page(w):
         tab.setObjectName("deviceTab")
         tab.setIconSize(QSize(22, 22))
     # The tabs show the devices themselves: the Click's photo and the Di2 lever drawing.
-    from swift_click.ui.rail import lever_pixmap
-    w.buttons_device.buttons[1].setIcon(QIcon(lever_pixmap(22, w.devicePixelRatioF())))
+    # Their pictures are set by refresh_devices, which follows the Click model and the theme.
     w.buttons_device.currentIndexChanged.connect(lambda _: w.refresh())
     # Configurations and controller tabs share one line.
     w.profile_bar.add_trailing(w.buttons_device)
@@ -1688,12 +1757,14 @@ def refresh_capture(w):
     if recording:
         from swift_click.ui.capture_badge import elapsed_text
         text = "● " + tr("Stop recording") + " · " + elapsed_text(capture.recording_seconds())
-        # Folded rail: only the red dot, the rest in the tooltip.
+        # Folded rail: only the red dot, the rest in the tooltip. A long translation shortens to "Stop".
         shown = "●" if w.rail.compact else text
+        if not w.rail.compact and not w.rail.fits_recording(text):
+            shown = "● " + tr("Stop") + " · " + elapsed_text(capture.recording_seconds())
         if w.recording_button.text() != shown:
             w.recording_button.setText(shown)
             w.recording_button.setAccessibleName(text)
-        w.recording_button.setToolTip(text if w.rail.compact else "")
+        w.recording_button.setToolTip(text if shown != text else "")
     w.recording_button.setVisible(recording)
     if hasattr(w, "capture_settings"):
         w.capture_settings.refresh()
