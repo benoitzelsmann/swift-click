@@ -96,7 +96,11 @@ the switches you set to D-Fly Ch.1 to Ch.4.
 
 Recordings and the last 30 seconds need the riding app on the phone. Once the session runs, tap
 **Allow screen video** on the **Riding app** page: Android asks again at each session. Videos go
-to *Movies/Swift Click*.
+to *Movies/Swift Click*, always in landscape: a riding app on its side fills the picture, whichever
+way the phone was held when you allowed it. If the storage fills up, the recording stops and the ride
+goes on.
+
+Quick presses on ERG intensity add up; any other new action on the screen replaces the one under way.
 
 Keyboard shortcuts, routines, mouse clicks at a pointer and window or browser-tab actions are
 computer actions. A backup restored from a computer keeps them, shown as *computer only*.
@@ -106,7 +110,12 @@ computer actions. A backup restored from a computer keeps them, shown as *comput
 The ride runs as a session with a notification (**Stop the session** ends it). In
 **Settings → Battery**, tap **Allow** to turn battery optimisation off for Swift Click, so Android
 doesn't stop a ride with the screen off; on Samsung phones, also leave Swift Click out of
-*Sleeping apps*.
+*Sleeping apps*. If Android closes Swift Click anyway, a **Session ended** notification says so: open it
+and start riding again.
+
+When you stop, the session shows *Disconnecting…* until the controllers are let go (a few seconds, up
+to half a minute if one is out of range), so the Di2 shifts normally again. **Start riding** comes back
+after that.
 
 **Keep the Click V2 awake** (Settings) applies to the right Click V2 with firmware 1.2.0, as on the
 computer: the Click otherwise sleeps after a minute without a press, and Swift Click reconnects it.
@@ -120,7 +129,8 @@ a computer's backup on the phone to get your buttons, or the phone's on a comput
 
 - The left-hand Click V2 is not supported, on Android as on the computer: it needs a daily unlock
   from Zwift's servers.
-- Swift Click needs Wi-Fi for the riding app link, even when the app runs on the phone.
+- Swift Click needs Wi-Fi for the riding app link, even when the app runs on the phone. If the link
+  cannot start, or the phone moves to another Wi-Fi, Swift Click tries again by itself.
 - Everything stays on the phone: settings, logs and captures are not uploaded.
 
 Report problems on [GitHub Issues](https://github.com/benoitzelsmann/swift-click/issues) (choose

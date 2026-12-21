@@ -19,18 +19,18 @@ import android.util.Log
 import android.view.WindowManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.swiftclick.core.ScreenVideo
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlin.math.max
-import kotlin.math.roundToInt
 
 /**
  * Screen video while a session runs, once the rider allowed it (MediaProjection): one H.264 encoder
  * keeps the last seconds in memory for "Save last 30 seconds" and feeds a file during "Start / stop
- * recording". Videos go to Movies/Swift Click. Android 14 asks again at each session.
+ * recording". Videos go to Movies/Swift Click. Android 14 asks again at each session. [problem] is told
+ * why a recording ended by itself.
  */
-class ScreenRecorder(private val context: Context) {
+class ScreenRecorder(private val context: Context, private val problem: (String) -> Unit) {
     private class Sample(val data: ByteArray, val ptsUs: Long, val flags: Int) {
         val key get() = flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
     }
@@ -54,12 +54,20 @@ class ScreenRecorder(private val context: Context) {
 
     fun begin(granted: MediaProjection) {
         release()
+        projection = granted
+        try {
+            open(granted)
+        } catch (e: Exception) {
+            release()
+            throw e
+        }
+    }
+
+    private fun open(granted: MediaProjection) {
         val bounds = context.getSystemService(WindowManager::class.java).currentWindowMetrics.bounds
-        // At most 1920 pixels on the long side, even sizes for the encoder.
-        val scale = minOf(1.0, LONG_SIDE.toDouble() / max(bounds.width(), bounds.height()))
-        val width = (bounds.width() * scale / 2).roundToInt() * 2
-        val height = (bounds.height() * scale / 2).roundToInt() * 2
+        val (width, height) = ScreenVideo.size(bounds.width(), bounds.height())
         val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+        encoder = codec
         val wanted = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             setInteger(MediaFormat.KEY_BIT_RATE, BIT_RATE)
@@ -69,10 +77,16 @@ class ScreenRecorder(private val context: Context) {
             setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 100_000)
         }
         val worker = HandlerThread("SwiftClick:capture").apply { start() }
+        thread = worker
         codec.setCallback(object : MediaCodec.Callback() {
             override fun onInputBufferAvailable(codec: MediaCodec, index: Int) = Unit
             override fun onOutputFormatChanged(codec: MediaCodec, newFormat: MediaFormat) { synchronized(lock) { format = newFormat } }
-            override fun onError(codec: MediaCodec, e: MediaCodec.CodecException) { Log.e(TAG, "screen encoder", e) }
+            override fun onError(codec: MediaCodec, e: MediaCodec.CodecException) {
+                Log.e(TAG, "screen encoder", e)
+                if (encoder !== codec) return
+                release()
+                problem("The screen video stopped: allow it again")
+            }
             override fun onOutputBufferAvailable(codec: MediaCodec, index: Int, info: MediaCodec.BufferInfo) {
                 try {
                     if (info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
@@ -81,6 +95,8 @@ class ScreenRecorder(private val context: Context) {
                         val sample = Sample(ByteArray(info.size).also { buffer.get(it) }, info.presentationTimeUs, info.flags)
                         keep(sample)
                     }
+                } catch (e: IllegalStateException) {
+                    Log.i(TAG, "frame dropped, the encoder is stopping: $e")
                 } finally {
                     runCatching { codec.releaseOutputBuffer(index, false) }
                 }
@@ -90,13 +106,10 @@ class ScreenRecorder(private val context: Context) {
         val surface = codec.createInputSurface()
         codec.start()
         granted.registerCallback(object : MediaProjection.Callback() {
-            override fun onStop() { release() }
+            override fun onStop() { if (projection === granted) release() }
         }, Handler(worker.looper))
         display = granted.createVirtualDisplay("Swift Click", width, height, context.resources.displayMetrics.densityDpi,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, surface, null, null)
-        projection = granted
-        encoder = codec
-        thread = worker
         _ready.value = true
     }
 
@@ -105,12 +118,21 @@ class ScreenRecorder(private val context: Context) {
         // Keep from the last key frame older than the window, so a saved clip starts cleanly.
         while (recent.size > 1 && sample.ptsUs - recent[1].ptsUs > REPLAY_US) recent.removeFirst()
         while (recent.size > 1 && !recent.first().key) recent.removeFirst()
-        file?.let { (muxer, _) ->
+        file?.let { (muxer, uri) ->
             if (fileStartUs < 0) {
                 if (!sample.key) return@let
                 fileStartUs = sample.ptsUs
             }
-            write(muxer, track, sample, fileStartUs)
+            try {
+                write(muxer, track, sample, fileStartUs)
+            } catch (e: Exception) {
+                // Most often a full storage: the ride goes on without the recording.
+                Log.w(TAG, "recording stopped", e)
+                file = null
+                _recording.value = false
+                val saved = finish(muxer, uri, true)
+                problem(if (saved) "The recording stopped by itself: check the free storage" else NOT_SAVED)
+            }
         }
     }
 
@@ -130,15 +152,25 @@ class ScreenRecorder(private val context: Context) {
         }
         val uri = context.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
             ?: throw IllegalStateException("Could not create the video")
-        val fd = context.contentResolver.openFileDescriptor(uri, "rw")!!
-        return MediaMuxer(fd.fileDescriptor, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4).also { fd.close() } to uri
+        return try {
+            context.contentResolver.openFileDescriptor(uri, "rw")!!.use { fd ->
+                MediaMuxer(fd.fileDescriptor, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4) to uri
+            }
+        } catch (e: Exception) {
+            context.contentResolver.delete(uri, null, null)
+            throw e
+        }
     }
 
-    private fun finish(muxer: MediaMuxer, uri: Uri, wrote: Boolean) {
-        runCatching { if (wrote) muxer.stop() }
-        muxer.release()
-        if (wrote) context.contentResolver.update(uri, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)
-        else context.contentResolver.delete(uri, null, null)
+    /** Close a video and show it in the gallery, or delete it when it is empty or cannot be played; whether it was saved. */
+    private fun finish(muxer: MediaMuxer, uri: Uri, wrote: Boolean): Boolean {
+        val playable = wrote && runCatching { muxer.stop() }.onFailure { Log.w(TAG, "video not closed", it) }.isSuccess
+        runCatching { muxer.release() }
+        runCatching {
+            if (playable) context.contentResolver.update(uri, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)
+            else context.contentResolver.delete(uri, null, null)
+        }
+        return playable
     }
 
     private fun needReady(): MediaFormat {
@@ -152,10 +184,16 @@ class ScreenRecorder(private val context: Context) {
         val samples = synchronized(lock) { recent.toList() }.dropWhile { !it.key }
         if (samples.isEmpty()) throw IllegalStateException("Nothing to save yet")
         val (muxer, uri) = newVideo("Swift Click replay")
-        val track = muxer.addTrack(videoFormat)
-        muxer.start()
-        for (sample in samples) write(muxer, track, sample, samples.first().ptsUs)
-        finish(muxer, uri, true)
+        try {
+            val track = muxer.addTrack(videoFormat)
+            muxer.start()
+            for (sample in samples) write(muxer, track, sample, samples.first().ptsUs)
+        } catch (e: Exception) {
+            Log.w(TAG, "replay not saved", e)
+            finish(muxer, uri, false)
+            throw IllegalStateException(NOT_SAVED)
+        }
+        if (!finish(muxer, uri, true)) throw IllegalStateException(NOT_SAVED)
     }
 
     /** Start a recording, or stop the one running; returns whether one is now running. */
@@ -165,40 +203,51 @@ class ScreenRecorder(private val context: Context) {
             val running = file
             if (running != null) {
                 file = null
-                finish(running.first, running.second, fileStartUs >= 0)
                 _recording.value = false
+                val wrote = fileStartUs >= 0
+                if (!finish(running.first, running.second, wrote)) throw IllegalStateException(if (wrote) NOT_SAVED else "Nothing to save yet")
                 return false
             }
             val (muxer, uri) = newVideo("Swift Click")
-            track = muxer.addTrack(videoFormat)
-            muxer.start()
+            try {
+                track = muxer.addTrack(videoFormat)
+                muxer.start()
+            } catch (e: Exception) {
+                finish(muxer, uri, false)
+                throw e
+            }
             file = muxer to uri
             fileStartUs = -1
+            _recording.value = true
         }
         // Start on a key frame now rather than within the next second.
-        encoder?.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) })
-        _recording.value = true
+        runCatching { encoder?.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) }) }
         return true
     }
 
+    /** Finish the open recording and let the screen go. Called from any thread, also twice at once. */
     fun release() {
-        synchronized(lock) {
+        val held = synchronized(lock) {
             file?.let { (muxer, uri) -> finish(muxer, uri, fileStartUs >= 0) }
             file = null
             recent.clear()
             format = null
+            _ready.value = false
+            _recording.value = false
+            Held(projection, display, encoder, thread).also { projection = null; display = null; encoder = null; thread = null }
         }
-        display?.release(); display = null
-        encoder?.let { runCatching { it.stop() }; it.release() }; encoder = null
-        projection?.let { p -> projection = null; runCatching { p.stop() } }
-        thread?.quitSafely(); thread = null
-        _ready.value = false
-        _recording.value = false
+        // Outside the lock: the encoder waits for its callback, which takes it.
+        held.display?.release()
+        held.encoder?.let { runCatching { it.stop() }; it.release() }
+        held.projection?.let { runCatching { it.stop() } }
+        held.thread?.quitSafely()
     }
+
+    private class Held(val projection: MediaProjection?, val display: VirtualDisplay?, val encoder: MediaCodec?, val thread: HandlerThread?)
 
     companion object {
         private const val TAG = "SwiftClick"
-        private const val LONG_SIDE = 1920
+        private const val NOT_SAVED = "The video could not be saved: check the free storage"
         private const val BIT_RATE = 6_000_000
         private const val REPLAY_US = 30_000_000L
     }

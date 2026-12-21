@@ -76,7 +76,7 @@ fun RidingAppPage() {
                     when {
                         !active -> StateText(tr("Not connected"), on = false)
                         service.error != null -> StateText(tr("The connection could not start: {error}")
-                            .replace("{error}", service.error!!), on = false, problem = true)
+                            .replace("{error}", tr(service.error!!)), on = false, problem = true)
                         service.port == null -> StateText(tr("Starting…"), on = false)
                         apps.isEmpty() -> StateText(tr("Waiting for the riding app"), on = false)
                         else -> {

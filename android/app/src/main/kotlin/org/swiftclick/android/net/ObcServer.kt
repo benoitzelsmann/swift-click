@@ -5,22 +5,27 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.swiftclick.android.ride.RideSession
+import org.swiftclick.core.AddressWatch
 import org.swiftclick.core.DirectConnect
+import org.swiftclick.core.LinkRecovery
 import org.swiftclick.core.Obc
 import org.swiftclick.core.ObcHub
 import org.swiftclick.core.ObcMessage
 import org.swiftclick.core.RidingApp
 import java.io.EOFException
+import java.io.IOException
 import java.io.InputStream
 import java.net.BindException
 import java.net.InetSocketAddress
@@ -30,7 +35,8 @@ import java.net.SocketTimeoutException
 
 /**
  * The network service the riding app connects to (swift_click/obc/server.py): OpenBikeControl for
- * MyWhoosh and Incyclist, Wahoo Direct Connect for TPV.
+ * MyWhoosh and Incyclist, Wahoo Direct Connect for TPV. It starts again by itself after a failure or on
+ * another Wi-Fi.
  */
 class ObcServer(private val session: RideSession, private val hub: ObcHub) {
     data class State(val running: Boolean = false, val service: String = "", val port: Int? = null,
@@ -39,7 +45,7 @@ class ObcServer(private val session: RideSession, private val hub: ObcHub) {
     val state = MutableStateFlow(State())
     private val announcer = Announcer(session.context) { session.event(it) }
     private var job: Job? = null
-    private var server: ServerSocket? = null
+    @Volatile private var server: ServerSocket? = null
 
     val running get() = job?.isActive == true
 
@@ -49,18 +55,62 @@ class ObcServer(private val session: RideSession, private val hub: ObcHub) {
     }
 
     suspend fun stop() {
+        job?.cancel()
+        // A blocked accept() ignores cancellation: closing its socket ends it.
         server?.let { runCatching { it.close() } }
-        job?.cancelAndJoin()
+        job?.join()
         job = null
     }
 
     private suspend fun run(app: String) {
+        var failures = 0
+        try {
+            while (true) {
+                val watch = AddressWatch(address())
+                try {
+                    serve(app, watch) { failures = 0 }
+                    session.event("Restoring the app link…")
+                } catch (e: CancellationException) {
+                    if (e !is TimeoutCancellationException) throw e
+                    failed(e, ++failures)
+                } catch (e: Exception) {
+                    failed(e, ++failures)
+                }
+                // Not before a while, unless the phone gets an address meanwhile.
+                if (failures > 0) withTimeoutOrNull(LinkRecovery.delayMs(failures)) { awaitMove(watch) }
+            }
+        } finally {
+            state.value = State()
+        }
+    }
+
+    private fun failed(e: Exception, failures: Int) {
+        val reason = e.message ?: e.javaClass.simpleName
+        Log.w(TAG, "network service stopped, failure $failures", e)
+        // The same reason again would only fill Recent events.
+        if (state.value.error != reason) session.event("The connection could not start: $reason")
+        state.value = State(error = reason)
+    }
+
+    private suspend fun address() = withContext(Dispatchers.IO) { Announcer.wifiAddress()?.hostAddress }
+
+    /** Return once the service must start again for the phone's new address. */
+    private suspend fun awaitMove(watch: AddressWatch) {
+        while (true) {
+            delay(LinkRecovery.POLL_MS)
+            val now = address()
+            if (watch.moved(now, hub.clientCount > 0, hub.hasLocalClient())) return
+            state.update { if (it.running && now != null) it.copy(address = now) else it }
+        }
+    }
+
+    /** Announce the service and answer the apps until the phone moves to another network; throws when it cannot. */
+    private suspend fun serve(app: String, watch: AddressWatch, started: () -> Unit) {
         val direct = RidingApp.usesDirectConnect(app)
         val service = if (direct) DirectConnect.SERVICE_TYPE else Obc.SERVICE_TYPE
         val wanted = if (direct) DirectConnect.DEFAULT_PORT else Obc.DEFAULT_PORT
         try {
-            val socket = withContext(Dispatchers.IO) { listen(wanted) }
-            server = socket
+            val socket = withContext(Dispatchers.IO) { listen(wanted).also { server = it } }
             val port = socket.localPort
             if (port != wanted) {
                 session.event("Port $wanted is busy, so Swift Click uses port $port. If the app cannot find Swift Click, " +
@@ -74,12 +124,19 @@ class ObcServer(private val session: RideSession, private val hub: ObcHub) {
                 "manufacturer" to "Custom", "model" to "Swift Click Android", "service-uuids" to Obc.SERVICE_UUID,
             )
             announcer.register(service, name, port, txt)
-            state.value = State(true, service, port, Announcer.wifiAddress()?.hostAddress, announcer.name)
+            state.value = State(true, service, port, watch.address, announcer.name)
+            started()
+            var moved = false
             val heartbeat = session.scope.launch {
                 while (true) {
                     delay(Obc.HEARTBEAT_S * 1000)
                     hub.heartbeat()
                 }
+            }
+            val move = session.scope.launch {
+                awaitMove(watch)
+                moved = true
+                runCatching { socket.close() }
             }
             try {
                 // Connections end with the service. A blocked socket read ignores cancellation:
@@ -94,17 +151,11 @@ class ObcServer(private val session: RideSession, private val hub: ObcHub) {
                         hub.reset()
                     }
                 }
+            } catch (e: IOException) {
+                if (!moved) throw e
             } finally {
                 heartbeat.cancel()
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            if (server?.isClosed != true) {
-                Log.w(TAG, "network service stopped", e)
-                session.event("The connection could not start: ${e.message ?: e.javaClass.simpleName}")
-                state.value = State(error = e.message ?: e.javaClass.simpleName)
-                return
+                move.cancel()
             }
         } finally {
             withContext(NonCancellable) {
@@ -112,7 +163,7 @@ class ObcServer(private val session: RideSession, private val hub: ObcHub) {
                 server = null
                 announcer.unregister()
                 hub.reset()
-                if (state.value.error == null) state.value = State()
+                if (state.value.running) state.value = State()
             }
         }
     }
@@ -140,14 +191,23 @@ class ObcServer(private val session: RideSession, private val hub: ObcHub) {
         return data
     }
 
-    private suspend fun serveObc(socket: Socket) {
+    /** The connection, or null when it broke at once: the other apps keep theirs. */
+    private fun accepted(socket: Socket) = try {
         configure(socket)
-        val client = SocketClient(socket)
+        SocketClient(socket)
+    } catch (e: IOException) {
+        Log.i(TAG, "Connection interrupted: $e")
+        runCatching { socket.close() }
+        null
+    }
+
+    private suspend fun serveObc(socket: Socket) {
+        val client = accepted(socket) ?: return
         if (!hub.admit(client)) return
         Log.i(TAG, "Client connected: ${client.host}")
         val identifyBy = System.currentTimeMillis() + Obc.IDENTIFY_TIMEOUT_S * 1000L
-        val input = socket.getInputStream()
         try {
+            val input = socket.getInputStream()
             hub.send(Obc.STATUS, listOf(client))
             while (true) {
                 socket.soTimeout = if (hub.isIdentified(client)) 0 else {
@@ -176,14 +236,13 @@ class ObcServer(private val session: RideSession, private val hub: ObcHub) {
     }
 
     private suspend fun serveDirect(socket: Socket) {
-        configure(socket)
-        val link = DirectConnect.Link(SocketClient(socket))
+        val link = DirectConnect.Link(accepted(socket) ?: return)
         if (!hub.admit(link)) return
         Log.i(TAG, "Direct Connect client connected: ${link.host}")
         val decoder = DirectConnect.Decoder()
-        val input = socket.getInputStream()
         val buffer = ByteArray(4096)
         try {
+            val input = socket.getInputStream()
             while (true) {
                 val n = runInterruptible { input.read(buffer) }
                 if (n < 0) break

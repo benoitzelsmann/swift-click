@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -83,7 +84,10 @@ fun ControllerPage() {
     val session = LocalSession.current
     val p = palette
     val settings by session.settings.collectAsStateWithLifecycle()
-    val active by session.active.collectAsStateWithLifecycle()
+    val running by session.active.collectAsStateWithLifecycle()
+    val stopping by session.stopping.collectAsStateWithLifecycle()
+    // A controller still being let go must not be changed or forgotten.
+    val active = running || stopping
     val click by session.click.status.collectAsStateWithLifecycle()
     val di2 by session.di2.status.collectAsStateWithLifecycle()
     val events by session.events.collectAsStateWithLifecycle()
@@ -216,9 +220,8 @@ private fun DeviceCard(
     val live = status.connected
 
     Card(live = live) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Tile(84.dp, live = live) { Picture(picture, Modifier.size(if (wide) 76.dp else 70.dp)) }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        val texts = @Composable { place: Modifier ->
+            Column(place, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(title, style = MaterialTheme.typography.titleLarge, color = p.text)
                 StateText(
                     tr(when {
@@ -236,12 +239,19 @@ private fun DeviceCard(
                 else if (saved) Muted(savedLine, small = true)
                 note?.let { Muted(it, small = true) }
             }
+        }
+        val tight = isTight()
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Tile(84.dp, live = live) { Picture(picture, Modifier.size(if (wide) 76.dp else 70.dp)) }
+            if (tight) Spacer(Modifier.weight(1f)) else texts(Modifier.weight(1f))
             // Guide and Settings at the top right, as on the computer.
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 CardIcon(Icons.AutoMirrored.Outlined.HelpOutline, tr("Guide"), false) { showGuide = true }
                 CardIcon(Icons.Outlined.Settings, tr("Settings"), tray) { tray = !tray }
             }
         }
+        // With little room, the words get the whole width below the picture.
+        if (tight) texts(Modifier.fillMaxWidth())
 
         if (tray) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.subtle).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -306,11 +316,8 @@ private fun DeviceCard(
 @Composable
 private fun CardIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, on: Boolean, onClick: () -> Unit) {
     val p = palette
-    androidx.compose.foundation.layout.Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp))
-        .background(if (on) p.selection else p.subtle).clickable(onClickLabel = label, onClick = onClick),
-        contentAlignment = Alignment.Center) {
-        Icon(icon, label, Modifier.size(20.dp), tint = if (on) p.accent else p.muted)
-    }
+    IconAction(icon, label, size = 40.dp, shape = RoundedCornerShape(20.dp), fill = if (on) p.selection else p.subtle,
+        ink = if (on) p.accent else p.muted, onClick = onClick)
 }
 
 /** A guide: its title and numbered steps, <b>…</b> drawn in bold. */

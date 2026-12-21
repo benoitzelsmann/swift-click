@@ -4,13 +4,18 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.util.Log
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import org.swiftclick.android.ride.RideSession
 import org.swiftclick.core.Binding
 import org.swiftclick.core.Intensity
 import org.swiftclick.core.Junctions
 import org.swiftclick.core.Pixels
+import org.swiftclick.core.ScreenTurns
 import org.swiftclick.core.Settings
 import java.io.File
 import kotlin.math.roundToInt
@@ -24,9 +29,15 @@ class ScreenActions(private val context: Context) {
         const val JUNCTION_TOUCHES = 2
     }
 
-    private fun service() = TouchService.running ?: throw IllegalStateException("Turn on screen actions in Settings first")
+    private fun service() = TouchService.running ?: throw IllegalStateException(RideSession.SCREEN_ACTIONS_OFF)
 
-    suspend fun run(action: String, binding: Binding, settings: Settings) {
+    private val turns = ScreenTurns()
+
+    /** Carry out one action; false when a newer one replaced it. Quick ERG presses add up instead. */
+    suspend fun run(action: String, binding: Binding, settings: Settings): Boolean =
+        turns.run(adds = action.startsWith("intensity_")) { carryOut(action, binding, settings) }
+
+    private suspend fun carryOut(action: String, binding: Binding, settings: Settings) {
         val touch = service()
         when (action) {
             "capture_screenshot" -> if (!touch.systemScreenshot()) throw IllegalStateException("Screenshot failed")
@@ -67,7 +78,7 @@ class ScreenActions(private val context: Context) {
             while (true) {
                 delay(JUNCTION_LOOK_MS)
                 // Android allows about three pictures a second: a refused one is no answer yet.
-                val tiles = touch.pixels()?.let { Junctions.read(it) }
+                val tiles = touch.pixels()?.let { withContext(Dispatchers.Default) { Junctions.read(it) } }
                 if (tiles != null) {
                     val same = tiles.firstOrNull { it.direction == direction }
                     // The junction is passed, or the riding app covered it: nothing left to check.
@@ -89,8 +100,11 @@ class ScreenActions(private val context: Context) {
 
     /** The point, or the reason. A debug build also keeps the missed picture, to measure the riding app's look
      *  again; a released one never keeps what is on screen (docs/PRIVACY.md). */
-    private fun <T> found(view: Pixels, action: String, locate: () -> T): T = try {
-        locate()
+    private suspend fun <T> found(view: Pixels, action: String, locate: () -> T): T = try {
+        // Off the thread that times the presses.
+        withContext(Dispatchers.Default) { locate() }
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: IllegalStateException) {
         if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) keep(view, action)
         throw e

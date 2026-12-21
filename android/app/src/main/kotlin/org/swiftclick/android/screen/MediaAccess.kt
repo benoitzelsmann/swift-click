@@ -18,9 +18,9 @@ class MediaAccess : NotificationListenerService() {
         const val SEEK_MS = 10_000L
 
         fun granted(context: Context): Boolean {
-            val me = ComponentName(context, MediaAccess::class.java).flattenToString()
+            val me = ComponentName(context, MediaAccess::class.java)
             val list = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners") ?: return false
-            return list.split(':').any { it.equals(me, ignoreCase = true) }
+            return list.split(':').any { ComponentName.unflattenFromString(it) == me }
         }
 
         private fun playing(context: Context): MediaController? {

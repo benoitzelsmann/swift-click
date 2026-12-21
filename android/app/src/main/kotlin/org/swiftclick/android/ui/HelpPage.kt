@@ -22,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.swiftclick.android.BuildConfig
@@ -33,9 +32,9 @@ private const val SITE = "https://swiftclick.org"
 
 @Composable
 fun HelpPage() {
-    val context = LocalContext.current
+    val open = rememberOpen()
     val p = palette
-    fun open(url: String) = context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    fun open(url: String) = open(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     Page(tr("Help")) {
         Card {
             Text(tr("Getting started"), style = MaterialTheme.typography.titleLarge, color = p.text)
