@@ -57,9 +57,15 @@ class Page:
         self.grid_width = (width + self.step - 1) // self.step
         self.grid_height = (height + self.step - 1) // self.step
         self.r, self.g, self.b = sample(pixels, width, height, stride, self.step)
-        self.is_menu = False
-        self.elements = []
-        read_page(self)
+
+    def __getattr__(self, name):
+        # The page is read the first time what is on it is asked for: comparing two pictures
+        # (has the list stopped?) needs only the pixels, and reading takes far longer.
+        if name in ("is_menu", "elements", "ride") and "is_menu" not in self.__dict__:
+            self.is_menu, self.elements, self.ride = False, [], False
+            read_page(self)
+            return getattr(self, name)
+        raise AttributeError(name)
 
     @property
     def unit(self):
@@ -193,7 +199,7 @@ def read_page(page):
     # Pale shapes drawn on the background from the window's edge are background too.
     grounds = {label for label in sizes if label == background or label in edge and (
         sizes[label] >= GROUND * gw * gh or min(colours[label]) >= 170 and all(abs(colours[label][k] - base[k]) <= 50 for k in range(3)))}
-    boxes = []
+    boxes, pictures = [], []
 
     def consider(shape, kind):
         left, top, width, height = shape.box()
@@ -201,7 +207,10 @@ def read_page(page):
             return
         # Bands across the whole window (the blurred ride above and below a dialog) and pictures
         # with ragged edges (the rider on the home page) are no buttons.
-        if left == 0 and left + width == gw or shape.solid() < .72:
+        if left == 0 and left + width == gw:
+            return
+        if shape.solid() < .72:
+            pictures.append((left, top, width, height))
             return
         # The back button is a quarter of a disc in the corner: what the window cuts is spared.
         if straight(shape) < .5 and left > 0 and top > 0 and left + width < gw and top + height < gh:
@@ -227,6 +236,8 @@ def read_page(page):
     for left, top, width, height in outlines(page):
         boxes.append([left // step, top // step, -(-width // step), -(-height // step), "outline"])
 
+    # A patch of one colour on a picture (the rider's shorts on the home page) is no button.
+    boxes = [box for box in boxes if not any(within(box, picture) for picture in pictures)]
     # The same box found twice: a flat surface decides, since panels are flat.
     boxes.sort(key=lambda b: b[2] * b[3], reverse=True)
     unique = []

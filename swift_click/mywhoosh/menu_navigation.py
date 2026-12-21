@@ -27,11 +27,13 @@ PAGE_LOOKS = 5
 # What changes by itself on a page within a second (an animated figure); leaving it changes more.
 PAGE_IDLE = .08
 STILL = .03
-# A list scrolled by the wheel glides: look this often until it stands still twice in a row.
-SCROLL_LOOK = .15
-SCROLL_LOOKS = 10
-# The most notches one press turns; the first one shows how far a notch goes.
-SCROLL_NOTCHES = 16
+# A list scrolled by the wheel glides: look this often until it stands still twice in a row,
+# that is less than this share of the list changed between two looks.
+SCROLL_LOOK = .08
+SCROLL_LOOKS = 25
+SCROLL_STILL = .01
+# The most notches one press turns.
+SCROLL_NOTCHES = 40
 # A row of cards scrolled sideways moves at least this many cards' widths, so that every press
 # shows something new.
 SIDEWAYS_LEAST = 1.
@@ -45,6 +47,7 @@ class MenuNavigator:
         self.current = None  # Element the frame is on
         self.page = None
         self.since = 0.
+        self.notch = {}  # how far one notch of the wheel moves a list, sideways (0) or down (1)
 
     @property
     def active(self):
@@ -104,40 +107,51 @@ class MenuNavigator:
 
     def scroll(self, direction, page, here, target, look, scroll, wait):
         """Turn the wheel over the frame until the next card of its list is whole in view, and
-        give that card; None when nothing moved (the list ends, or the page does not scroll)."""
+        give that card; None when nothing moved (the list ends, or the page does not scroll).
+
+        How far a notch goes is learnt on the first scroll of each direction, a notch at a time;
+        from then on one turn of all the notches needed moves the list in one smooth glide."""
         axis = 0 if direction[0] else 1
         sign = direction[axis]
         size = here[2 + axis]
         least = size * SIDEWAYS_LEAST if axis == 0 else 0
         if target is not None and not menu_vision.lined_up(here, target, *direction):
             target = None
+
+        def lacking(now, pick, moved):
+            # How far the list still has to go: the cut card whole with a margin, or most of a
+            # card on when none is in sight; a row sideways at least a whole card.
+            start, extent = now.origin[axis], (now.width, now.height)[axis]
+            if pick is None:
+                far = size * .6
+            elif sign > 0:
+                far = pick[axis] + size - (start + extent) + size * .1
+            else:
+                far = start - (pick[axis] + pick[2 + axis] - size) + size * .1
+            return max(far, least - moved)
+
         x, y = (round(v) for v in here.centre)
-        sent, notches, moved, pick, now = 0, 1, 0, None, page
+        per = self.notch.get(axis)
+        notches = 1 if per is None else min(SCROLL_NOTCHES, max(1, math.ceil(lacking(page, target, 0) / per)))
+        sent, moved, pick, now = 0, 0, None, page
         while sent < SCROLL_NOTCHES:
             scroll(x, y, sign * notches)
             sent += notches
-            now = self.glide(look, wait, here[:4], axis)
+            now = self.glide(look, wait, here[:4])
             change = menu_vision.shift(page, now, here[:4], axis)
             if change is None:
                 return None  # another page by now
             if -change * sign <= moved:
                 break  # nothing more came: the end of the list
+            if moved == 0:
+                self.notch[axis] = -change * sign / sent
             moved = -change * sign
             if not now.is_menu or not now.elements:
                 return None
             moved_here, pick = self.follow(now, here, target, moved * -sign, axis, direction)
             if pick is not None and not menu_vision.cut(now, moved_here, pick, *direction) and moved >= least:
                 break
-            # The card still cut: as far again as it lacks; none yet: most of a card on.
-            start, extent = now.origin[axis], (now.width, now.height)[axis]
-            if pick is None:
-                lacking = size * .6
-            elif sign > 0:
-                lacking = pick[axis] + size - (start + extent) + size * .1
-            else:
-                lacking = start - (pick[axis] + pick[2 + axis] - size) + size * .1
-            lacking = max(lacking, least - moved)
-            notches = min(SCROLL_NOTCHES - sent, max(1, math.ceil(lacking / (moved / sent))))
+            notches = min(SCROLL_NOTCHES - sent, max(1, math.ceil(lacking(now, pick, moved) / (moved / sent))))
         log.info("Menu scroll %s: %d notches, %d px", "sideways" if axis == 0 else "up or down", sent * sign, moved)
         if moved <= 0:
             return None
@@ -160,19 +174,17 @@ class MenuNavigator:
             return moved_here, None
         return moved_here, after
 
-    def glide(self, look, wait, rect, axis):
-        """The page once a scrolled list stands still: twice in a row, the list in rect has not
-        moved, since a list slowing down at the end of its glide moves little between two looks."""
+    def glide(self, look, wait, rect):
+        """The page once a scrolled list stands still: twice in a row, the list in rect hardly
+        changed, since a list slowing down at the end of its glide moves little between two looks.
+        Pictures are only compared here, never read: reading waits for the list to stop."""
         wait(SCROLL_LOOK)
         page = look()
         still = 0
         for _ in range(SCROLL_LOOKS):
             wait(SCROLL_LOOK)
             now = look()
-            if not now.is_menu:
-                return now
-            change = menu_vision.shift(page, now, rect, axis)
-            still = still + 1 if change == 0 or change is None and menu_vision.changed_share(page, now) < STILL else 0
+            still = still + 1 if menu_vision.changed_share(page, now, rect) < SCROLL_STILL else 0
             page = now
             if still >= 2:
                 break

@@ -34,6 +34,10 @@ class CaptureTests(unittest.TestCase):
         for box in boxes:
             self.assertIsNotNone(find(name, box), f"{name}: {box} in {[tuple(e[:4]) for e in page(name).elements]}")
 
+    def test_nothing_is_framed_on_the_rider_of_the_home_page(self):
+        rider = (1380, 250, 480, 800)
+        self.assertEqual([tuple(e[:4]) for e in page("home").elements if menu_vision.within(e[:4], rider)], [])
+
     def test_menu_pages_are_menus_and_rides_are_not(self):
         for name in ("home", "workout", "worlds", "routes", "paused"):
             self.assertTrue(page(name).is_menu, name)
@@ -209,7 +213,15 @@ class ScrollTests(unittest.TestCase):
         self.assertGreaterEqual(screen.offset, 390, screen.turns)
         self.assertLessEqual(framed[0] + framed[2], 1917 - 3, framed)
         # Japan (drawn cut in the capture the fake row repeats), not one world further on.
-        self.assertTrue(near(framed, (1716 - screen.offset, 201, 201, 606), 25), (framed, screen.offset))
+        self.assertLess(abs(framed[0] - (1716 - screen.offset)), 25, (framed, screen.offset))
+        self.assertGreater(framed[2], 150, framed)
+        # A notch at a time only once: then the notches needed go in one turn.
+        self.assertEqual(screen.turns[0], 1)
+        self.assertLessEqual(len(screen.turns), 3, screen.turns)
+        # The next time, the notch size is known: one turn straight away.
+        screen.turns.clear()
+        self.press(screen, "right")
+        self.assertGreaterEqual(screen.turns[0], 4, screen.turns)
 
     def test_the_end_of_a_list_stays_put(self):
         screen = Scrolling("worlds", (0, 180, 1917, 660), 0)

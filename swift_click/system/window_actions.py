@@ -1,5 +1,6 @@
 """Verified, cancellable foreground actions. Native handles never enter configuration."""
 import asyncio
+import logging
 import ctypes as c
 import os
 import sys
@@ -12,6 +13,8 @@ from swift_click.system.media_controls import arrow_down, arrow_up, send_video_k
 from swift_click.system.mouse_controls import click, resolve, scroll
 from swift_click.core import riding_app
 from swift_click.core.settings import action_id, role_ref, routine_steps, step_problem
+
+log = logging.getLogger(__name__)
 
 # Pause between repeated ERG intensity clicks so MyWhoosh registers each one.
 INTENSITY_CLICK_GAP = .08
@@ -852,7 +855,19 @@ class WindowActions:
             self.verify_click(target, physical, stop)
             self.wheel(point, notches, stop, guard=lambda: self.verify_click(target, physical, stop))
 
-        self.menu.press(operation, look, tap, lambda seconds: self.pause(seconds, stop, target.handle), turn)
+        from swift_click.mywhoosh import menu_record
+        error = None
+        try:
+            self.menu.press(operation, look, tap, lambda seconds: self.pause(seconds, stop, target.handle), turn)
+        except Exception as problem:
+            error = problem
+            raise
+        finally:
+            if menu_record.folder():
+                try:
+                    menu_record.record(operation, self.menu.page, self.menu.current, error)
+                except Exception:
+                    log.exception("Menu record failed")
 
     def menu_in_sight(self):
         """Whether the element the menu frame is on can still be seen: MyWhoosh neither closed,
