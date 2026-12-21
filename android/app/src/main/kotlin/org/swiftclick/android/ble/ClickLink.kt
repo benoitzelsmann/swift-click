@@ -82,7 +82,8 @@ class ClickLink(private val session: RideSession, val router: PressRouter) {
             if (oadPending) finishOad(link)
             if (keepAwakeAllowed) activateMaintenance(link)
         } catch (e: Exception) {
-            if (e is CancellationException) throw e
+            // A reply that never came is not a lost link: keep the session, as on the computer.
+            if (e is CancellationException && e !is TimeoutCancellationException) throw e
             keepAwake("Keep awake not confirmed")
             event("Keep awake not confirmed · ${e.message ?: e.javaClass.simpleName}")
         }
@@ -110,7 +111,7 @@ class ClickLink(private val session: RideSession, val router: PressRouter) {
                         try {
                             activateMaintenance(link)
                         } catch (e: Exception) {
-                            if (e is CancellationException) throw e
+                            if (e is CancellationException && e !is TimeoutCancellationException) throw e
                             monitorOad = false
                             keepAwake(KEEP_AWAKE_ENDED)
                             event("Keep-awake renewal failed · preventive reconnection instead · ${e.message ?: e.javaClass.simpleName}")
@@ -121,7 +122,7 @@ class ClickLink(private val session: RideSession, val router: PressRouter) {
                 else -> keepAwake("Keep awake not confirmed")
             }
         } catch (e: Exception) {
-            if (e is CancellationException) throw e
+            if (e is CancellationException && e !is TimeoutCancellationException) throw e
             keepAwake("Keep awake not confirmed")
             event("OAD check unavailable · ${e.message ?: e.javaClass.simpleName}")
         }
@@ -245,12 +246,16 @@ class ClickLink(private val session: RideSession, val router: PressRouter) {
             val link = Oad(gatt)
             oad = link
             try {
-                gattLock.withLock { prepareMaintenance(link) }
-                session(gatt)
+                session(gatt, link)
             } catch (e: CancellationException) {
                 if (oadPending && !gatt.disconnected.isCompleted) withContext(NonCancellable) {
+                    // receive() has stopped: hand the OAD replies over while the session is cancelled.
+                    val pump = session.scope.launch {
+                        for (n in gatt.notifications) if (n.characteristic.equals(Oad.CONTROL, true) || n.characteristic.equals(Oad.IDENTIFY, true)) link.replies.trySend(n)
+                    }
                     try { withTimeout(5000) { finishOad(link) } }
                     catch (x: Exception) { event("OAD exit not confirmed · ${x.message ?: x.javaClass.simpleName}") }
+                    finally { pump.cancel() }
                 }
                 throw e
             }
@@ -263,13 +268,15 @@ class ClickLink(private val session: RideSession, val router: PressRouter) {
     }
 
     /** Receive presses while checking the link; return when it drops or needs a fresh start. */
-    private suspend fun session(gatt: Gatt) = coroutineScope {
+    private suspend fun session(gatt: Gatt, link: Oad) = coroutineScope {
         val tasks = mutableListOf(
             launch { receive(gatt) },
             launch { checkConnection(gatt) },
         )
         // The 0x18 reboot was observed on the Click V2 only; a Click V1 is left to sleep.
         if (model == "click_v2_right") tasks += launch { recoverBeforeSleep(gatt) }
+        // Keep-awake once receive() runs, since it hands the OAD replies over; its end does not end the session.
+        val keepAwakeSetup = launch { gattLock.withLock { prepareMaintenance(link) } }
         try {
             select {
                 gatt.disconnected.onAwait { }
@@ -277,6 +284,7 @@ class ClickLink(private val session: RideSession, val router: PressRouter) {
             }
         } finally {
             router.reset()
+            keepAwakeSetup.cancel()
             tasks.forEach { it.cancel() }
         }
     }

@@ -166,5 +166,8 @@
   "Swift Click {version} is available.": "Swift Click {version} est disponible.",
   "Download": "Télécharger",
   "Checking…": "Vérification…",
-  "Check for updates": "Rechercher une mise à jour"
+  "Check for updates": "Rechercher une mise à jour",
+  "Keep-awake check · response 08 {code}": "Contrôle du maintien · réponse 08 {code}",
+  "Advertising {name} ({type}) on port {port}": "Annonce de {name} ({type}) sur le port {port}",
+  "Advertising {name} ({type}) on {address}": "Annonce de {name} ({type}) sur {address}"
 }
