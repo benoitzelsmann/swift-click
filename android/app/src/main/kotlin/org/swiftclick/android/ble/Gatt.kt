@@ -10,11 +10,15 @@ import android.bluetooth.BluetoothProfile
 import android.bluetooth.BluetoothStatusCodes
 import android.content.Context
 import android.os.Build
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.util.UUID
 
@@ -104,6 +108,7 @@ class Gatt private constructor(val device: BluetoothDevice) {
     }
 
     companion object {
+        private const val SETTLE_MS = 1000L
         private val CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
 
         /** Connect and discover services; closes the link on failure. */
@@ -143,7 +148,14 @@ class Gatt private constructor(val device: BluetoothDevice) {
         pending = reply
         try {
             if (!start()) throw IOException("Bluetooth operation refused")
-            withTimeout(timeoutMs) { reply.await() }
+            try {
+                withTimeout(timeoutMs) { reply.await() }
+            } catch (e: CancellationException) {
+                // Android still carries it out, refusing any other until then: the next one (the Di2's
+                // closing command on a stop) must wait for its answer, not take it for its own.
+                withContext(NonCancellable) { withTimeoutOrNull(SETTLE_MS) { reply.join() } }
+                throw e
+            }
         } finally {
             pending = null
         }

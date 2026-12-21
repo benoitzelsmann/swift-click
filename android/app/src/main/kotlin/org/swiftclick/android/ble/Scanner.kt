@@ -34,6 +34,13 @@ class Scanner(private val context: Context) {
 
     val enabled get() = adapter?.isEnabled == true
 
+    /** Return once Bluetooth is on, telling [off] first when it is not. */
+    suspend fun awaitEnabled(off: () -> Unit) {
+        if (enabled) return
+        off()
+        while (!enabled) delay(2000)
+    }
+
     private suspend fun throttle() = lock.withLock {
         while (true) {
             val now = System.currentTimeMillis()

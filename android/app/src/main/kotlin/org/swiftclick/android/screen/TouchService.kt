@@ -26,6 +26,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -82,7 +83,7 @@ class TouchService : AccessibilityService() {
         repeat(2) { attempt ->
             val result = withTimeout(3000) {
                 suspendCancellableCoroutine<Any> { done ->
-                    takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
+                    takeScreenshot(Display.DEFAULT_DISPLAY, Dispatchers.Default.asExecutor(), object : TakeScreenshotCallback {
                         override fun onSuccess(screenshot: ScreenshotResult) {
                             val buffer = screenshot.hardwareBuffer
                             val bitmap = Bitmap.wrapHardwareBuffer(buffer, screenshot.colorSpace)?.copy(Bitmap.Config.ARGB_8888, false)
@@ -102,9 +103,11 @@ class TouchService : AccessibilityService() {
     }
 
     suspend fun pixels(): Pixels? = picture()?.let { bitmap ->
-        val argb = IntArray(bitmap.width * bitmap.height)
-        bitmap.getPixels(argb, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-        Pixels(argb, bitmap.width, bitmap.height).also { bitmap.recycle() }
+        withContext(Dispatchers.Default) {
+            val argb = IntArray(bitmap.width * bitmap.height)
+            bitmap.getPixels(argb, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+            Pixels(argb, bitmap.width, bitmap.height).also { bitmap.recycle() }
+        }
     }
 
     /** Android's own screenshot, saved in the gallery like the side and volume buttons do. */
@@ -210,9 +213,10 @@ class TouchService : AccessibilityService() {
 
         /** Whether the rider turned the service on in Android's accessibility settings. */
         fun enabled(context: Context): Boolean {
-            val me = ComponentName(context, TouchService::class.java).flattenToString()
+            val me = ComponentName(context, TouchService::class.java)
             val list = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
-            return list.split(':').any { it.equals(me, ignoreCase = true) }
+            // Android writes the name in full or shortened (…/.screen.TouchService).
+            return list.split(':').any { ComponentName.unflattenFromString(it) == me }
         }
 
         fun sessionOf(context: Context) = (context.applicationContext as SwiftClickApp).session

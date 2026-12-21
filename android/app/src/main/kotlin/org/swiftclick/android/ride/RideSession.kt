@@ -6,12 +6,17 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.swiftclick.android.ble.ClickLink
 import org.swiftclick.android.ble.Di2Link
@@ -29,6 +34,7 @@ import org.swiftclick.core.PressRouter
 import org.swiftclick.core.RidingApp
 import org.swiftclick.core.Settings
 import org.swiftclick.core.Stop
+import org.swiftclick.core.carryOut
 import java.security.SecureRandom
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -58,7 +64,7 @@ class RideSession(context: Context) {
     val hub = ObcHub(log = { Log.i(TAG, it) })
     private val media = MediaActions(this.context)
     private val screen = ScreenActions(this.context)
-    val recorder = org.swiftclick.android.screen.ScreenRecorder(this.context)
+    val recorder = org.swiftclick.android.screen.ScreenRecorder(this.context, ::problem)
     private fun now() = System.nanoTime() / 1e9
     val clickRouter = PressRouter(scope, emit = { _, _, _, _ -> null }, config = { settings.value.buttonMap() }, clock = ::now)
     val di2Router = PressRouter(scope, emit = { _, _, _, _ -> null }, config = { settings.value.buttonMap() }, clock = ::now)
@@ -74,6 +80,13 @@ class RideSession(context: Context) {
 
     /** The session is on: network service plus the controllers chosen. */
     val active = MutableStateFlow(false)
+    /** The last session is still letting its controllers go: a new one waits for it. */
+    val stopping = MutableStateFlow(false)
+    /** Held while the network service stops or restarts: two of them at once would fight for its port. */
+    private val serviceChange = Mutex()
+
+    /** Settings to write; only the latest matter. */
+    private val unsaved = Channel<Settings>(Channel.CONFLATED)
 
     /** A stable identity for the network announcement (the computer uses its MAC address). */
     val node: Long
@@ -89,6 +102,20 @@ class RideSession(context: Context) {
         clickRouter.emit = ::emit
         di2Router.emit = ::emit
         problem?.let(::event)
+        scope.launch(Dispatchers.IO) {
+            for (settings in unsaved) try {
+                store.save(settings)
+            } catch (e: Exception) {
+                Log.w(TAG, "settings not saved", e)
+                problem("Settings could not be saved")
+            }
+        }
+    }
+
+    /** Something went wrong outside a press: shown as a failed action is. */
+    private fun problem(text: String) {
+        lastCommand.value = Command(text, true)
+        event(text)
     }
 
     private fun asset(name: String) = context.assets.open(name).use { it.readBytes().decodeToString() }
@@ -128,8 +155,7 @@ class RideSession(context: Context) {
     fun aimPosition(name: String, saved: (String) -> Unit): Boolean {
         val touch = org.swiftclick.android.screen.TouchService.running
         if (touch == null) {
-            lastCommand.value = Command("Turn on screen actions in Settings first", true)
-            event(tr("Turn on screen actions in Settings first"))
+            problem(SCREEN_ACTIONS_OFF)
             return false
         }
         touch.aim(::tr) { x, y, w, h ->
@@ -173,16 +199,16 @@ class RideSession(context: Context) {
         _events.update { (listOf("$stamp · $text") + it).take(60) }
     }
 
-    /** Apply a change to the settings and save it. */
-    fun save(change: (Settings) -> Settings) {
+    /** Apply a change to the settings and save it; the file is written off the interface's thread. */
+    @Synchronized fun save(change: (Settings) -> Settings) {
         val updated = change(_settings.value)
-        store.save(updated)
         _settings.value = updated
+        unsaved.trySend(updated)
     }
 
     /** Replace every setting (a restored backup). Controllers must be stopped. */
     fun restore(settings: Settings) {
-        check(!click.running && !di2.running) { "Disconnect the controller before restoring a backup." }
+        check(!stopping.value && !click.running && !di2.running) { "Disconnect the controller before restoring a backup." }
         save { settings }
         ridingApp?.let { app -> save { it.forApp(app) } }
         clickRouter.reset()
@@ -191,32 +217,49 @@ class RideSession(context: Context) {
 
     fun startSession() {
         val app = ridingApp ?: throw IllegalStateException("Choose your riding app first")
+        // Started now, the links still closing would be stopped with the last session.
+        if (stopping.value) throw IllegalStateException("Still disconnecting the controller; try again in a moment")
+        if (active.value) return
         val current = settings.value
-        if (current.usesClick && current.address.isEmpty() && (!current.usesDi2 || current.di2Address.isEmpty())) {
-            throw IllegalStateException("Find and select the right controller before connecting")
+        val withClick = current.usesClick && current.address.isNotEmpty()
+        val withDi2 = current.usesDi2 && current.di2Address.isNotEmpty()
+        if (!withClick && !withDi2) {
+            throw IllegalStateException(if (current.usesClick) "Find and select the right controller before connecting"
+                else "Find the Di2 before connecting")
         }
         active.value = true
         server.start(app)
-        if (current.usesClick && current.address.isNotEmpty()) click.start()
-        if (current.usesDi2 && current.di2Address.isNotEmpty()) di2.start()
+        if (withClick) click.start()
+        if (withDi2) di2.start()
     }
 
+    /** End the session; [stopping] stays on until the controllers are left as they should be. */
     fun stopSession() {
+        if (!stopping.compareAndSet(expect = false, update = true)) return
         active.value = false
-        recorder.release()
         scope.launch {
-            click.stop()
-            di2.stop()
-            server.stop()
+            try {
+                // Each on its own: the Di2 must not wait for a Click V2 out of range to shift again.
+                supervisorScope {
+                    launch { di2.stop() }
+                    launch { click.stop() }
+                    launch(Dispatchers.IO) { recorder.release() }
+                }
+                serviceChange.withLock { server.stop() }
+            } finally {
+                stopping.value = false
+            }
         }
     }
 
     /** Restart the network service, the riding app having changed. */
     fun restartService() {
-        if (!active.value) return
         scope.launch {
-            server.stop()
-            ridingApp?.let { server.start(it) }
+            serviceChange.withLock {
+                if (!active.value) return@withLock
+                server.stop()
+                ridingApp?.let { server.start(it) }
+            }
         }
     }
 
@@ -224,8 +267,8 @@ class RideSession(context: Context) {
     private suspend fun emit(key: String, kind: Gesture, binding: Binding, stop: Stop): Boolean? {
         val action = binding.action
         val label = Actions.label(action, ridingApp)
-        try {
-            if (stop.isSet) return false
+        return carryOut(::problem) {
+            if (stop.isSet) return@carryOut null
             val button = ObcButtons.ACTIONS[action]
             if (action in Actions.MEDIA) {
                 if (!stop.isSet) withContext(Dispatchers.Main) { media.run(action) }
@@ -242,29 +285,26 @@ class RideSession(context: Context) {
                 withContext(Dispatchers.Main) { MediaAccess.seek(context, action == "seek_forward") }
                 lastCommand.value = Command("Action completed")
             } else if (action == "capture_record") {
-                val on = withContext(Dispatchers.IO) { recorder.toggleRecording() }
+                // To its end, even if the press is cancelled: the rider must know whether it records.
+                val on = withContext(NonCancellable + Dispatchers.IO) { recorder.toggleRecording() }
                 lastCommand.value = Command(if (on) "Recording started" else "Recording saved in Movies/Swift Click")
             } else if (action == "capture_replay") {
-                withContext(Dispatchers.IO) { recorder.saveReplay() }
+                withContext(NonCancellable + Dispatchers.IO) { recorder.saveReplay() }
                 lastCommand.value = Command("Last 30 seconds saved in Movies/Swift Click")
             } else if (action in Actions.SCREEN) {
-                if (stop.isSet) return false
-                screen.run(action, binding, settings.value)
+                if (!screen.run(action, binding, settings.value)) return@carryOut null  // A newer press replaced it.
                 lastCommand.value = Command("Action completed")
             } else if (action != Binding.NONE) {
                 throw IllegalStateException("$label is not available on Android yet")
             }
             event("${keyLabel(key)} · $label")
-            return true
-        } catch (e: IllegalStateException) {
-            lastCommand.value = Command(e.message ?: "", true)
-            event(e.message ?: "")
-            return false
+            true
         }
     }
 
     companion object {
         const val TAG = "SwiftClick"
+        const val SCREEN_ACTIONS_OFF = "Turn on screen actions in Settings first"
 
         /** What an app announced before Swift Click ever saw it: MyWhoosh takes gears and steering only. */
         private val KNOWN_BUTTONS = mapOf(RidingApp.MYWHOOSH to setOf(0x01, 0x02, 0x18, 0x19))

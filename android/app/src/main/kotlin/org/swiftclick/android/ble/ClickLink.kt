@@ -193,6 +193,10 @@ class ClickLink(private val session: RideSession, val router: PressRouter) {
         status.update { it.copy(running = true) }
         try {
             while (true) {
+                session.scanner.awaitEnabled {
+                    status.update { it.copy(state = "Turn Bluetooth on") }
+                    event("Bluetooth is off")
+                }
                 try {
                     connectOnce()
                     if (!refreshing) {
@@ -219,7 +223,10 @@ class ClickLink(private val session: RideSession, val router: PressRouter) {
     private suspend fun connectOnce() {
         status.update { it.copy(state = "Connecting Bluetooth…") }
         val settings = session.settings.value
-        val seen = session.scanner.scan(8000, address = settings.address, first = true).firstOrNull()
+        val seen = session.scanner.scan(8000, address = settings.address, first = true) {
+            // The model is in the manufacturer data, which not every advertisement carries.
+            ClickProtocol.ZWIFT_COMPANY in it.manufacturer
+        }.firstOrNull()
             ?: throw IllegalStateException("Controller not found · press a button to wake it")
         val data = seen.manufacturer[ClickProtocol.ZWIFT_COMPANY]
         if (ClickProtocol.isLeftPod(data)) throw IllegalStateException(ClickProtocol.LEFT_POD_MESSAGE)

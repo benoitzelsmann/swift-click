@@ -5,6 +5,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -66,6 +67,10 @@ class Di2Link(private val session: RideSession, val router: PressRouter) {
         try {
             while (true) {
                 var pause = 1000L
+                session.scanner.awaitEnabled {
+                    status.update { it.copy(state = "Turn Bluetooth on") }
+                    event("Bluetooth is off")
+                }
                 try {
                     connectOnce()
                     refusals = 0
@@ -179,6 +184,22 @@ class Di2Link(private val session: RideSession, val router: PressRouter) {
             }
             loginReply(gatt, step, nak)
         }
+        val opener = session.scope.async { sendOpener(gatt) }
+        try {
+            opener.await()
+        } catch (e: Throwable) {
+            // A derailleur left halfway through the opener may keep refusing to shift. On a stop the
+            // opener is finished first; a refused write ends it there. Then the closing command.
+            withContext(NonCancellable) {
+                withTimeoutOrNull(OPENER_TIMEOUT_MS) { opener.join() }
+                opener.cancelAndJoin()
+                if (gatt.isConnected) closeButtonMode(gatt)
+            }
+            throw e
+        }
+    }
+
+    private suspend fun sendOpener(gatt: Gatt) {
         write(gatt, Etube.COMMAND_MODE.characteristic, Etube.COMMAND_MODE.data)
         for (characteristic in Etube.RESPONSES) gatt.subscribe(characteristic)
         for (command in Etube.SESSION_OPENER) {
@@ -307,12 +328,13 @@ class Di2Link(private val session: RideSession, val router: PressRouter) {
         private val NAME_PREFIXES = listOf("RDR", "EWWU")
         private val EXCLUDED_PREFIXES = listOf("FCR")
         private const val REPLY_TIMEOUT_MS = 3000L
-        private const val CLOSE_TIMEOUT_MS = 2000L
+        private const val CLOSE_TIMEOUT_MS = 3000L  // The operation under way may take one of them to end.
+        private const val OPENER_TIMEOUT_MS = 12_000L  // Its pauses add up to about 6 s.
         private const val DROP_GRACE_MS = 200L
         private const val FRAME_LOG_LIMIT = 400
         private const val MAX_LOGIN_REFUSALS = 3
         const val LOGIN_REFUSED = "The Di2 refused the login · press the button on the rear derailleur, " +
-            "check the passkey set in E-TUBE PROJECT, then click Connect"
+            "check the passkey set in E-TUBE PROJECT, then stop and start the session"
 
         fun isDi2(seen: Seen): Boolean {
             val name = (seen.name ?: "").trim().uppercase()
