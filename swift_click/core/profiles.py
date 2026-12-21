@@ -176,6 +176,27 @@ def activate(config, ident):
     return result
 
 
+def following(config, key=None, kind=None):
+    """The next configuration of the active one's app made active, in the order they were made,
+    the first after the last: (config, its id). A button that switched configurations can always
+    switch back: when the next one has no way to switch, that button and press get one there."""
+    current = active(config)
+    if current is None:
+        raise ValueError("No configuration to switch from.")
+    idents = [ident for ident, _ in ordered(config, current["app"])]
+    if len(idents) < 2:
+        raise ValueError("Add a second configuration on the Buttons page to switch between them.")
+    ident = idents[(idents.index(config["profile"]) + 1) % len(idents)]
+    result = activate(config, ident)
+    stuck = not any(action_id(binding) == "profile_next" for gestures in result["buttons"].values()
+                    for binding in gestures.values())
+    if stuck and key in result["buttons"] and kind in result["buttons"][key]:
+        for place in (result, result["profiles"][ident]):
+            place["buttons"][key][kind] = "profile_next"
+            place["enabled"][key][kind] = True
+    return result, ident
+
+
 def for_app(config, app, name):
     """The configuration to ride app with: the last one used with it, or a new one named name."""
     ident = latest(config, app)

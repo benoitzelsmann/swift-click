@@ -189,6 +189,29 @@ class RidingAppWindowTests(unittest.TestCase):
         self.assertEqual(w.profile_bar.choice.findData(tpv), 0)
         self.assertEqual(w.profile_bar.choice.count(), 1)
 
+    def test_the_controller_switches_configuration_and_says_which(self):
+        import asyncio
+        from swift_click.core import profiles
+        w = self.window
+        w.bindings["plus", "short"].set_action("profile_next")
+        w.save_bindings()
+        default = w.controller.config["profile"]
+        start = profiles.assignments(w.controller.config)
+        start["buttons"]["y"]["short"] = "menu_up"
+        w.controller.save(profiles.create(w.controller.config, "Navigation", "mywhoosh", start)[0])
+        w.controller.save(profiles.activate(w.controller.config, default))
+        w.load_bindings()
+        w.capture.flash = Mock()
+        w.capture.find_game = Mock(return_value=None)
+        text = asyncio.run(w.switch_profile("plus", "short"))
+        self.assertEqual(text, "Configuration · Navigation")
+        self.assertEqual(w.bindings["y", "short"].action, "menu_up")
+        self.assertEqual(w.profile_bar.choice.currentText(), "Navigation")
+        w.capture.flash.assert_called_once_with("Configuration · Navigation")
+        asyncio.run(w.switch_profile("plus", "short"))
+        self.assertEqual(w.controller.config["profile"], default)
+        self.assertEqual(w.bindings["y", "short"].action, "shift_up")
+
     def test_new_rename_and_delete_a_configuration(self):
         w = self.window
         bar = w.profile_bar

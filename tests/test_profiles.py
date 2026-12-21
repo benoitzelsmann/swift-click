@@ -206,5 +206,55 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual((loaded["profiles"], loaded["profile"]), ({}, ""))
 
 
+class SwitchTests(unittest.TestCase):
+    def setUp(self):
+        config = fresh()
+        config["buttons"]["plus"]["long"] = "profile_next"
+        config["enabled"]["plus"]["long"] = True
+        self.default = config["profile"]
+        start = {"buttons": copy.deepcopy(config["buttons"]), "enabled": copy.deepcopy(config["enabled"])}
+        start["buttons"]["y"]["short"] = "menu_up"
+        config, self.navigation = profiles.create(config, "Navigation", "mywhoosh", start)
+        self.config = validate(profiles.activate(config, self.default))
+
+    def test_next_goes_round_the_app_configurations(self):
+        config, ident = profiles.following(self.config, "plus", "long")
+        self.assertEqual((ident, config["profile"]), (self.navigation, self.navigation))
+        self.assertEqual(config["buttons"]["y"]["short"], "menu_up")
+        config, ident = profiles.following(validate(config), "plus", "long")
+        self.assertEqual(ident, self.default)
+        self.assertEqual(config["buttons"]["y"]["short"], "shift_up")
+
+    def test_other_apps_configurations_are_left_out(self):
+        config, tpv = profiles.create(self.config, "TPV", "tpv")
+        config = profiles.activate(config, self.default)
+        seen = {profiles.following(config, "plus", "long")[1]}
+        seen.add(profiles.following(profiles.following(config, "plus", "long")[0], "plus", "long")[1])
+        self.assertNotIn(tpv, seen)
+
+    def test_the_button_that_switched_can_switch_back(self):
+        config = copy.deepcopy(self.config)
+        config["profiles"][self.navigation]["buttons"]["plus"]["long"] = "none"
+        config["profiles"][self.navigation]["enabled"]["plus"]["long"] = False
+        config, ident = profiles.following(validate(config), "plus", "long")
+        self.assertEqual(config["buttons"]["plus"]["long"], "profile_next")
+        self.assertTrue(config["enabled"]["plus"]["long"])
+        self.assertEqual(config["profiles"][ident]["buttons"]["plus"]["long"], "profile_next")
+        validate(config)
+
+    def test_a_way_back_elsewhere_is_kept_as_it_is(self):
+        config = copy.deepcopy(self.config)
+        navigation = config["profiles"][self.navigation]
+        navigation["buttons"]["plus"]["long"] = "capture_replay"
+        navigation["buttons"]["a"]["double"] = "profile_next"
+        navigation["enabled"]["a"]["double"] = True
+        config, _ = profiles.following(validate(config), "plus", "long")
+        self.assertEqual(config["buttons"]["plus"]["long"], "capture_replay")
+
+    def test_a_single_configuration_cannot_switch(self):
+        with self.assertRaises(ValueError):
+            profiles.following(fresh(), "plus", "long")
+
+
 if __name__ == "__main__":
     unittest.main()

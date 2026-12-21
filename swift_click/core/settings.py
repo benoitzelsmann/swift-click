@@ -44,6 +44,7 @@ ACTIONS = {"none": (None,"None"), "shift_up": (1,"Gear up"), "shift_down": (2,"G
            "menu_up": (None,"Menu up"), "menu_down": (None,"Menu down"), "menu_left": (None,"Menu left"),
            "menu_right": (None,"Menu right"), "menu_select": (None,"Menu select"), "menu_back": (None,"Menu back"),
            "switch_windows": (None,"Switch windows"), "routine": (None,"Run routine"),
+           "profile_next": (None,"Next configuration"),
            "key_shortcut": (None,"Keyboard shortcut"),
            "capture_screenshot": (None,"Screenshot"), "capture_record": (None,"Start / stop recording"),
            "capture_replay": (None,"Save last 30 seconds")}

@@ -42,6 +42,7 @@ ACTION_GROUPS = {
     "Routines": ("routine",),
     "Keyboard": ("key_shortcut",),
     "Capture": ("capture_screenshot", "capture_record", "capture_replay"),
+    "Configuration": ("profile_next",),
 }
 
 COLORS = {
@@ -509,7 +510,8 @@ class ControllerEditor(QWidget):
             button.setMinimumHeight(62)
             button.setIcon(action_icon({"Riding app": "shift_up",
                                         "Routines": "routine", "Keyboard": "key_shortcut",
-                                        "Capture": "capture_screenshot"}.get(group, "mouse_click")))
+                                        "Capture": "capture_screenshot",
+                                        "Configuration": "profile_next"}.get(group, "mouse_click")))
             self.category_buttons[group] = button
         self.category_grid = category_grid
         self.pick_pages.addWidget(categories)

@@ -131,6 +131,19 @@ class CaptureDispatchTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(ctrl.last_command, "Nothing to save yet")
             self.assertTrue(ctrl.last_command_error)
 
+    async def test_button_press_switches_configuration(self):
+        from swift_click.ble import controller as module
+        from swift_click.obc.server import Shifter
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch.object(module, "CONFIG", Path(folder) / "controller.json"):
+            ctrl = module.Controller(Shifter())
+            self.assertFalse(await ctrl.emit("plus", "long", "profile_next", threading.Event()))
+            self.assertIn("Swift Click window", ctrl.last_command)
+            ctrl.switch_profile = mock.AsyncMock(return_value="Configuration · Navigation")
+            self.assertTrue(await ctrl.emit("plus", "long", "profile_next", threading.Event()))
+            ctrl.switch_profile.assert_awaited_once_with("plus", "long")
+            self.assertIn("Configuration · Navigation", ctrl.events[0])
+
 
 class CaptureServiceTests(unittest.IsolatedAsyncioTestCase):
     async def test_missing_mywhoosh_is_explained_and_screen_needs_no_game(self):
