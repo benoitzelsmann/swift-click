@@ -9,7 +9,7 @@ from ctypes import wintypes as w
 from dataclasses import dataclass
 
 from swift_click.system.media_controls import arrow_down, arrow_up, send_video_key
-from swift_click.system.mouse_controls import click, resolve
+from swift_click.system.mouse_controls import click, resolve, scroll
 from swift_click.core import riding_app
 from swift_click.core.settings import action_id, role_ref, routine_steps, step_problem
 
@@ -263,7 +263,8 @@ class Cancellation:
 
 class WindowActions:
     def __init__(self, native=None, *, send=send_video_key, down=arrow_down, up=arrow_up,
-                 mouse=click, point=resolve, timeout=1., junction=None, intensity=None, menu_look=None):
+                 mouse=click, point=resolve, timeout=1., junction=None, intensity=None, menu_look=None,
+                 wheel=scroll):
         self._native = native
         self.junction = junction
         self.intensity = intensity
@@ -271,6 +272,7 @@ class WindowActions:
         from swift_click.mywhoosh.menu_navigation import MenuNavigator
         self.menu = MenuNavigator()
         self.menu_look = menu_look
+        self.wheel = wheel
         self.send, self.down, self.up = send, down, up
         self.mouse, self.point, self.timeout = mouse, point, timeout
         self.session = {}
@@ -843,7 +845,12 @@ class WindowActions:
             self.verify_click(target, physical, stop)
             self.mouse(point, stop, guard=lambda: self.verify_click(target, physical, stop))
 
-        self.menu.press(operation, look, tap, lambda seconds: self.pause(seconds, stop, target.handle))
+        def turn(x, y, notches):
+            point, physical = junction_vision.screen_point("MyWhoosh menu", x, y)
+            self.verify_click(target, physical, stop)
+            self.wheel(point, notches, stop, guard=lambda: self.verify_click(target, physical, stop))
+
+        self.menu.press(operation, look, tap, lambda seconds: self.pause(seconds, stop, target.handle), turn)
 
     def verify_click(self, target, point, stop):
         self.verify(target,stop)

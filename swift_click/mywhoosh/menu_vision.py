@@ -8,6 +8,7 @@ tab, a row) can be pressed. A ride, a 3D scene with no such background, is no me
 Pictures are BGRA bytes, top-down, as junction_vision.grab returns them. They are read on a
 coarse grid (about 480 cells wide) so that a whole page takes a fraction of a second in Python.
 """
+import re
 from typing import NamedTuple
 
 # Width of the grid a page is read on, in cells.
@@ -17,6 +18,9 @@ GRID_WIDTH = 480
 SAME_SURFACE = 7
 # The page's own background covers at least this share of a menu page. A ride has none.
 PAGE_BACKGROUND = .2
+# A region reaching the window's edge and covering this share of it is ground the page is built
+# on (a side panel), like the background.
+GROUND = .03
 # Sizes in interface units: pixels of a 1920-wide MyWhoosh window.
 SMALLEST = (40, 34)
 ROW_HEIGHT = 130
@@ -167,45 +171,74 @@ class Shape:
 def read_page(page):
     """Decide whether the picture is a menu page, and find what can be pressed on it."""
     regions = Regions(page)
+    gw, gh = page.grid_width, page.grid_height
     sizes = {}
     for (_, x0, x1, _), label in zip(regions.runs, regions.label):
         sizes[label] = sizes.get(label, 0) + x1 - x0
     background = max(sizes, key=sizes.get)
-    page.is_menu = sizes[background] >= PAGE_BACKGROUND * page.grid_width * page.grid_height
+    page.ride = in_ride(page)
+    page.is_menu = not page.ride and sizes[background] >= PAGE_BACKGROUND * gw * gh
     if not page.is_menu:
         return
-    unit = page.grid_width / 1920
+    unit = gw / 1920
     smallest_w, smallest_h = SMALLEST[0] * unit, SMALLEST[1] * unit
+    # What the page is built on: its background, and side panels as big as a card row that reach
+    # the window's edge. Cards and buttons stand out from them.
+    edge = {label for (y, x0, x1, _), label in zip(regions.runs, regions.label)
+            if y in (0, gh - 1) or x0 == 0 or x1 == gw}
+    behind = row_colours(page, regions, background)
+    colours = region_colours(page, regions, edge)
+    base = [sum(c[k] for c in behind.values()) / max(1, len(behind)) for k in range(3)]
+    # Pale shapes drawn on the background from the window's edge are background too.
+    grounds = {label for label in sizes if label == background or label in edge and (
+        sizes[label] >= GROUND * gw * gh or min(colours[label]) >= 170 and all(abs(colours[label][k] - base[k]) <= 50 for k in range(3)))}
     boxes = []
 
-    def consider(shape, covered):
+    def consider(shape, kind):
         left, top, width, height = shape.box()
-        if width < smallest_w or height < smallest_h:
+        if width < smallest_w or height < smallest_h or height > gh * .8:
             return
-        if width > page.grid_width * .9 and height > 110 * unit or height > page.grid_height * .8:
+        # Bands across the whole window (the blurred ride above and below a dialog) and pictures
+        # with ragged edges (the rider on the home page) are no buttons.
+        if left == 0 and left + width == gw or shape.solid() < .72:
             return
-        if covered < .72:
+        # The back button is a quarter of a disc in the corner: what the window cuts is spared.
+        if straight(shape) < .5 and left > 0 and top > 0 and left + width < gw and top + height < gh:
             return
-        boxes.append((left, top, width, height))
+        if kind == "surface":
+            if shape.area < .3 * width * height:
+                kind = "frame"  # the outline around a card: the card is what is pressed
+            elif same_colour(mean_colour(page, (left, top, width, height)), behind, top, height):
+                return  # a hole of background inside something (a ring, a wheel)
+        boxes.append([left, top, width, height, kind])
 
     # Flat surfaces: buttons, rows and tabs of one colour, text and icons aside.
-    for label, shape in regions.shapes(lambda label: label != background and sizes[label] >= smallest_w * smallest_h * .3).items():
-        consider(shape, shape.solid())
-    # Whatever stands out from the background as a block: cards and pictures of several colours.
-    for shape in standing_out(page, regions, background):
-        left, top, width, height = shape.box()
-        if shape.area >= .55 * width * height:
-            consider(shape, shape.solid())
+    for label, shape in regions.shapes(lambda label: label not in grounds and sizes[label] >= smallest_w * smallest_h * .3).items():
+        consider(shape, "surface")
+    # Whatever stands out from the ground as a block: cards and pictures of several colours.
+    for block in standing_out(page, regions, grounds):
+        for shape in split(page, block, behind):
+            left, top, width, height = shape.box()
+            if shape.area >= .55 * width * height:
+                consider(shape, "block")
+    # Buttons drawn as a thin outline, too thin for the grid.
+    step = page.step
+    for left, top, width, height in outlines(page):
+        boxes.append([left // step, top // step, -(-width // step), -(-height // step), "outline"])
 
-    # The same box found twice, as a surface and as a block.
+    # The same box found twice: a flat surface decides, since panels are flat.
     boxes.sort(key=lambda b: b[2] * b[3], reverse=True)
     unique = []
     for box in boxes:
-        if not any(overlap(other, box) > .8 for other in unique):
+        same = next((other for other in unique if overlap(other, box) > .8), None)
+        if same is None:
             unique.append(box)
-    # A box holding several boxes is a panel: its buttons are pressed, not it. A box holding one
-    # is a button with an icon or a label: it is pressed, not what it holds.
+        elif box[4] == "surface":
+            same[4] = "surface"
+    # A big flat box, or one holding several buttons, is a panel: its buttons are pressed, not
+    # it. Any other box is a card or a button: it is pressed, not the icons and pictures it holds.
     kept = list(unique)
+    page_area = gw * gh
     for box in unique:
         if box not in kept:
             continue
@@ -213,18 +246,222 @@ def read_page(page):
         if not inside:
             continue
         parts = [other for other in inside if not any(o is not other and within(other, o) for o in inside)]
-        covered = sum(w * h for _, _, w, h in parts) / (box[2] * box[3])
-        if len(parts) >= 2 and (box[3] > ROW_HEIGHT * unit or covered > .5):
+        buttons = [p for p in parts if p[2] >= p[3] * 1.8 and p[3] <= 110 * unit]
+        area = box[2] * box[3]
+        if box[4] == "surface" and (area > .2 * page_area or len(buttons) >= 2) or area > .3 * page_area:
             kept.remove(box)
-        else:
-            for other in inside:
-                kept.remove(other)
-    page.elements = sorted((Element(*page.to_screen(*box), colour=mean_colour(page, box)) for box in kept),
+            continue
+        for other in inside:
+            kept.remove(other)
+        # Two tabs side by side: the chosen one is drawn on the bar, the other is the rest of it.
+        if len(buttons) == 1 and buttons[0][3] >= box[3] * .8 and box[2] >= box[3] * 2.5:
+            tab = buttons[0]
+            rest = ([tab[0] + tab[2], box[1], box[0] + box[2] - tab[0] - tab[2], box[3]] if tab[0] - box[0] < box[3]
+                    else [box[0], box[1], tab[0] - box[0], box[3]] if box[0] + box[2] - tab[0] - tab[2] < box[3] else None)
+            if rest and rest[2] >= smallest_w:
+                kept.remove(box)
+                kept.extend([tab, rest + ["surface"]])
+    page.elements = sorted((Element(*page.to_screen(*box[:4]), colour=mean_colour(page, box[:4])) for box in kept),
                            key=lambda e: (e.top, e.left))
 
 
-def standing_out(page, regions, background):
-    """Blocks of cells that are not the background, joined across rows (touching corners too)."""
+def split(page, shape, behind, axis=0):
+    """A block cut where a whole column (then a whole row) is near the background's colour: the
+    soft shadows between two cards side by side join them, but are no card."""
+    left, top, width, height = shape.box()
+    gw = page.grid_width
+    if axis == 0:
+        lines, across = range(left, left + width), range(top, top + height, max(1, height // 24))
+    else:
+        lines, across = range(top, top + height), range(left, left + width, max(1, width // 24))
+
+    def plain(line):
+        near = looked = 0
+        for other in across:
+            x, y = (line, other) if axis == 0 else (other, line)
+            ground = behind.get(y)
+            if ground is None:
+                continue
+            i = y * gw + x
+            looked += 1
+            r, g, b = page.r[i], page.g[i], page.b[i]
+            # The background itself, or a grey shadow on it; a white card is no shadow.
+            if all(-10 <= ground[k] - c <= 45 for k, c in enumerate((r, g, b))) and max(r, g, b) - min(r, g, b) <= 16:
+                near += 1
+        return looked and near >= looked * .9
+
+    flags = [plain(line) for line in lines]
+    pieces, start = [], None
+    for k, flag in enumerate(flags + [True]):
+        if not flag and start is None:
+            start = k
+        elif flag and start is not None:
+            pieces.append((lines[0] + start, lines[0] + k))
+            start = None
+    if len(pieces) <= 1:
+        return [shape] if axis else [part for part in split(page, shape, behind, 1)]
+    found = []
+    for lo, hi in pieces:
+        part = Shape()
+        for y, (x0, x1) in shape.rows.items():
+            if axis == 0:
+                if max(x0, lo) < min(x1, hi):
+                    part.add(y, max(x0, lo), min(x1, hi))
+            elif lo <= y < hi:
+                part.add(y, x0, x1)
+        if part.rows:
+            found.extend(split(page, part, behind, 1) if axis == 0 else [part])
+    return found
+
+
+def straight(shape):
+    """Share of rows that reach both sides of the box: near 1 for cards and buttons, about .6 for
+    a round button, low for the ragged outline of a picture."""
+    left, top, width, height = shape.box()
+    slack = max(1, width * .1)
+    return sum(1 for lo, hi in shape.rows.values() if lo <= left + slack and hi >= left + width - slack) / height
+
+
+def row_colours(page, regions, background):
+    """The background's colour on each grid row (it may shade from top to bottom), or None."""
+    sums = {}
+    gw = page.grid_width
+    for (y, x0, x1, _), label in zip(regions.runs, regions.label):
+        if label == background:
+            i = y * gw + (x0 + x1) // 2
+            total = sums.setdefault(y, [0, 0, 0, 0])
+            total[0] += page.r[i]
+            total[1] += page.g[i]
+            total[2] += page.b[i]
+            total[3] += 1
+    return {y: (r / n, g / n, b / n) for y, (r, g, b, n) in sums.items()}
+
+
+def region_colours(page, regions, labels):
+    """Mean colour of each region in labels, from the middle cell of each of its runs."""
+    sums = {}
+    gw = page.grid_width
+    for (y, x0, x1, _), label in zip(regions.runs, regions.label):
+        if label in labels:
+            i = y * gw + (x0 + x1) // 2
+            total = sums.setdefault(label, [0, 0, 0, 0])
+            total[0] += page.r[i]
+            total[1] += page.g[i]
+            total[2] += page.b[i]
+            total[3] += 1
+    return {label: (r / n, g / n, b / n) for label, (r, g, b, n) in sums.items()}
+
+
+def same_colour(colour, behind, top, height):
+    rows = [behind[y] for y in range(top, top + height) if y in behind]
+    if not rows:
+        return False
+    mean = [sum(c[k] for c in rows) / len(rows) for k in range(3)]
+    return all(abs(colour[k] + 4 - mean[k]) <= 12 for k in range(3))
+
+
+def in_ride(page):
+    """Whether MyWhoosh shows a ride: its blue Menu button sits in the bottom left corner, with
+    the scene around it."""
+    scale = min(page.width / 1920, page.height / 1080)
+    step, gw = page.step, page.grid_width
+
+    def share(x0, x1, y0, y1, test):
+        cells = [(y // step) * gw + x // step for y in range(int(y0), int(y1), step) for x in range(int(x0), int(x1), step)
+                 if 0 <= x < page.width and 0 <= y < page.height]
+        return sum(1 for i in cells if test(page.r[i], page.g[i], page.b[i])) / len(cells) if cells else 0
+
+    def blue(r, g, b):
+        return b >= 150 and b - r >= 100 and b - g >= 70
+
+    def white(r, g, b):
+        return min(r, g, b) >= 200
+
+    bottom = page.height
+    button = (30 * scale, 150 * scale, bottom - 68 * scale, bottom - 26 * scale)
+    above = (30 * scale, 150 * scale, bottom - 100 * scale, bottom - 84 * scale)
+    return share(*button, blue) >= .5 and share(*button, white) >= .03 and share(*above, blue) < .3
+
+
+def outlines(page):
+    """Buttons drawn as a thin dark line on a light page (End Ride, Download All), in screen
+    pixels from the window's corner: matching top and bottom edges found at full resolution."""
+    width, height, stride, pixels = page.width, page.height, page.stride, page.pixels
+    unit = width / 1920
+    middle = (height // 2) * stride + (width // 2) * 4 + 1
+    if pixels[middle] < 150 and pixels[(height // 6) * stride + 1] < 150:
+        return []  # a dark page
+    dark = bytes(49 if v < 170 else 48 for v in range(256))  # b"1" for ink, b"0" for paper
+    rows = [bytes(pixels[y * stride + 1:y * stride + width * 4:4]).translate(dark) for y in range(height)]
+    long = re.compile(rb"1{%d,}" % max(8, int(80 * unit)))
+    thin, previous = [], []
+    for y in range(3, height - 3):
+        current = []
+        for match in long.finditer(rows[y]):
+            a, b = match.span()
+            mid = (a + b) // 2
+            # A line, not the edge of a dark area: paper just above or just below it.
+            if rows[y - 3][mid] == 48 or rows[y + 3][mid] == 48:
+                current.append((a, b))
+                # A line two pixels thick is one line.
+                if not any(abs(a - pa) <= 3 and abs(b - pb) <= 3 for pa, pb in previous):
+                    thin.append((y, a, b))
+        previous = current
+    found = []
+    for i, (y1, a1, b1) in enumerate(thin):
+        for y2, a2, b2 in thin[i + 1:]:
+            if y2 - y1 > 120 * unit:
+                break
+            if y2 - y1 < 30 * unit or abs(a1 - a2) > 4 or abs(b1 - b2) > 4:
+                continue
+            ym = (y1 + y2) // 2
+            row = rows[ym]
+            if row[a1 + 5] == 49 or row[b1 - 6] == 49:
+                continue  # not open paper inside: a filled box
+            reach = y2 - y1
+            left = row.rfind(b"1", max(0, a1 - reach), a1 + 3)
+            right = row.find(b"1", b1 - 3, min(width, b1 + reach))
+            if left < 0 or right < 0:
+                continue
+            found.append((left, y1, right - left + 1, y2 - y1 + 1))
+            break
+    return found
+
+
+def standing_out(page, regions, grounds):
+    """Blocks of cells off the ground. Lines up to four cells thick are left out while blocks are
+    joined, so that a scroll bar or a frame touching several cards does not make them one."""
+    spans = {}
+    for (y, x0, x1, _), label in zip(regions.runs, regions.label):
+        if label in grounds:
+            continue
+        row = spans.setdefault(y, [])
+        if row and row[-1][1] == x0:
+            row[-1] = (row[-1][0], x1)
+        else:
+            row.append((x0, x1))
+
+    def meet(a, b):
+        out, i, j = [], 0, 0
+        while i < len(a) and j < len(b):
+            lo, hi = max(a[i][0], b[j][0]), min(a[i][1], b[j][1])
+            if lo < hi:
+                out.append((lo, hi))
+            if a[i][1] < b[j][1]:
+                i += 1
+            else:
+                j += 1
+        return out
+
+    # Cells with block two cells above, below, left and right of them.
+    cores = {}
+    for y, row in spans.items():
+        core = row
+        for d in (-2, -1, 1, 2):
+            core = meet(core, spans.get(y + d, []))
+        core = [(x0 + 2, x1 - 2) for x0, x1 in core if x1 - x0 > 4]
+        if core:
+            cores[y] = core
     parent = {}
 
     def find(a):
@@ -233,30 +470,28 @@ def standing_out(page, regions, background):
             a = parent[a]
         return a
 
-    runs, above, row, current = [], [], [], None
-    for (y, x0, x1, _), label in zip(regions.runs, regions.label):
-        if y != current:
-            above, row, current = row if current == y - 1 else [], [], y
-        if label == background:
-            continue
-        # Consecutive non-background runs of one row form one block.
-        if row and row[-1][2] == x0:
-            run = row[-1][3]
-            row[-1] = (y, row[-1][1], x1, run)
-            runs[-1] = row[-1]
-        else:
+    runs, above = [], []
+    for y in sorted(cores):
+        row = []
+        for x0, x1 in cores[y]:
             run = len(runs)
             parent[run] = run
-            row.append((y, x0, x1, run))
-            runs.append(row[-1])
-        for _, a0, a1, other in above:
-            if a0 <= x1 and x0 <= a1:
-                a, b = find(run), find(other)
-                if a != b:
-                    parent[max(a, b)] = min(a, b)
+            runs.append((y, x0, x1, run))
+            row.append(runs[-1])
+            for _, a0, a1, other in above:
+                if a0 < x1 and x0 < a1:
+                    a, b = find(run), find(other)
+                    if a != b:
+                        parent[max(a, b)] = min(a, b)
+        above = row if cores.get(y + 1) else []
+    # Each block grown back by the cells taken off all round.
     shapes = {}
     for y, x0, x1, run in runs:
-        shapes.setdefault(find(run), Shape()).add(y, x0, x1)
+        shape = shapes.setdefault(find(run), Shape())
+        for row in range(y - 2, y + 3):
+            shape.add(row, x0 - 2, x1 + 2)
+    for shape in shapes.values():
+        shape.area = sum(hi - lo for lo, hi in shape.rows.values())
     return list(shapes.values())
 
 
@@ -269,9 +504,11 @@ def overlap(a, b):
     return width * height / max(a[2] * a[3], b[2] * b[3])
 
 
-def within(inner, outer):
-    return (inner[0] >= outer[0] and inner[1] >= outer[1] and inner[0] + inner[2] <= outer[0] + outer[2]
-            and inner[1] + inner[3] <= outer[1] + outer[3] and inner[2] * inner[3] < outer[2] * outer[3])
+def within(inner, outer, slack=2):
+    """Inner lies in outer, give or take the cells of a frame drawn around outer."""
+    return (inner[0] >= outer[0] - slack and inner[1] >= outer[1] - slack
+            and inner[0] + inner[2] <= outer[0] + outer[2] + slack and inner[1] + inner[3] <= outer[1] + outer[3] + slack
+            and inner[2] * inner[3] < outer[2] * outer[3])
 
 
 def mean_colour(page, box):
@@ -291,31 +528,52 @@ def mean_colour(page, box):
 def next_element(elements, current, dx=0, dy=0):
     """The element a press in direction (dx, dy) leads to from current, or None at the edge.
 
-    Nearest ahead, edge to edge, with a strong preference for what lines up with current: down a
-    column of cards stays in the column, along a row of tabs stays in the row."""
-    best, best_cost = None, float("inf")
+    What lines up with current (shares part of its row, or of its column) comes first, the
+    nearest of it: along a row of cards the frame stays in the row. When nothing lines up, the
+    nearest element ahead, a step aside counting twice a step ahead."""
+    best, best_key = None, None
     cx, cy = current.centre
     for element in elements:
         if element[:4] == current[:4]:
             continue
         ex, ey = element.centre
         if dx:
-            ahead = element.left - current.right if dx > 0 else current.left - element.right
-            centre_ahead = (ex - cx) * dx
-            gap = max(0, element.top - current.bottom, current.top - element.bottom)
-            aside = gap * 3 + abs(ey - cy) * .3
+            ahead, aside = (ex - cx) * dx, abs(ey - cy)
+            gap = element.left - current.right if dx > 0 else current.left - element.right
+            size = min(element.height, current.height)
         else:
-            ahead = element.top - current.bottom if dy > 0 else current.top - element.bottom
-            centre_ahead = (ey - cy) * dy
-            gap = max(0, element.left - current.right, current.left - element.right)
-            aside = gap * 2 + abs(ex - cx) * .3
-        # Behind, or overlapping current too much to be the next one.
-        if centre_ahead <= 2 or ahead < -.5 * min(current.width, current.height, element.width, element.height):
+            ahead, aside = (ey - cy) * dy, abs(ex - cx)
+            gap = element.top - current.bottom if dy > 0 else current.top - element.bottom
+            size = min(element.width, current.width)
+        # Behind, or lying over current rather than beyond it.
+        if ahead <= 2 or gap < -size / 2:
             continue
-        cost = max(0, ahead) + aside
-        if cost < best_cost:
-            best, best_cost = element, cost
+        key = (0, max(0, gap), aside) if lined_up(current, element, dx, dy) else (1, (ahead ** 2 + (2 * aside) ** 2) ** .5, 0)
+        if best_key is None or key < best_key:
+            best, best_key = element, key
     return best
+
+
+def lined_up(current, element, dx=0, dy=0):
+    """Whether element shares part of current's row (moving sideways) or column (up and down)."""
+    if dx:
+        shared = min(element.bottom, current.bottom) - max(element.top, current.top)
+        return shared > min(element.height, current.height) * .2
+    shared = min(element.right, current.right) - max(element.left, current.left)
+    return shared > min(element.width, current.width) * .2
+
+
+def cut(page, current, element, dx=0, dy=0):
+    """Whether the window cuts element off on the side current moves to, as it does the next card
+    of a list that goes on out of view."""
+    left, top = page.origin
+    if dx:
+        edge = element.right >= left + page.width - 3 if dx > 0 else element.left <= left + 2
+        shared = min(element.bottom, current.bottom) - max(element.top, current.top)
+        return edge and shared >= min(element.height, current.height) * .5
+    edge = element.bottom >= top + page.height - 3 if dy > 0 else element.top <= top + 2
+    shared = min(element.right, current.right) - max(element.left, current.left)
+    return edge and shared >= min(element.width, current.width) * .5
 
 
 def closest(elements, rect):
@@ -325,22 +583,24 @@ def closest(elements, rect):
 
 
 def is_main_button(page, element):
-    """A wide button in a strong colour: the one that leads on (Start, Ride, Next)."""
+    """A wide button in a strong colour: the one that leads on (Start, Ride, Resume Ride)."""
     r, g, b = element.colour
     unit = page.unit
-    return element.width >= element.height * 1.8 and element.height <= 110 * unit and max(r, g, b) - min(r, g, b) >= 100
+    return (element.width >= element.height * 1.8 and 50 * unit <= element.height <= 110 * unit
+            and max(r, g, b) - min(r, g, b) >= 100 and element.top - page.origin[1] > page.height * .55)
 
 
 def start_element(page):
-    """Where the frame starts on a page: on the rightmost main button, else in what the page is
-    about, which is big and near the middle; the small buttons sit along the edges."""
+    """Where the frame starts on a page: on the main button, the lowest then rightmost one, else
+    in what the page is about, which is big and near the middle; small buttons sit along the
+    edges."""
     unit = page.unit
     centre_x, centre_y = page.origin[0] + page.width / 2, page.origin[1] + page.height / 2
 
     def weight(element):
         size = min(element.width * element.height / unit ** 2, 60000)
         off = ((element.centre[0] - centre_x) ** 2 + (element.centre[1] - centre_y) ** 2) ** .5 / unit
-        main = 1e6 + element.right / unit * 1000 if is_main_button(page, element) else 0
+        main = 1e7 + element.bottom / unit * 1000 + element.right / unit if is_main_button(page, element) else 0
         return size - off * 25 + main
 
     return max(page.elements, key=weight, default=None)
@@ -434,3 +694,43 @@ def changed_share(a, b, rect=None):
         if (abs(a.r[i] - b.r[i]) > 24 or abs(a.g[i] - b.g[i]) > 24 or abs(a.b[i] - b.b[i]) > 24):
             changed += 1
     return changed / looked if looked else 1.
+
+
+def shift(a, b, rect, axis):
+    """How far the page moved between pictures a and b around rect (screen pixels), sideways
+    (axis 0) or up and down (axis 1): what was at x is now at x + shift. 0 when it did not move,
+    None when the two pictures match at no shift (another page)."""
+    if (a.grid_width, a.grid_height, a.step) != (b.grid_width, b.grid_height, b.step):
+        return None
+    gw, gh, step = a.grid_width, a.grid_height, a.step
+    x0, y0 = int((rect[0] - a.origin[0]) / step), int((rect[1] - a.origin[1]) / step)
+    x1, y1 = int((rect[0] + rect[2] - a.origin[0]) / step), int((rect[1] + rect[3] - a.origin[1]) / step)
+
+    def light(page, i):
+        return (page.r[i] * 3 + page.g[i] * 6 + page.b[i]) // 10
+
+    # Rows across the band of rect (or columns down it), seen in both pictures.
+    if axis == 0:
+        places = [max(0, min(gh - 1, y0 + (y1 - y0) * k // 7)) for k in range(1, 7)]
+        lines = [([light(a, y * gw + x) for x in range(gw)], [light(b, y * gw + x) for x in range(gw)]) for y in places]
+    else:
+        places = [max(0, min(gw - 1, x0 + (x1 - x0) * k // 7)) for k in range(1, 7)]
+        lines = [([light(a, y * gw + x) for y in range(gh)], [light(b, y * gw + x) for y in range(gh)]) for x in places]
+    n = len(lines[0][0])
+
+    def alike(moved, every):
+        # Share of the line that matches the other picture once moved: the parts of the page
+        # that do not scroll (a title, a side panel) match at 0, the list at its shift.
+        same = 0
+        for before, after in lines:
+            for i in range(max(0, -moved), min(n, n - moved), every):
+                same += abs(before[i] - after[i + moved]) <= 10
+        return same * every / (n * len(lines))
+
+    limit = int(n * .6)
+    rough = sorted(range(-limit, limit + 1, 2), key=lambda moved: -alike(moved, 2))[:3]
+    best = max((m for r in rough for m in range(r - 2, r + 3)), key=lambda moved: (alike(moved, 1), -abs(moved)))
+    top, still = alike(best, 1), alike(0, 1)
+    if max(top, still) < .35:
+        return None
+    return 0 if best == 0 or top < still + .1 else best * step

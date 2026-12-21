@@ -183,6 +183,22 @@ class MenuActionTests(WindowTests):
         self.assertLessEqual(abs(point["x"] - 1670) + abs(point["y"] - 945), 2)
         self.assertEqual(self.frames[-1][:2], (1300, 880))
 
+    async def test_the_wheel_turns_inside_mywhoosh_where_a_list_may_go_on(self):
+        await self.service.run("menu_down", self.config)  # on Start, bottom right
+        await self.service.run("menu_right", self.config)  # nothing further right
+        (point, notches, _), kwargs = self.wheel.call_args
+        self.assertEqual(point["name"], "MyWhoosh menu")
+        self.assertEqual(notches, 1)
+        self.assertIn("guard", kwargs)
+        self.assertEqual(self.frames[-1][:2], (1500, 900))  # nothing moved: stays
+
+    async def test_no_wheel_when_mywhoosh_is_covered(self):
+        await self.service.run("menu_down", self.config)
+        self.native.visible = False
+        with self.assertRaises(RuntimeError):
+            await self.service.run("menu_right", self.config)
+        self.wheel.assert_not_called()
+
     async def test_covered_menu_sends_no_click(self):
         await self.service.run("menu_down", self.config)
         self.native.visible = False
