@@ -130,6 +130,36 @@ class ResilienceTests(unittest.TestCase):
             window.tick()
             refresh.assert_called_once()
 
+    def test_the_chosen_adapter_survives_a_refresh(self):
+        from types import SimpleNamespace as Adapter
+        window = self.window
+        wifi, vpn = (Adapter(nice_name=name, ips=[Adapter(ip=ip)])
+                     for name, ip in (("Wi-Fi", "192.168.1.20"), ("VPN", "10.8.0.2")))
+        with patch("swift_click.app.local_ip", return_value="10.8.0.2"), \
+                patch("swift_click.app.ifaddr.get_adapters", return_value=[wifi, vpn]) as adapters:
+            window.network.clear()
+            window.load_networks()
+            self.assertEqual(window.network.currentData(), "10.8.0.2")
+            window.network.setCurrentIndex(window.network.findData("192.168.1.20"))
+            window.load_networks()
+            self.assertEqual(window.network.currentData(), "192.168.1.20")
+            adapters.return_value = [vpn]
+            window.load_networks()
+            self.assertEqual(window.network.currentData(), "10.8.0.2")
+
+    def test_stop_while_the_link_is_being_restored_is_kept(self):
+        window = self.window
+
+        async def scenario():
+            async def stopping(**_):
+                window.link_requested = False  # The rider pressed Stop meanwhile.
+            window.link_requested = True
+            with patch.object(window, "stop_link", new=stopping), \
+                    patch.object(window, "start_link", new=AsyncMock()) as start:
+                await window.recover_link()
+                start.assert_not_called()
+        asyncio.run(scenario())
+
     def test_unhandled_errors_reach_the_log(self):
         hooks = sys.excepthook, threading.excepthook
         try:

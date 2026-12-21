@@ -324,8 +324,8 @@ def _validate(config):
         if target["kind"] not in ("application", "website", "legacy") or type(target.get("needs_review", False)) is not bool:
             raise ValueError("Invalid destination type")
         if target["kind"] == "website":
-            from swift_click.system.browser_tabs import supported
-            if not supported(target["path"]):
+            from swift_click.system.browser_tabs import supported, supported_elsewhere
+            if not supported(target["path"]) and not supported_elsewhere(target["path"]):
                 from swift_click.system.browser_tabs import unsupported_message
                 raise ValueError(unsupported_message())
             target["url"] = website_url(target.get("url", ""))
@@ -334,8 +334,8 @@ def _validate(config):
         if not isinstance(target["name"],str) or not 1 <= len(target["name"].strip()) <= 60 or not isinstance(target.get("app_id",""),str):
             raise ValueError("Window name required (60 characters maximum)")
         if 'tab_match' in target:
-            from swift_click.system.browser_tabs import supported
-            if not supported(target['path']) or not isinstance(target['tab_match'],str) or not 1<=len(target['tab_match'].strip())<=300:
+            from swift_click.system.browser_tabs import supported, supported_elsewhere
+            if not (supported(target['path']) or supported_elsewhere(target['path'])) or not isinstance(target['tab_match'],str) or not 1<=len(target['tab_match'].strip())<=300:
                 raise ValueError('Select a browser tab')
     roles = result["window_roles"]
     if not isinstance(roles,dict) or not set(roles) <= {"mywhoosh","video"} or any(ref is not None and ref not in windows for ref in roles.values()):

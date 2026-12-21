@@ -723,7 +723,7 @@
   "The window is no longer available": "La fenêtre n’est plus disponible",
   "macOS refused to close the window": "macOS a refusé de fermer la fenêtre",
   "Screen capture unavailable on this macOS version": "Capture d’écran indisponible sur cette version de macOS",
-  "MyWhoosh could not be found in Applications.": "MyWhoosh est introuvable dans Applications.",
+  "{app} could not be found in Applications.": "{app} est introuvable dans Applications.",
   "Controller saved on another system: find it again": "Manette enregistrée sur un autre système : recherchez-la à nouveau",
   "Select a Safari, Chrome or Edge window": "Sélectionnez une fenêtre Safari, Chrome ou Edge",
   "Allow Swift Click to control this browser in System Settings → Privacy & Security → Automation": "Autorisez Swift Click à contrôler ce navigateur dans Réglages Système → Confidentialité et sécurité → Automatisation",

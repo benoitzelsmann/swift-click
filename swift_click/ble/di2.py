@@ -30,6 +30,7 @@ NAME_PREFIXES = ("RDR", "EWWU")
 EXCLUDED_PREFIXES = ("FCR",)
 REPLY_TIMEOUT_S = 3
 CLOSE_TIMEOUT_S = 2
+OPENER_TIMEOUT_S = 12  # its pauses add up to about 6 s
 HEALTH_INTERVAL_S = 15
 # Time a login verdict may still arrive after the link dropped.
 DROP_GRACE_S = .2
@@ -279,6 +280,21 @@ class Di2Link:
         await self.write(client, *etube.COMMAND_MODE)
         for characteristic in etube.RESPONSES:
             await client.start_notify(characteristic, self.notification(characteristic))
+        opener = asyncio.ensure_future(self.send_opener(client))
+        try:
+            await asyncio.shield(opener)
+        except BaseException:
+            # A derailleur left halfway through the opener may keep refusing to shift. On stop() the
+            # opener is finished first; a refused write ends it there. Then the closing command.
+            if not opener.done():
+                await asyncio.wait({opener}, timeout=OPENER_TIMEOUT_S)
+                opener.cancel()
+                await asyncio.gather(opener, return_exceptions=True)
+            if not disconnected.is_set():
+                await self.close_button_mode(client)
+            raise
+
+    async def send_opener(self, client):
         for characteristic, data in etube.SESSION_OPENER:
             await self.write(client, characteristic, data)
             # E-TUBE leaves each command time to answer before the next one.

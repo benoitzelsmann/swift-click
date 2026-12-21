@@ -489,7 +489,9 @@ def find_application(prefix):
         found.update(str(p) for p in folder.glob(prefix + "*.app"))
     found = sorted(found)
     if not found:
-        raise RuntimeError("MyWhoosh could not be found in Applications.")
+        from swift_click.core import riding_app
+        app = next((app for app, name in riding_app.MAC_NAMES.items() if name == prefix), riding_app.current())
+        raise RuntimeError("{app} could not be found in Applications.".format(app=riding_app.name(app)))
     exact = [p for p in found if Path(p).stem.casefold() == prefix.casefold()]
     return (exact or found)[0]
 

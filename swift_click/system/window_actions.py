@@ -274,6 +274,9 @@ class WindowActions:
         self.pending_choice = None
         self.lock = threading.Lock()
         self.current = None
+        # The cancellation shared by ERG intensity presses in a row, and how many of them remain.
+        self.intensity_run = None
+        self.intensity_waiting = 0
         self.workers = set()
         self.result = ""
         self.last_target = None
@@ -730,7 +733,9 @@ class WindowActions:
                         if time.monotonic() >= deadline:
                             raise RuntimeError("Website opened; wait for the browser and try again")
                         time.sleep(.2)
-        candidates = [win for win in self.native.list() if win.path.casefold() == identity["path"].casefold()]
+        # The riding app moves folder at each update: any window of the same app is already open.
+        candidates = [win for win in self.native.list() if win.path.casefold() == identity["path"].casefold()
+                      or (riding_app.is_app_path(identity["path"]) and riding_app.is_app_path(win.path))]
         if candidates:
             return self.target(ref,config,candidates,stop=stop)
         from swift_click.system.app_launcher import launch_target
@@ -823,10 +828,19 @@ class WindowActions:
             raise RuntimeError("Position outside the target window or covered; no click sent")
 
     async def run(self, binding, config, stop=None, *, hold=False, resume_switch=False):
-        if self.current:
-            self.current.set()
-        own = threading.Event()
-        self.current = own
+        intensity = action_id(binding).startswith("intensity_")
+        if self.current and intensity and self.current is self.intensity_run and not self.current.is_set():
+            # Quick ERG presses add up: this one waits for the previous clicks instead of cutting them.
+            own = self.current
+        else:
+            if self.current:
+                self.current.set()
+            own = threading.Event()
+            self.current = own
+            self.intensity_run = own if intensity else None
+            self.intensity_waiting = 0
+        if intensity:
+            self.intensity_waiting += 1
         combined = Cancellation(own,stop or threading.Event())
         # A continuous hold passes the same stop event for every repeat of one press.
         press = stop if hold and action_id(binding) in ("seek_back","seek_forward") else None
@@ -857,7 +871,10 @@ class WindowActions:
         finally:
             self.workers.discard(worker)
             if self.current is own:
-                self.current = None
+                if intensity:
+                    self.intensity_waiting -= 1
+                if not intensity or not self.intensity_waiting:
+                    self.current = None
 
     async def close(self):
         self.held_target = None

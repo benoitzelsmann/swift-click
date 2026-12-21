@@ -6,7 +6,7 @@ import json
 import subprocess
 import sys
 import time
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 # The helper's message when the browser exposes no tab strip, as in a fullscreen video.
 TABS_HIDDEN = 'Browser tabs are unavailable'
@@ -22,6 +22,16 @@ def supported(path):
         return mac_browser.supported(path)
     from swift_click.core.destinations import WINDOWS_BROWSERS
     return Path(path).name.casefold() in WINDOWS_BROWSERS
+
+
+def supported_elsewhere(path):
+    """A browser of the other system, in settings brought from a Mac to Windows or back: kept as
+    saved, it only has to be selected again to be used here."""
+    if sys.platform == 'darwin':
+        from swift_click.core.destinations import WINDOWS_BROWSERS
+        return PureWindowsPath(path).name.casefold() in WINDOWS_BROWSERS
+    from swift_click.system import mac_browser
+    return path.endswith('.app') and mac_browser.supported(path)
 
 
 def unsupported_message():

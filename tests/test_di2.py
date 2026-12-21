@@ -159,6 +159,40 @@ class ButtonModeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(client.writes[-len(etube.SESSION_OPENER) - 1:],
                          [*etube.SESSION_OPENER, *etube.SESSION_CLOSER])
 
+    async def test_stopping_during_the_opener_finishes_it_then_closes(self):
+        link = Di2Link(owner()[0], Mock())
+        client = FakeDi2()
+        half = asyncio.Event()
+        send = client.write_gatt_char
+
+        async def write(characteristic, data, response=True):
+            await send(characteristic, data, response)
+            if client.writes[-1] == etube.SESSION_OPENER[17]:
+                half.set()
+                await asyncio.sleep(.02)
+        client.write_gatt_char = write
+        opening = asyncio.create_task(link.open_button_mode(client, asyncio.Event()))
+        await half.wait()
+        opening.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await opening
+        self.assertEqual(client.writes[-len(etube.SESSION_OPENER) - 1:],
+                         [*etube.SESSION_OPENER, *etube.SESSION_CLOSER])
+
+    async def test_refused_opener_write_still_closes(self):
+        link = Di2Link(owner()[0], Mock())
+        client = FakeDi2()
+        send = client.write_gatt_char
+
+        async def write(characteristic, data, response=True):
+            if (characteristic, data) == etube.SESSION_OPENER[18]:
+                raise RuntimeError("write refused")
+            await send(characteristic, data, response)
+        client.write_gatt_char = write
+        with self.assertRaisesRegex(RuntimeError, "write refused"):
+            await link.open_button_mode(client, asyncio.Event())
+        self.assertEqual(client.writes[-2:], [etube.SESSION_OPENER[17], *etube.SESSION_CLOSER])
+
     async def test_no_closing_command_once_the_link_dropped(self):
         async def dropped(disconnect):
             disconnect()

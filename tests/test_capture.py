@@ -78,6 +78,8 @@ class CaptureSettingsTests(unittest.TestCase):
         self.assertFalse(replay_assigned(config))  # Double is off by default.
         config["enabled"]["b"]["double"] = True
         self.assertTrue(replay_assigned(config))
+        config["devices"] = "di2"  # Nobody can press the Click's B.
+        self.assertFalse(replay_assigned(config))
 
 
 class ReplayBufferTests(unittest.TestCase):
@@ -133,6 +135,23 @@ class CaptureDispatchTests(unittest.IsolatedAsyncioTestCase):
 
 
 class CaptureServiceTests(unittest.IsolatedAsyncioTestCase):
+    async def test_a_cancelled_press_does_not_cut_the_capture(self):
+        from swift_click.system.screen_capture import CaptureService
+        service = CaptureService(mock.Mock())
+        started, saved = asyncio.Event(), asyncio.Event()
+
+        async def save(_config):
+            started.set()
+            await asyncio.sleep(.02)
+            saved.set()
+        service.save_replay = save
+        press = asyncio.create_task(service.run("capture_replay", copy.deepcopy(DEFAULT)))
+        await started.wait()
+        press.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await press
+        await asyncio.wait_for(saved.wait(), 5)
+
     async def test_missing_mywhoosh_is_explained_and_screen_needs_no_game(self):
         from swift_click.system.screen_capture import CaptureService
         service = CaptureService(mock.Mock())

@@ -164,7 +164,7 @@ class MainWindow(QMainWindow):
         self.refresh()
 
     def load_networks(self):
-        preferred = local_ip()
+        chosen = self.network.currentData()  # Kept while its adapter is still there.
         self.network.clear()
         seen = set()
         for adapter in ifaddr.get_adapters():
@@ -180,7 +180,9 @@ class MainWindow(QMainWindow):
             self.network.addItem(
                 "No local network. Connect to Wi-Fi or Ethernet", None
             )
-        index = self.network.findData(preferred)
+        index = self.network.findData(chosen) if chosen else -1
+        if index < 0:
+            index = self.network.findData(local_ip())
         if index >= 0:
             self.network.setCurrentIndex(index)
 
@@ -480,6 +482,8 @@ class MainWindow(QMainWindow):
         try:
             self.message("Restoring the app link…")
             await self.stop_link(keep_requested=True)
+            if not self.link_requested:
+                return  # Stopped by the rider meanwhile.
             self.shifter.reset()
             self.load_networks()
             if self.network.currentData():
@@ -539,7 +543,7 @@ class MainWindow(QMainWindow):
         """Timer refresh: at once when live state changed, otherwise once a second."""
         if not self.closing:
             controller = self.controller
-            self.capture.maintain(controller.config, bool(controller.task and not controller.task.done()))
+            self.capture.maintain(controller.config, bool(controller.task and not controller.task.done()) or controller.di2.running)
         if self.isMinimized():
             return
         if self.refresh_token() != self.refreshed_token or time.monotonic() - self.refreshed_at >= 1:

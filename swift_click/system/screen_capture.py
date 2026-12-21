@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from swift_click.core.settings import action_id, role_ref
+from swift_click.core.settings import action_id, active_keys, role_ref
 
 LOG = logging.getLogger("swift_click.capture")
 REPLAY_SECONDS = 30
@@ -62,9 +62,9 @@ def output_path(folder, kind, suffix, now=None):
 
 def replay_assigned(config):
     """True when an enabled press saves the last 30 seconds: only then are frames kept."""
-    enabled = config.get("enabled", {})
+    enabled, buttons = config.get("enabled", {}), config.get("buttons", {})
     return any(action_id(binding) == "capture_replay" and enabled.get(key, {}).get(kind, kind == "short")
-               for key, gestures in config.get("buttons", {}).items() for kind, binding in gestures.items())
+               for key in active_keys(config) for kind, binding in buttons.get(key, {}).items())
 
 
 class ReplayBuffer:
@@ -287,6 +287,7 @@ class CaptureService:
         self.badge = badge
         self.on_change = on_change or (lambda: None)
         self.lock = asyncio.Lock()
+        self.work = set()
         self.pipeline = None
         self.recorder = None
         self.recording_path = None
@@ -605,6 +606,20 @@ class CaptureService:
     # Actions ---------------------------------------------------------------------
 
     async def run(self, action, config):
+        """Carry out a capture action to its end, even if the press that asked for it is cancelled
+        (the controller drops, or another press fails): a cancelled start or stop would leave a
+        recording without its badge, and a cancelled save would lose the last 30 seconds."""
+        work = asyncio.ensure_future(self.perform(action, config))
+        self.work.add(work)
+        work.add_done_callback(self.finished)
+        return await asyncio.shield(work)
+
+    def finished(self, work):
+        self.work.discard(work)
+        if not work.cancelled() and work.exception() is not None:
+            LOG.info("Capture action failed: %s", work.exception())
+
+    async def perform(self, action, config):
         async with self.lock:
             if action == "capture_screenshot":
                 return await self.screenshot(config)
@@ -620,6 +635,8 @@ class CaptureService:
 
     async def shutdown(self):
         """Finish the open recording so its file is playable, then release everything."""
+        if self.work:
+            await asyncio.wait(set(self.work), timeout=20)
         if self.recorder is not None:
             await self.stop_recording()
         self.replay_wanted = False

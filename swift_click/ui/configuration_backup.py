@@ -41,6 +41,8 @@ def restore_backup(controller, configuration):
     if not address_usable(restored["address"]):
         # Saved on the other system (MAC address vs macOS UUID): find the controller again.
         restored["address"] = ""
+    if not address_usable(restored["di2"]["address"]):
+        restored["di2"]["address"] = ""
     if controller.connected or (controller.task and not controller.task.done()) or controller.oad_pending or controller.windows.lock.locked():
         raise ValueError("Disconnect the controller before restoring a backup.")
     directory = config_dir() / "backups"

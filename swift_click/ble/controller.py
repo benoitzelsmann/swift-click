@@ -305,6 +305,9 @@ class Controller:
             # Settings restored from another system name the controller differently.
             self.config["address"] = ""
             self.event("Controller saved on another system: find it again")
+        if not address_usable(self.config["di2"]["address"]):
+            self.config["di2"]["address"] = ""
+            self.event("Di2 saved on another system: find it again")
         self.state = "Ready · click Connect"
         self.connected = False
         self.model = self.config.get("model", "click_v2_right")
@@ -746,6 +749,9 @@ class Controller:
         # Keep link monitoring independent of action delivery; react immediately to
         # disconnects or failed writes and clean up every task before reconnect.
         self.maintenance_change = asyncio.Event()
+        # The switch may have changed while the link was being set up.
+        if (self.maintenance_allowed and not self.oad_attempted) or (self.monitor_oad and not self.maintenance_allowed):
+            self.maintenance_change.set()
         tasks = [asyncio.create_task(self.check_connection(client)),
                  asyncio.create_task(self.receive()),
                  asyncio.create_task(disconnected.wait()),

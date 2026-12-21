@@ -1,3 +1,5 @@
+import copy
+import sys
 import unittest
 from unittest import mock
 
@@ -79,6 +81,19 @@ class AddressTest(unittest.TestCase):
     def test_uuid_is_foreign_on_windows(self):
         self.assertTrue(address_usable(self.MAC, "win32"))
         self.assertFalse(address_usable(self.UUID, "win32"))
+
+    def test_a_browser_saved_on_the_other_system_does_not_refuse_the_settings(self):
+        from swift_click.core.settings import DEFAULT, validate
+        for platform, path in (("darwin", r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
+                               ("win32", "/Applications/Safari.app")):
+            config = copy.deepcopy(DEFAULT)
+            config["windows"]["video"] = {"path": path, "title": "YouTube", "kind": "website",
+                                          "url": "https://www.youtube.com/"}
+            with mock.patch.object(sys, "platform", platform):
+                self.assertEqual(validate(config)["windows"]["video"]["path"], path)
+                config["windows"]["video"]["path"] = "notepad.exe"
+                with self.assertRaises(ValueError):
+                    validate(config)
 
     def test_empty_address_is_kept(self):
         self.assertTrue(address_usable("", "darwin"))

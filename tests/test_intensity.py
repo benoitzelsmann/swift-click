@@ -1,7 +1,9 @@
 """MyWhoosh ERG intensity: find the − / + bar at press time, then click inside MyWhoosh."""
+import asyncio
 import threading
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from PySide6.QtGui import QImage, QPainter
 
@@ -152,6 +154,21 @@ class IntensityClickTests(WindowTests):
         with self.assertRaises(RuntimeError):
             await self.service.run("intensity_down", self.config)
         self.mouse.assert_not_called()
+
+    async def test_quick_presses_add_up_and_another_action_cancels_them_all(self):
+        self.config["navigation"]["intensity_clicks"] = 3
+        with patch("swift_click.system.window_actions.INTENSITY_CLICK_GAP", .02):
+            self.assertEqual(await asyncio.gather(*(self.service.run("intensity_up", self.config) for _ in range(4))),
+                             [True] * 4)
+            self.assertEqual(self.mouse.call_count, 12)
+            self.assertIsNone(self.service.current)
+            self.mouse.reset_mock()
+            self.config["navigation"]["intensity_clicks"] = 10
+            presses = [asyncio.create_task(self.service.run("intensity_up", self.config)) for _ in range(2)]
+            await asyncio.sleep(.05)
+            self.assertTrue(await self.service.run("switch_windows", self.config))
+            self.assertEqual(await asyncio.gather(*presses), [False, False])
+            self.assertLess(self.mouse.call_count, 10)
 
 
 # Only the intensity cases run from this module; the inherited suite runs from its own file.
