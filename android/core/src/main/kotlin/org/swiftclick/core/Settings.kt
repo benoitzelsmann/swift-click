@@ -111,32 +111,46 @@ class Settings private constructor(val json: JsonObject) {
             val idle = fields["idle_recovery_s"]?.int() ?: 45
             if (idle != 0 && idle !in 30..55) throw SettingsError("Invalid Bluetooth reconnection interval")
             fields["idle_recovery_s"] = JsonPrimitive(idle)
-            for (section in listOf("buttons", "enabled")) {
-                val keys = fields[section] as? JsonObject ?: throw SettingsError("All buttons must be configured")
-                val cleaned = keys.filterKeys { it != "di2_left_sat" && it != "di2_right_sat" }
-                if (cleaned.keys != Keys.ALL.toSet()) throw SettingsError("All buttons must be configured")
-                fields[section] = JsonObject(cleaned)
-            }
-            for ((key, gestures) in fields["buttons"]!!.jsonObject) {
-                val map = gestures as? JsonObject ?: throw SettingsError("Invalid button assignments")
-                for (gesture in Gesture.entries) {
-                    val binding = bindingOf(map[gesture.id] ?: throw SettingsError("Invalid button assignments"))
-                    if (!Actions.allowed(gesture, binding.action)) throw SettingsError("Action not allowed for this gesture: $key")
-                }
-            }
-            for ((_, flags) in fields["enabled"]!!.jsonObject) {
-                val map = flags as? JsonObject ?: throw SettingsError("Invalid gesture settings")
-                if (Gesture.entries.any { map[it.id]?.bool() == null }) throw SettingsError("Invalid gesture settings")
-            }
-            val profiles = (fields["profiles"] as? JsonObject ?: JsonObject(emptyMap())).filter { (id, profile) ->
-                runCatching { UUID.fromString(id) }.isSuccess && profile is JsonObject &&
-                    profile["app"]?.str() in RidingApp.APPS &&
-                    (profile["name"]?.str()?.trim()?.length ?: 0) in 1..PROFILE_NAME_MAX
-            }
+            fields += cleanedAssignments(fields)
+            checkAssignments(fields["buttons"]!!.jsonObject, fields["enabled"]!!.jsonObject)
+            // A stored configuration becomes the live one when it is chosen: one that could not be read
+            // back then would make the whole file unreadable, so it is checked here.
+            val profiles = (fields["profiles"] as? JsonObject ?: JsonObject(emptyMap())).mapNotNull { (id, profile) ->
+                if (runCatching { UUID.fromString(id) }.isFailure || profile !is JsonObject ||
+                    profile["app"]?.str() !in RidingApp.APPS ||
+                    (profile["name"]?.str()?.trim()?.length ?: 0) !in 1..PROFILE_NAME_MAX) return@mapNotNull null
+                runCatching {
+                    val assignments = cleanedAssignments(profile)
+                    checkAssignments(assignments.getValue("buttons"), assignments.getValue("enabled"))
+                    id to JsonObject(profile + assignments)
+                }.getOrNull()
+            }.toMap()
             fields["profiles"] = JsonObject(profiles)
             if (fields["profile"]?.str() !in profiles) fields["profile"] = JsonPrimitive("")
             fields["schema"] = JsonPrimitive(SCHEMA)
             return Settings(JsonObject(fields))
+        }
+
+        /** Every button of "buttons" and "enabled", without the Di2 satellite keys of older versions. */
+        private fun cleanedAssignments(from: Map<String, JsonElement>) = listOf("buttons", "enabled").associateWith { section ->
+            val keys = from[section] as? JsonObject ?: throw SettingsError("All buttons must be configured")
+            val cleaned = keys.filterKeys { it != "di2_left_sat" && it != "di2_right_sat" }
+            if (cleaned.keys != Keys.ALL.toSet()) throw SettingsError("All buttons must be configured")
+            JsonObject(cleaned)
+        }
+
+        private fun checkAssignments(buttons: JsonObject, enabled: JsonObject) {
+            for ((key, gestures) in buttons) {
+                val map = gestures as? JsonObject ?: throw SettingsError("Invalid button assignments")
+                for (gesture in Gesture.entries) {
+                    val binding = bindingOf(map[gesture.id] ?: throw SettingsError("Invalid button assignments"))
+                    if (!Actions.readable(gesture, binding.action)) throw SettingsError("Action not allowed for this gesture: $key")
+                }
+            }
+            for ((_, flags) in enabled) {
+                val map = flags as? JsonObject ?: throw SettingsError("Invalid gesture settings")
+                if (Gesture.entries.any { map[it.id]?.bool() == null }) throw SettingsError("Invalid gesture settings")
+            }
         }
 
         /** Ready-to-ride assignments (swift_click/core/profiles.py), without what Android cannot do. */

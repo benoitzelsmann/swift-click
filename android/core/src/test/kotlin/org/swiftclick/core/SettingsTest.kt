@@ -41,6 +41,28 @@ class SettingsTest {
         assertThrows(SettingsError::class.java) { Settings.parse(badHold) }
     }
 
+    /** A file from a newer Swift Click on the computer keeps its new actions, live or in a stored configuration. */
+    @Test fun actionsOfANewerVersionAreKept() {
+        val (settings, first) = Settings.defaults().assign("y", Gesture.LONG, "obc_pause").createProfile("One", RidingApp.MYWHOOSH)
+        val (two, _) = settings.createProfile("Two", RidingApp.MYWHOOSH)
+        val newer = Settings.parse(two.toText().replace("\"obc_pause\"", "\"menu_select\""))
+        assertEquals("menu_select", newer.binding("y", Gesture.LONG).action)
+        val chosen = Settings.parse(newer.activateProfile(first).toText())
+        assertEquals("menu_select", chosen.binding("y", Gesture.LONG).action)
+        assertFalse("menu_select" in Actions.ANDROID)
+        assertThrows(SettingsError::class.java) { chosen.assign("y", Gesture.LONG, "menu_select") }
+    }
+
+    /** A stored configuration that could not be used is left out instead of breaking the file once chosen. */
+    @Test fun aBrokenStoredConfigurationIsLeftOut() {
+        val (settings, id) = Settings.defaults().createProfile("One", RidingApp.MYWHOOSH)
+        val broken = settings.json + ("profiles" to kotlinx.serialization.json.JsonObject(mapOf(id to
+            kotlinx.serialization.json.JsonObject(settings.json.getValue("profiles").jsonObject.getValue(id).jsonObject - "buttons"))))
+        val read = Settings.validate(kotlinx.serialization.json.JsonObject(broken))
+        assertTrue(read.profiles().isEmpty())
+        assertEquals("", read.activeProfileId)
+    }
+
     @Test fun assigningTurnsTheGestureOn() {
         val settings = Settings.defaults().assign("y", Gesture.LONG, "obc_pause")
         assertTrue(settings.enabled("y", Gesture.LONG))

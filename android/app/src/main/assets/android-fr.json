@@ -21,6 +21,7 @@
   "Choose your riding app first": "Choisissez d’abord votre appli vélo",
   "{label} is not available on Android yet": "{label} n’est pas encore disponible sur Android",
   "computer only": "sur ordinateur",
+  "Newer action": "Action plus récente",
   "Saved settings could not be read: defaults restored ({error})": "Les réglages enregistrés n’ont pas pu être lus : réglages par défaut rétablis ({error})",
   "Settings could not be saved": "Les réglages n’ont pas pu être enregistrés",
   "Long": "Long",

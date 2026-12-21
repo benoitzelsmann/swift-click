@@ -1,6 +1,7 @@
 package org.swiftclick.android.screen
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.util.Log
 import kotlinx.coroutines.delay
@@ -86,11 +87,12 @@ class ScreenActions(private val context: Context) {
         if (!touch.tap(x, y)) throw IllegalStateException("The touch was cancelled")
     }
 
-    /** The point, or the reason; a missed picture is kept so the riding app's look can be measured again. */
+    /** The point, or the reason. A debug build also keeps the missed picture, to measure the riding app's look
+     *  again; a released one never keeps what is on screen (docs/PRIVACY.md). */
     private fun <T> found(view: Pixels, action: String, locate: () -> T): T = try {
         locate()
     } catch (e: IllegalStateException) {
-        keep(view, action)
+        if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) keep(view, action)
         throw e
     }
 

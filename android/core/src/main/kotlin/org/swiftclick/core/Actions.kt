@@ -62,7 +62,10 @@ object Actions {
     fun label(action: String, app: String? = null): String =
         if (app == RidingApp.INCYCLIST && action == "obc_difficulty_up") "Intensity +"
         else if (app == RidingApp.INCYCLIST && action == "obc_difficulty_down") "Intensity −"
-        else LABELS[action] ?: action
+        else LABELS[action] ?: "Newer action"
 
     fun allowed(gesture: Gesture, action: String) = action in ALL && (gesture != Gesture.HOLD || action in REPEATABLE)
+
+    /** In a saved file, an action this version does not know (a newer Swift Click on the computer) is kept, not carried out. */
+    fun readable(gesture: Gesture, action: String) = action !in ALL || allowed(gesture, action)
 }
