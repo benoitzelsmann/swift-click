@@ -158,11 +158,12 @@ Next interval, Previous interval, Difficulty + and −, U-turn, Camera view, HUD
 control. Swift Click offers only the buttons the connected app announces; with no app connected
 it uses the list the last app sent. Brake and steering can stay down on a continuous hold.
 Junctions and ERG intensity read MyWhoosh's window: they are offered only with MyWhoosh.
-MyWhoosh has no controller command for its **U-turn** either: Swift Click opens the ☰ bar at the
-bottom of the ride, presses U-turn and closes the bar again. MyWhoosh must be visible on this computer.
 Incyclist takes gears, Difficulty + and − (named **Intensity + / −** there: the workout's
 intensity, or the power outside a workout, 5 W per press) and Next / Previous interval; it has no
 steering, so Move left / right is not offered with it.
+
+MyWhoosh has no controller command for its **U-turn**: Swift Click opens the ☰ bar at the
+bottom of the ride, presses U-turn and closes the bar again. MyWhoosh must be visible on this computer.
 
 Choose the app on the **Riding app** page, under *Which app do you ride with?*:
 
