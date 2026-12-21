@@ -49,7 +49,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
@@ -261,15 +260,6 @@ fun IconAction(icon: ImageVector, label: String, enabled: Boolean = true, danger
     }
 }
 
-/** QPushButton#link */
-@Composable
-fun LinkButton(text: String, onClick: () -> Unit, enabled: Boolean = true, danger: Boolean = false) {
-    val p = palette
-    Text(text, Modifier.clip(ButtonShape).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 4.dp, vertical = 8.dp),
-        color = when { !enabled -> p.disabled; danger -> p.danger; else -> p.accent },
-        style = MaterialTheme.typography.labelLarge)
-}
-
 /** QPushButton#choice: subtle until chosen, then the selection blue with an accent border. */
 @Composable
 fun Choice(
@@ -413,9 +403,6 @@ fun SettingRow(label: String, content: @Composable () -> Unit) {
         content()
     }
 }
-
-@Composable
-fun Surfaced(content: @Composable () -> Unit) = Surface(color = palette.canvas, content = content)
 
 /** A numbered step; once done its number turns into a green check. */
 @Composable

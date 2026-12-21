@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="touch_service_summary">Touche l\'appli de vélo sur ce téléphone quand vous appuyez sur un bouton de la manette.</string>
-    <string name="touch_service_description">Swift Click n\'utilise ce service que lorsque vous appuyez sur un bouton de votre manette associé à une action à l\'écran : il touche une flèche de jonction, un bouton + ou − de l\'ERG ou une position enregistrée, ou fait une capture d\'écran. Pour trouver les boutons de jonction et d\'ERG, il lit une image de l\'écran à ce moment-là, sur le téléphone ; rien n\'est gardé ni envoyé nulle part. Il ne lit ni ce que vous tapez ni ce qu\'affichent les autres applis.</string>
+    <string name="touch_service_description">Swift Click n\'utilise ce service que lorsque vous appuyez sur un bouton de votre manette associé à une action à l\'écran : il touche une flèche d\'intersection, un bouton + ou − de l\'ERG ou une position enregistrée, ou fait une capture d\'écran. Pour trouver les boutons d\'intersection et d\'ERG, il lit une image de l\'écran à ce moment-là, sur le téléphone ; rien n\'est gardé ni envoyé nulle part. Il ne lit ni ce que vous tapez ni ce qu\'affichent les autres applis.</string>
     <string name="media_access_label">Swift Click : recul et avance vidéo</string>
 </resources>

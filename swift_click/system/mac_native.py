@@ -9,7 +9,6 @@ Posting events and reading other windows need the Accessibility permission;
 window titles and screen capture need Screen Recording. See permissions().
 """
 import subprocess
-import sys
 import time
 from dataclasses import dataclass
 
@@ -44,16 +43,6 @@ MODIFIER_LABELS = {"ctrl": "Control", "alt": "Option", "shift": "Shift", "win": 
 MEDIA_KEYS = {"volume_up": 0, "volume_down": 1, "volume_mute": 7,
               "media_play_pause": 16, "media_next": 17, "media_previous": 18}
 HELD_KEYS = {"seek_back": 0x7B, "seek_forward": 0x7C, "steer_left": 0x00, "steer_right": 0x02}
-
-SETTINGS_URLS = {
-    "accessibility": "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility",
-    "screen": "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
-    "bluetooth": "x-apple.systempreferences:com.apple.preference.security?Privacy_Bluetooth",
-}
-
-
-def is_mac():
-    return sys.platform == "darwin"
 
 
 def media_event_data(key, down):
@@ -102,10 +91,6 @@ def screen_capture_allowed(prompt=False):
 
 def permissions():
     return {"accessibility": accessibility_trusted(), "screen": screen_capture_allowed()}
-
-
-def open_settings(pane):
-    subprocess.Popen(["/usr/bin/open", SETTINGS_URLS[pane]])
 
 
 # Keyboard ---------------------------------------------------------------------

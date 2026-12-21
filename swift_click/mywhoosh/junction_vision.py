@@ -100,11 +100,6 @@ def tile_colour(pixels, width, height, stride, step, x0, y0, x1, y1):
     return tuple(c / len(values) for c in colour)
 
 
-def on_tile(pixels, width, height, stride, step, x0, y0, x1, y1):
-    """An arrow sits on a flat tile: the margin just around it is even and not white."""
-    return tile_colour(pixels, width, height, stride, step, x0, y0, x1, y1) is not None
-
-
 def is_chosen(colour):
     """The way the rider will take has a blue-violet tile (about #6A52D6), the others grey."""
     r, g, b = colour

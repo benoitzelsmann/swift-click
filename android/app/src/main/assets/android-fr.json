@@ -89,7 +89,7 @@
   "Where does {app} run?": "Où tourne {app} ?",
   "On this phone": "Sur ce téléphone",
   "On another device": "Sur un autre appareil",
-  "Swift Click and {app} both run on this phone: the controller drives {app} here, and the actions on the phone's screen (taps, junctions, ERG) are available.": "Swift Click et {app} tournent tous les deux sur ce téléphone : la manette pilote {app} ici, et les actions sur l'écran du téléphone (touchers, jonctions, ERG) sont disponibles.",
+  "Swift Click and {app} both run on this phone: the controller drives {app} here, and the actions on the phone's screen (taps, junctions, ERG) are available.": "Swift Click et {app} tournent tous les deux sur ce téléphone : la manette pilote {app} ici, et les actions sur l'écran du téléphone (touchers, intersections, ERG) sont disponibles.",
   "{app} runs on a computer, a tablet or a TV on the same Wi-Fi as this phone. The phone takes the place of Swift Click on the computer: no need to install it there.": "{app} tourne sur un ordinateur, une tablette ou une TV, sur le même Wi-Fi que ce téléphone. Le téléphone remplace Swift Click sur l'ordinateur : inutile de l'y installer.",
   "Start the session (button below).": "Démarrez la séance (bouton en bas).",
   "Open {app} on this phone.": "Ouvrez {app} sur ce téléphone.",
