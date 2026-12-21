@@ -29,7 +29,8 @@ accepts, which Swift Click remembers in its local interface preferences.
 
 Junction actions read a small band of the MyWhoosh window only when you press the
 assigned gesture, to find the direction tiles and their arrows. ERG intensity actions
-read the MyWhoosh window the same way, to find the − and + buttons of the Intensity bar. The pixels are
+read the MyWhoosh window the same way, to find the − and + buttons of the Intensity bar.
+Menu actions and U-turn read it too, to find the buttons and cards of the page. The pixels are
 analysed in memory on your PC and discarded immediately; nothing is saved or sent.
 
 Capture actions (Screenshot, Start / stop recording, Save last 30 seconds) save PNG

@@ -2,7 +2,8 @@
 
 5.0.0 is released for Windows, with an unsigned installer, for macOS on Apple Silicon, with a
 disk image that is not notarized, and for Android, with a signed APK outside the Play Store. It
-follows 4.3.0, adds the Android app and improves MyWhoosh junction and ERG intensity detection.
+follows 4.3.0, adds the Android app and improves MyWhoosh junction and ERG intensity detection,
+and moves through MyWhoosh's menus on Windows.
 The following separates implemented features, completed checks and hardware qualification still
 in progress. Android has [its own section](#android).
 
@@ -22,6 +23,8 @@ in progress. Android has [its own section](#android).
 | Websites | Existing Edge, Chrome, Brave, Vivaldi and Opera tabs (Safari, Chrome, Edge and Brave on a Mac) identified by their address, not the video title; several matches ask for a choice |
 | Routines | Simple actions plus ordered open, activate, minimize, normal close, switch, click, seek and wait steps; routines cannot close or minimize MyWhoosh |
 | Steering | OpenBikeControl Steer Left/Right when the app announces them; with MyWhoosh only, A / D keys with MyWhoosh in front otherwise |
+| MyWhoosh menus (Windows) | Reads the page on screen, draws a frame around the chosen element and clicks it on **Menu select**. Checked on captures of MyWhoosh's pages at 1280×720 to 3840×2160; not offered on a Mac yet |
+| MyWhoosh U-turn | Opens the ☰ bar, clicks U-turn, closes the bar |
 | MyWhoosh junctions | Reads the on-screen direction tiles at press time and clicks the matching arrow inside MyWhoosh, then checks that MyWhoosh took the choice and clicks once more if not; *Next direction* picks the way after the chosen one. Tested with MyWhoosh 5.7.0; found at any Windows display scale and with the elevation profile open |
 | MyWhoosh ERG intensity | Finds the Intensity bar at press time and clicks − or + inside MyWhoosh, 1 to 10 clicks per press; checked in live MyWhoosh 5.7.0 ERG workouts |
 | Screenshots and recordings | Qt Multimedia, bundled; no Xbox Game Bar needed. PNG screenshots, H.264 MP4 up to 30 fps at native resolution without sound (hardware encoding through Windows Media Foundation when available), last 30 seconds kept in memory at 720p. MyWhoosh window (also when covered) or the entire screen; a minimized MyWhoosh or one on another virtual desktop cannot be captured. Simple, Double and Long only. The REC badge is excluded from captures (Windows 10 2004 or later, covered by the 22H2 requirement). On macOS it needs the Screen Recording permission |
