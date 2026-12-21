@@ -227,6 +227,39 @@ class RouteTransportTests(unittest.IsolatedAsyncioTestCase):
         self.shifter.shift.assert_not_awaited()
         self.assertEqual(self.controller.last_command, "Sent as a keyboard arrow")
 
+    async def test_buttons_mywhoosh_only_shows_are_pressed_on_its_screen(self):
+        self.shifter.supports.return_value = False  # MyWhoosh does not announce U-turn.
+        self.assertTrue(await self.controller.emit("a", "short", "obc_u_turn"))
+        self.assertEqual(self.controller.windows.run.await_args.args[0], "obc_u_turn")
+        self.shifter.shift.assert_not_awaited()
+        self.assertEqual(self.controller.last_command, "Action completed")
+        # An app that takes it by the network gets it there.
+        self.shifter.supports.return_value = True
+        self.assertTrue(await self.controller.emit("a", "short", "obc_u_turn"))
+        self.shifter.shift.assert_awaited_once()
+        self.assertEqual(self.controller.windows.run.await_count, 1)
+
+    async def test_gears_step_through_a_menu_while_its_frame_is_up(self):
+        from swift_click.mywhoosh.menu_navigation import NoMenu
+        self.shifter.supports.return_value = True
+        self.controller.windows.menu_showing = lambda: True
+        self.assertTrue(await self.controller.emit("y", "short", "shift_up"))
+        self.assertEqual(self.controller.windows.run.await_args.args[0], "menu_up")
+        self.shifter.shift.assert_not_awaited()
+        self.assertIn("Menu up", self.controller.events[0])
+        # The ride is back under a frame left up: the frame goes and the gear changes.
+        self.controller.windows.run.side_effect = NoMenu("No MyWhoosh menu on screen")
+        self.assertTrue(await self.controller.emit("b", "short", "shift_down"))
+        self.controller.windows.menu.hide.assert_called_once()
+        self.shifter.shift.assert_awaited_once()
+
+    async def test_gears_shift_when_no_menu_frame_is_up(self):
+        self.shifter.supports.return_value = True
+        self.controller.windows.menu_showing = lambda: False
+        self.assertTrue(await self.controller.emit("y", "short", "shift_up"))
+        self.shifter.shift.assert_awaited_once()
+        self.controller.windows.run.assert_not_awaited()
+
     async def test_failed_network_direction_is_reported(self):
         self.shifter.supports.return_value = True
         self.shifter.shift.return_value = False

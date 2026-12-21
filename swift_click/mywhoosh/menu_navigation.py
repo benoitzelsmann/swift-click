@@ -39,6 +39,16 @@ SCROLL_NOTCHES = 40
 SIDEWAYS_LEAST = 1.
 
 
+# On a menu page the ride's own buttons step through it, without a Navigation configuration:
+# the junction buttons always (they find no junction there), the gears once the frame shows.
+STAND_INS = {"junction_left": "menu_left", "junction_right": "menu_right", "junction_straight": "menu_select",
+             "junction_next": "menu_right", "shift_up": "menu_up", "shift_down": "menu_down"}
+
+
+class NoMenu(RuntimeError):
+    """No menu page on screen: a ride, most likely."""
+
+
 class MenuNavigator:
     def __init__(self, highlight=None, clock=time.monotonic):
         # highlight(rect) shows the frame around a screen rectangle; highlight(None) hides it.
@@ -82,7 +92,7 @@ class MenuNavigator:
     def read(self, look):
         page = look()
         if not page.is_menu:
-            raise RuntimeError("No MyWhoosh menu on screen")
+            raise NoMenu("No MyWhoosh menu on screen")
         self.page = page
         return page
 

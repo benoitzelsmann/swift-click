@@ -206,6 +206,32 @@ class MenuActionTests(WindowTests):
         self.native.active = 30  # another window in front
         self.assertFalse(self.service.menu_in_sight())
 
+    async def test_junction_buttons_step_through_a_menu_page(self):
+        looked = []
+        self.service.junction = lambda client: looked.append(client) or []
+        await self.service.run("junction_right", self.config)  # no junction: the menu's frame shows
+        self.assertEqual(len(looked), 1)
+        self.assertEqual(self.frames[-1][:2], (1500, 900))
+        # Once the frame is up, they go straight to the menu.
+        self.mouse.side_effect = lambda point, stop, guard=None: self.pages.append(self.detail)
+        await self.service.run("junction_straight", self.config)
+        self.assertEqual(len(looked), 1)
+        (point, _), _ = self.mouse.call_args
+        self.assertEqual(point["name"], "MyWhoosh menu")
+
+    async def test_no_junction_on_a_ride_is_still_said(self):
+        from tests.test_menu_vision import Canvas
+        canvas = Canvas(colour=(90, 140, 200))
+        for y in range(0, 1080, 30):
+            for x in range(0, 1920, 40):
+                canvas.box(x, y, 40, 30, ((x * 7 + y * 3) % 200 + 30, (x * 3 + y * 11) % 200 + 30, (x + y * 5) % 200 + 30))
+        self.pages = [canvas.page()]
+        self.service.junction = lambda client: []
+        with self.assertRaisesRegex(RuntimeError, "No junction buttons on screen"):
+            await self.service.run("junction_left", self.config)
+        self.mouse.assert_not_called()
+        self.assertFalse(self.service.menu_showing())
+
     async def test_covered_menu_sends_no_click(self):
         await self.service.run("menu_down", self.config)
         self.native.visible = False

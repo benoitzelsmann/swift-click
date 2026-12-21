@@ -27,7 +27,9 @@ from collections import deque
 
 from bleak import BleakClient, BleakScanner
 
+from swift_click.core import riding_app
 from swift_click.core.paths import config_dir, install_root
+from swift_click.mywhoosh.ride_bar import ACTIONS as RIDE_BUTTONS
 from swift_click.system.media_controls import MEDIA_KEYS, send_media_key
 from swift_click.ble.oad import cancel_session, image_status, open_session
 from swift_click.core.settings import (
@@ -348,6 +350,20 @@ class Controller:
         LOG.info(text)
         self.events.appendleft(time.strftime("%H:%M:%S") + " · " + text)
 
+    async def menu_stand_in(self, action, kind, stop):
+        """A gear press while the menu frame is up steps through the menu instead: the menu action
+        done, False when cancelled, None to shift as usual (no frame, or no menu page any more)."""
+        from swift_click.mywhoosh.menu_navigation import STAND_INS, NoMenu
+        showing = getattr(self.windows, "menu_showing", None)
+        if not action.startswith("shift_") or kind == "hold" or showing is None or showing() is not True:
+            return None
+        try:
+            done = await self.windows.run(STAND_INS[action], copy.deepcopy(self.config), stop)
+        except NoMenu:
+            self.windows.menu.hide()
+            return None
+        return STAND_INS[action] if done else False
+
     async def emit(self, key, kind, binding, stop=None):
         stop = stop if stop is not None else threading.Event()
         action = action_id(binding)
@@ -355,7 +371,12 @@ class Controller:
         try:
             if stop.is_set() or self.input_suspended:
                 return False
-            if action in MEDIA_KEYS:
+            stand_in = await self.menu_stand_in(action, kind, stop)
+            if stand_in:
+                ident, label = ACTIONS[stand_in]
+            elif stand_in is False:
+                return True
+            elif action in MEDIA_KEYS:
                 def send():
                     if not stop.is_set():
                         send_media_key(action)
@@ -390,6 +411,11 @@ class Controller:
                             "menu_up","menu_down","menu_left","menu_right","menu_select","menu_back"):
                 completed = await self.windows.run(binding,copy.deepcopy(self.config),stop,hold=kind == "hold" and not getattr(stop,"released",False))
                 if not completed:
+                    return True
+            elif action in RIDE_BUTTONS and riding_app.current() == riding_app.MYWHOOSH and self.shifter.supports(ident) is not True:
+                # MyWhoosh takes these on its screen only: press them in the bar of its ride.
+                ident = None
+                if not await self.windows.run(binding, copy.deepcopy(self.config), stop):
                     return True
             elif ident is not None:
                 if self.shifter.supports(ident) is False:

@@ -13,6 +13,7 @@ from swift_click.system.media_controls import arrow_down, arrow_up, send_video_k
 from swift_click.system.mouse_controls import click, resolve, scroll
 from swift_click.core import riding_app
 from swift_click.core.settings import action_id, role_ref, routine_steps, step_problem
+from swift_click.mywhoosh.ride_bar import ACTIONS as RIDE_BUTTONS
 
 log = logging.getLogger(__name__)
 
@@ -267,7 +268,7 @@ class Cancellation:
 class WindowActions:
     def __init__(self, native=None, *, send=send_video_key, down=arrow_down, up=arrow_up,
                  mouse=click, point=resolve, timeout=1., junction=None, intensity=None, menu_look=None,
-                 wheel=scroll):
+                 wheel=scroll, ride_look=None):
         self._native = native
         self.junction = junction
         self.intensity = intensity
@@ -276,6 +277,8 @@ class WindowActions:
         self.menu = MenuNavigator()
         self.menu_look = menu_look
         self.menu_window = None  # the MyWhoosh window the menu frame is over
+        # ride_look(client) gives the MyWhoosh window's ride Screen now (tests replace it).
+        self.ride_look = ride_look
         self.wheel = wheel
         self.send, self.down, self.up = send, down, up
         self.mouse, self.point, self.timeout = mouse, point, timeout
@@ -780,7 +783,14 @@ class WindowActions:
         elif operation.startswith("junction_"):
             # Read the buttons now: their number and centring change at every junction.
             self.verify(target, stop)
-            self.choose_junction(operation[len("junction_"):], target, stop)
+            from swift_click.mywhoosh.junction_vision import NoJunction
+            if self.menu.current is not None and self.menu_instead(operation, target, stop):
+                return
+            try:
+                self.choose_junction(operation[len("junction_"):], target, stop)
+            except NoJunction:
+                if not self.menu_instead(operation, target, stop):
+                    raise
         elif operation.startswith("intensity_"):
             # Same as junctions: find the ERG intensity bar where it is now, then click − or +.
             self.verify(target, stop)
@@ -793,6 +803,10 @@ class WindowActions:
                     self.pause(INTENSITY_CLICK_GAP, stop, target.handle)
                 self.verify_click(target, physical, stop)
                 self.mouse(point, stop, guard=lambda: self.verify_click(target, physical, stop))
+        elif operation in RIDE_BUTTONS:
+            # Buttons of the bar MyWhoosh opens along the bottom of a ride, which nothing else reaches.
+            self.verify(target, stop)
+            self.press_ride_button(RIDE_BUTTONS[operation], target, stop)
         elif operation.startswith("menu_"):
             # MyWhoosh's menus have no keys: read the page, then move the frame or press.
             self.verify(target, stop)
@@ -830,6 +844,34 @@ class WindowActions:
                     break
         if not tile[3]:
             raise RuntimeError("MyWhoosh did not take the junction choice")
+
+    def menu_instead(self, operation, target, stop):
+        """Step through the menu page in front with a ride button instead: False on a ride."""
+        from swift_click.mywhoosh.menu_navigation import STAND_INS, NoMenu
+        try:
+            self.navigate_menu(STAND_INS[operation], target, stop)
+        except NoMenu:
+            return False
+        return True
+
+    def menu_showing(self):
+        """Whether the menu frame is up, so the gear buttons step through the menu too."""
+        return self.menu.current is not None
+
+    def press_ride_button(self, name, target, stop):
+        from swift_click.mywhoosh import junction_vision, ride_bar
+        client = self.native.client_rect(target.handle)
+
+        def look():
+            self.check(stop)
+            return (self.ride_look or ride_bar.look_at)(client)
+
+        def tap(x, y):
+            point, physical = junction_vision.screen_point("MyWhoosh " + ride_bar.NAMES[name], x, y)
+            self.verify_click(target, physical, stop)
+            self.mouse(point, stop, guard=lambda: self.verify_click(target, physical, stop))
+
+        ride_bar.press(name, look, tap, lambda seconds: self.pause(seconds, stop, target.handle))
 
     def navigate_menu(self, operation, target, stop):
         from swift_click.mywhoosh import junction_vision, menu_vision
