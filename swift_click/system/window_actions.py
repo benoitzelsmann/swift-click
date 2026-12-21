@@ -272,6 +272,7 @@ class WindowActions:
         from swift_click.mywhoosh.menu_navigation import MenuNavigator
         self.menu = MenuNavigator()
         self.menu_look = menu_look
+        self.menu_window = None  # the MyWhoosh window the menu frame is over
         self.wheel = wheel
         self.send, self.down, self.up = send, down, up
         self.mouse, self.point, self.timeout = mouse, point, timeout
@@ -830,6 +831,7 @@ class WindowActions:
     def navigate_menu(self, operation, target, stop):
         from swift_click.mywhoosh import junction_vision, menu_vision
         client = self.native.client_rect(target.handle)
+        self.menu_window = target.handle
 
         def look():
             self.check(stop)
@@ -851,6 +853,19 @@ class WindowActions:
             self.wheel(point, notches, stop, guard=lambda: self.verify_click(target, physical, stop))
 
         self.menu.press(operation, look, tap, lambda seconds: self.pause(seconds, stop, target.handle), turn)
+
+    def menu_in_sight(self):
+        """Whether the element the menu frame is on can still be seen: MyWhoosh neither closed,
+        minimised nor covered by another window there."""
+        shown, handle = self.menu.current, self.menu_window
+        if shown is None or handle is None:
+            return False
+        try:
+            point = tuple(round(v) for v in shown.centre)
+            return (self.native.exists(handle) and not self.native.minimized(handle)
+                    and self.native.point_visible(handle, point))
+        except Exception:
+            return False
 
     def verify_click(self, target, point, stop):
         self.verify(target,stop)

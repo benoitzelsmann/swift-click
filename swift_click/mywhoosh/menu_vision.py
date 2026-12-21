@@ -184,8 +184,9 @@ def read_page(page):
     smallest_w, smallest_h = SMALLEST[0] * unit, SMALLEST[1] * unit
     # What the page is built on: its background, and side panels as big as a card row that reach
     # the window's edge. Cards and buttons stand out from them.
+    # A line of a pixel or two along the window's edge does not part a panel from it.
     edge = {label for (y, x0, x1, _), label in zip(regions.runs, regions.label)
-            if y in (0, gh - 1) or x0 == 0 or x1 == gw}
+            if y <= 1 or y >= gh - 2 or x0 <= 1 or x1 >= gw - 1}
     behind = row_colours(page, regions, background)
     colours = region_colours(page, regions, edge)
     base = [sum(c[k] for c in behind.values()) / max(1, len(behind)) for k in range(3)]

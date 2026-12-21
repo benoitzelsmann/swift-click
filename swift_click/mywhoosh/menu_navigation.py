@@ -8,10 +8,13 @@ by itself in the meantime.
 Lists and rows of cards go on out of view: at their end the arrows turn the mouse wheel over the
 frame, see how far the list moved, and frame the next card once it is in view.
 """
+import logging
 import math
 import time
 
 from swift_click.mywhoosh import menu_vision
+
+log = logging.getLogger(__name__)
 
 MOVES = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
 ACTIONS = ("menu_up", "menu_down", "menu_left", "menu_right", "menu_select", "menu_back")
@@ -24,11 +27,14 @@ PAGE_LOOKS = 5
 # What changes by itself on a page within a second (an animated figure); leaving it changes more.
 PAGE_IDLE = .08
 STILL = .03
-# A list scrolled by the wheel glides: look this often until it stands still.
+# A list scrolled by the wheel glides: look this often until it stands still twice in a row.
 SCROLL_LOOK = .15
-SCROLL_LOOKS = 5
+SCROLL_LOOKS = 10
 # The most notches one press turns; the first one shows how far a notch goes.
-SCROLL_NOTCHES = 12
+SCROLL_NOTCHES = 16
+# A row of cards scrolled sideways moves at least this many cards' widths, so that every press
+# shows something new.
+SIDEWAYS_LEAST = 1.
 
 
 class MenuNavigator:
@@ -102,6 +108,7 @@ class MenuNavigator:
         axis = 0 if direction[0] else 1
         sign = direction[axis]
         size = here[2 + axis]
+        least = size * SIDEWAYS_LEAST if axis == 0 else 0
         if target is not None and not menu_vision.lined_up(here, target, *direction):
             target = None
         x, y = (round(v) for v in here.centre)
@@ -109,7 +116,7 @@ class MenuNavigator:
         while sent < SCROLL_NOTCHES:
             scroll(x, y, sign * notches)
             sent += notches
-            now = self.glide(look, wait)
+            now = self.glide(look, wait, here[:4], axis)
             change = menu_vision.shift(page, now, here[:4], axis)
             if change is None:
                 return None  # another page by now
@@ -119,7 +126,7 @@ class MenuNavigator:
             if not now.is_menu or not now.elements:
                 return None
             moved_here, pick = self.follow(now, here, target, moved * -sign, axis, direction)
-            if pick is not None and not menu_vision.cut(now, moved_here, pick, *direction):
+            if pick is not None and not menu_vision.cut(now, moved_here, pick, *direction) and moved >= least:
                 break
             # The card still cut: as far again as it lacks; none yet: most of a card on.
             start, extent = now.origin[axis], (now.width, now.height)[axis]
@@ -129,7 +136,9 @@ class MenuNavigator:
                 lacking = pick[axis] + size - (start + extent) + size * .1
             else:
                 lacking = start - (pick[axis] + pick[2 + axis] - size) + size * .1
+            lacking = max(lacking, least - moved)
             notches = min(SCROLL_NOTCHES - sent, max(1, math.ceil(lacking / (moved / sent))))
+        log.info("Menu scroll %s: %d notches, %d px", "sideways" if axis == 0 else "up or down", sent * sign, moved)
         if moved <= 0:
             return None
         self.page = now
@@ -151,16 +160,21 @@ class MenuNavigator:
             return moved_here, None
         return moved_here, after
 
-    def glide(self, look, wait):
-        """The page once a scrolled list stands still."""
+    def glide(self, look, wait, rect, axis):
+        """The page once a scrolled list stands still: twice in a row, the list in rect has not
+        moved, since a list slowing down at the end of its glide moves little between two looks."""
         wait(SCROLL_LOOK)
         page = look()
+        still = 0
         for _ in range(SCROLL_LOOKS):
             wait(SCROLL_LOOK)
             now = look()
-            still = menu_vision.changed_share(page, now) < STILL
+            if not now.is_menu:
+                return now
+            change = menu_vision.shift(page, now, rect, axis)
+            still = still + 1 if change == 0 or change is None and menu_vision.changed_share(page, now) < STILL else 0
             page = now
-            if still:
+            if still >= 2:
                 break
         return page
 

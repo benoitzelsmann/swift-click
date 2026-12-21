@@ -199,6 +199,13 @@ class MenuActionTests(WindowTests):
             await self.service.run("menu_right", self.config)
         self.wheel.assert_not_called()
 
+    async def test_the_frame_knows_when_mywhoosh_goes_out_of_sight(self):
+        self.assertFalse(self.service.menu_in_sight())
+        await self.service.run("menu_down", self.config)
+        self.assertTrue(self.service.menu_in_sight())
+        self.native.active = 30  # another window in front
+        self.assertFalse(self.service.menu_in_sight())
+
     async def test_covered_menu_sends_no_click(self):
         await self.service.run("menu_down", self.config)
         self.native.visible = False

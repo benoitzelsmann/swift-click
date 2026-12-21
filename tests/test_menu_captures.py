@@ -126,7 +126,7 @@ class Scrolling:
     view, drawn into the capture at the scroll offset. With cards, only those rectangles move,
     over a plain fill, as on a panel whose pattern stays put."""
 
-    def __init__(self, name, area, axis, notch=120, cards=None):
+    def __init__(self, name, area, axis, notch=120, cards=None, ease=None):
         self.base = QImage(str(FIXTURES / f"{name}.png")).convertToFormat(QImage.Format.Format_ARGB32)
         self.area, self.axis, self.notch = area, axis, notch
         x, y, w, h = area
@@ -144,10 +144,14 @@ class Scrolling:
         painter.drawImage(w if axis == 0 else 0, h if axis else 0, piece)
         painter.end()
         self.fill = self.base.pixelColor(x + 4, y + 4) if cards else self.base.pixelColor(x + w // 2, y + h - 2)
-        self.offset, self.turns = 0, []
+        # With ease, the list glides: each look covers that share of the way left.
+        self.offset, self.turns, self.ease, self.goal = 0, [], ease, 0
         self.limit = (self.strip.width() - w) if axis == 0 else (self.strip.height() - h)
 
     def look(self):
+        if self.ease and self.goal != self.offset:
+            left = self.goal - self.offset
+            self.offset += round(left * self.ease) or (1 if left > 0 else -1)
         image = self.base.copy()
         x, y, w, h = self.area
         painter = QPainter(image)
@@ -160,7 +164,9 @@ class Scrolling:
 
     def scroll(self, x, y, notches):
         self.turns.append(notches)
-        self.offset = max(0, min(self.limit, self.offset + notches * self.notch))
+        self.goal = max(0, min(self.limit, (self.goal if self.ease else self.offset) + notches * self.notch))
+        if not self.ease:
+            self.offset = self.goal
 
     def tap(self, x, y):
         raise AssertionError("no tap while moving")
@@ -195,6 +201,16 @@ class ScrollTests(unittest.TestCase):
         self.press(screen, "left")
         self.assertTrue(near(self.frames[-1], (1326 - screen.offset, 201, 390, 606), 20) or self.frames[-1][0] < framed[0])
 
+    def test_a_gliding_row_with_small_notches_moves_a_whole_card(self):
+        screen = Scrolling("worlds", (0, 180, 1917, 660), 0, notch=40, ease=.35)
+        self.frame_on(screen, (1326, 201, 390, 606))
+        self.press(screen, "right")
+        framed = self.frames[-1]
+        self.assertGreaterEqual(screen.offset, 390, screen.turns)
+        self.assertLessEqual(framed[0] + framed[2], 1917 - 3, framed)
+        # Japan (drawn cut in the capture the fake row repeats), not one world further on.
+        self.assertTrue(near(framed, (1716 - screen.offset, 201, 201, 606), 25), (framed, screen.offset))
+
     def test_the_end_of_a_list_stays_put(self):
         screen = Scrolling("worlds", (0, 180, 1917, 660), 0)
         screen.offset = screen.limit
@@ -204,6 +220,11 @@ class ScrollTests(unittest.TestCase):
         self.press(screen, "right")
         self.assertEqual(self.frames[-1][:4], last[:4])
         self.assertEqual(len(screen.turns), 1)  # one notch shows nothing moves
+
+    def test_the_chosen_route_card_stays_below_the_sort_menu(self):
+        # The panel's lighter disc starts a pixel below the window's top here: still background.
+        card = find("routes-live", (51, 219, 648, 282))
+        self.assertGreater(card.top, 200)
 
     def test_down_the_route_cards_scrolls_the_list(self):
         screen = Scrolling("routes", (0, 213, 747, 865), 1,

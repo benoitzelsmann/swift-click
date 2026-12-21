@@ -11,12 +11,14 @@ GAP = 4
 WIDTH = 5
 # The frame never stays longer than the navigator keeps it.
 SECONDS = 21
+# How often the frame checks that its MyWhoosh element can still be seen, in milliseconds.
+CHECK_MS = 300
 
 
 class MenuFrame(QWidget):
     requested = Signal(object)
 
-    def __init__(self):
+    def __init__(self, in_sight=None):
         super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
                          | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.WindowTransparentForInput
                          | Qt.WindowType.WindowDoesNotAcceptFocus | Qt.WindowType.NoDropShadowWindowHint)
@@ -28,6 +30,12 @@ class MenuFrame(QWidget):
         self.expiry = QTimer(self)
         self.expiry.setSingleShot(True)
         self.expiry.timeout.connect(self.hide)
+        # in_sight() says whether MyWhoosh still shows the element: another window in front of
+        # it, or MyWhoosh minimised, and the frame goes until the next press brings it back.
+        self.in_sight = in_sight
+        self.watch = QTimer(self)
+        self.watch.setInterval(CHECK_MS)
+        self.watch.timeout.connect(self.check)
         # Called from the worker that reads the page: Qt carries it over to the interface thread.
         self.requested.connect(self.place)
 
@@ -38,6 +46,7 @@ class MenuFrame(QWidget):
     def place(self, rect):
         if rect is None:
             self.expiry.stop()
+            self.watch.stop()
             self.hide()
             return
         from swift_click.system import mouse_controls
@@ -54,7 +63,16 @@ class MenuFrame(QWidget):
         if not self.excluded:
             self.excluded = exclude_from_capture(self)
         self.expiry.start(SECONDS * 1000)
+        if self.in_sight is not None:
+            self.watch.start()
         self.update()
+
+    def check(self):
+        if not self.isVisible():
+            self.watch.stop()
+        elif not self.in_sight():
+            self.watch.stop()
+            self.hide()
 
     def paintEvent(self, event):
         painter = QPainter(self)

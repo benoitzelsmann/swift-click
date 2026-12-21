@@ -29,6 +29,10 @@ class FakeWindows:
             self.active = handle
     def point_visible(self, handle, physical):
         return self.visible and self.active == handle
+    def exists(self, handle):
+        return any(win.handle == handle for win in self.windows)
+    def minimized(self, handle):
+        return False
 
 
 class WindowTests(unittest.IsolatedAsyncioTestCase):

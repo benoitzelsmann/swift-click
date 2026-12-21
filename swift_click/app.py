@@ -91,7 +91,7 @@ class MainWindow(QMainWindow):
         self.controller.capture = self.capture
         # The frame around the MyWhoosh menu element the controller has chosen.
         from swift_click.ui.menu_frame import MenuFrame
-        self.menu_frame = MenuFrame()
+        self.menu_frame = MenuFrame(self.controller.windows.menu_in_sight)
         self.controller.windows.menu.highlight = self.menu_frame.show_rect
         self.controller.switch_profile = self.switch_profile
         self.messages = []
