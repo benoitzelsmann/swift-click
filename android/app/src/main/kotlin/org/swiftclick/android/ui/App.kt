@@ -7,14 +7,23 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.DirectionsBike
@@ -28,7 +37,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,11 +48,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import org.swiftclick.android.ble.LinkStatus
@@ -83,7 +95,10 @@ fun SwiftClickApp(session: RideSession, appearance: Appearance) {
             return@CompositionLocalProvider
         }
         var page by rememberSaveable { mutableIntStateOf(0) }
-        Column(Modifier.fillMaxSize().background(palette.canvas)) {
+        // While typing, the keyboard takes the place of the dock and the page bar.
+        val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        Column(Modifier.fillMaxSize().background(palette.canvas).imePadding()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
             Box(Modifier.weight(1f).statusBarsPadding()) {
                 when (page) {
                     0 -> ControllerPage()
@@ -93,17 +108,29 @@ fun SwiftClickApp(session: RideSession, appearance: Appearance) {
                     else -> HelpPage()
                 }
             }
-            SessionDock()
-            NavBar(page) { page = it }
+            // A phone on its side has little height: the pages and the session share one line there.
+            val low = LocalConfiguration.current.run { screenHeightDp < 480 && screenWidthDp >= 560 }
+            if (!typing) {
+                if (low) {
+                    Divider()
+                    Row(Modifier.background(palette.surface).navigationBarsPadding(), verticalAlignment = Alignment.CenterVertically) {
+                        NavBar(page, Modifier.weight(1.3f)) { page = it }
+                        SessionDock(Modifier.weight(1f).padding(top = 8.dp), narrow = true)
+                    }
+                } else {
+                    SessionDock(Modifier.fillMaxWidth().background(palette.canvas))
+                    Divider()
+                    NavBar(page, Modifier.fillMaxWidth()) { page = it }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun NavBar(page: Int, onSelect: (Int) -> Unit) {
+private fun NavBar(page: Int, modifier: Modifier, onSelect: (Int) -> Unit) {
     val p = palette
-    Column(Modifier.fillMaxWidth().background(p.surface)) {
-        Divider()
+    Column(modifier.background(p.surface)) {
         Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 4.dp, vertical = 6.dp)) {
             PAGES.forEachIndexed { index, (title, icon) ->
                 val selected = page == index
@@ -116,8 +143,14 @@ private fun NavBar(page: Int, onSelect: (Int) -> Unit) {
                         Modifier.clip(RoundedCornerShape(10.dp)).background(if (selected) p.selection else p.surface)
                             .padding(horizontal = 16.dp, vertical = 4.dp),
                     ) { Icon(icon, null, Modifier.size(22.dp), tint = if (selected) p.accent else p.muted) }
-                    Text(tr(title), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        color = if (selected) p.text else p.muted, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)
+                    // Five names side by side: large text grows them a little only, and a long one shrinks to fit.
+                    val density = LocalDensity.current
+                    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
+                        val style = MaterialTheme.typography.labelSmall.copy(color = if (selected) p.text else p.muted,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)
+                        BasicText(tr(title), Modifier.padding(horizontal = 2.dp), style = style, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize))
+                    }
                 }
             }
         }
@@ -129,7 +162,7 @@ private fun NavBar(page: Int, onSelect: (Int) -> Unit) {
 fun rememberConnectedApps(): List<AppInfo> {
     val session = LocalSession.current
     var apps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
-    LaunchedEffect(Unit) {
+    WhileShown {
         while (true) {
             apps = session.hub.connectedApps()
             session.rememberApps(apps)
@@ -162,11 +195,12 @@ fun rememberStartSession(onError: (String?) -> Unit): () -> Unit {
 
 /** The desktop rail's session box: what is connected, and the button that starts the ride. */
 @Composable
-private fun SessionDock() {
+private fun SessionDock(modifier: Modifier, narrow: Boolean = false) {
     val session = LocalSession.current
     val p = palette
     val settings by session.settings.collectAsStateWithLifecycle()
     val active by session.active.collectAsStateWithLifecycle()
+    val stopping by session.stopping.collectAsStateWithLifecycle()
     val click by session.click.status.collectAsStateWithLifecycle()
     val di2 by session.di2.status.collectAsStateWithLifecycle()
     val apps = rememberConnectedApps()
@@ -178,29 +212,40 @@ private fun SessionDock() {
         if (settings.usesClick) add(Triple(if (settings.model == "click_v1") "click-v1.png" else "click-right.png", "Click", click))
         if (settings.usesDi2) add(Triple(if (p.dark) "di2-lever-dark.png" else "di2-lever.png", "Di2", di2))
     }
-    val controllerUp = controllers.isNotEmpty() && controllers.all { it.third.connected }
-    val nothingSaved = (!settings.usesClick || settings.address.isEmpty()) && (!settings.usesDi2 || settings.di2Address.isEmpty())
+    // Only the controllers found once take part in the session.
+    val saved = listOfNotNull(click.takeIf { settings.usesClick && settings.address.isNotEmpty() },
+        di2.takeIf { settings.usesDi2 && settings.di2Address.isNotEmpty() })
+    val controllerUp = saved.isNotEmpty() && saved.all { it.connected }
     // Says what is true now: nothing is "ready" until the controller and the riding app are connected.
     val state = when {
+        stopping -> "Disconnecting…"
+        // It gave up: the Controller page says why.
+        active && saved.any { it.problem != null } -> "Di2 stopped · see the Controller page"
         active && controllerUp && apps.isNotEmpty() -> "Session running"
         active && !controllerUp -> "Connecting the controller…"
         active -> "Waiting for {app}…"
-        nothingSaved -> "No controller chosen yet"
+        saved.isEmpty() -> "No controller chosen yet"
         else -> "Not connected"
     }.let { tr(it).replace("{app}", RidingApp.NAMES.getValue(app)) }
 
     val running = active && controllerUp && apps.isNotEmpty()
-    Column(Modifier.fillMaxWidth().background(p.canvas).padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
+    Column(modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (running) p.live else p.surface)
                 .border(1.dp, if (running) p.liveLine else p.border, RoundedCornerShape(16.dp))
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            val stateText = @Composable {
+                Text(state, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    color = if (running) p.success else p.muted)
+            }
+            // With little room the state gets the whole width, above the pictures and the button.
+            val tight = narrow || isTight()
+            if (tight) stateText()
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(state, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        color = if (running) p.success else p.muted)
+                    if (!tight) stateText()
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         for ((picture, name, status) in controllers) DockTile(picture, name, linkWord(status, active), status.connected)
                         DockTile(APP_PICTURES.getValue(app), RidingApp.NAMES.getValue(app),
@@ -208,7 +253,7 @@ private fun SessionDock() {
                     }
                 }
                 if (active) SecondaryButton(tr("Stop"), { session.stopSession() }, icon = Icons.Outlined.Stop)
-                else PrimaryButton(tr("Start riding"), start, icon = Icons.Outlined.PlayArrow)
+                else PrimaryButton(tr("Start riding"), start, enabled = !stopping, icon = Icons.Outlined.PlayArrow)
             }
             error?.let { ErrorText(it) }
         }
@@ -218,6 +263,7 @@ private fun SessionDock() {
 @Composable
 private fun linkWord(status: LinkStatus, active: Boolean) = tr(when {
     status.connected -> "Connected"
+    status.problem != null -> "Offline"
     active || status.running -> "Searching…"
     else -> "Offline"
 })

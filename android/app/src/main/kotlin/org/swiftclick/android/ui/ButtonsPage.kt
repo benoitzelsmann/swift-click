@@ -29,7 +29,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -168,7 +170,7 @@ fun ButtonsPage() {
     var chosen by remember { mutableIntStateOf(0) }
     val reveal = remember { BringIntoViewRequester() }
     LaunchedEffect(chosen) { if (chosen > 0) reveal.bringIntoView() }
-    LaunchedEffect(Unit) {
+    WhileShown {
         while (true) {
             lit = session.lit()
             delay(80)
@@ -252,8 +254,10 @@ fun ButtonsPage() {
     aiming?.let { (key, gesture) ->
         NewPosition(onDismiss = { aiming = null }) { name ->
             aiming = null
+            error = null
             // The rider lands on the app they used before Swift Click: usually the riding app.
             if (session.aimPosition(name) { id -> session.save { it.assignPosition(key, gesture, id) } }) activity?.moveTaskToBack(true)
+            else error = session.tr(RideSession.SCREEN_ACTIONS_OFF)
         }
     }
 }
@@ -357,9 +361,16 @@ private fun Configurations(settings: Settings, app: String, onError: (String) ->
     var menu by remember { mutableStateOf(false) }
     var naming by remember { mutableStateOf<String?>(null) }  // "new" or "rename"
     var name by remember { mutableStateOf("") }
+    var deleting by remember { mutableStateOf(false) }
     val defaultLabel = tr("Default")
 
     Card(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 12.dp), spacing = 8.dp) {
+        val tight = isTight()
+        val actions = @Composable {
+            IconAction(Icons.Outlined.Add, tr("New")) { name = ""; naming = "new" }
+            IconAction(Icons.Outlined.Edit, tr("Rename"), enabled = current != null) { name = current!!.name; naming = "rename" }
+            IconAction(Icons.Outlined.Delete, tr("Delete"), enabled = current != null && profiles.size > 1, danger = true) { deleting = true }
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Picture(APP_PICTURES.getValue(app), Modifier.size(26.dp))
             Column(Modifier.weight(1f)) {
@@ -368,7 +379,8 @@ private fun Configurations(settings: Settings, app: String, onError: (String) ->
                     Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable { menu = true }.padding(vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(current?.let { if (it.isDefault) defaultLabel else it.name } ?: "—",
-                            style = MaterialTheme.typography.titleMedium, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, color = p.text,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Icon(Icons.Outlined.ExpandMore, null, tint = p.muted)
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -381,17 +393,29 @@ private fun Configurations(settings: Settings, app: String, onError: (String) ->
                     }
                 }
             }
-            IconAction(Icons.Outlined.Add, tr("New")) { name = ""; naming = "new" }
-            IconAction(Icons.Outlined.Edit, tr("Rename"), enabled = current != null) { name = current!!.name; naming = "rename" }
-            IconAction(Icons.Outlined.Delete, tr("Delete"), enabled = current != null && profiles.size > 1, danger = true) {
+            if (!tight) actions()
+        }
+        // With little room, the name keeps the whole width.
+        if (tight) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { actions() }
+    }
+
+    if (deleting && current != null) AlertDialog(
+        onDismissRequest = { deleting = false },
+        containerColor = p.surface,
+        title = { Text(tr("Delete configuration")) },
+        text = { Text(tr("Delete “{name}” and its button assignments?").replace("{name}", if (current.isDefault) defaultLabel else current.name)) },
+        confirmButton = {
+            TextButton(onClick = {
+                deleting = false
                 try {
-                    session.save { it.deleteProfile(current!!.id) }
+                    session.save { it.deleteProfile(current.id) }
                 } catch (e: Exception) {
                     onError(session.tr(e.message ?: ""))
                 }
-            }
-        }
-    }
+            }) { Text(tr("Delete"), color = p.danger) }
+        },
+        dismissButton = { TextButton(onClick = { deleting = false }) { Text(tr("Cancel")) } },
+    )
 
     naming?.let { mode ->
         AlertDialog(
@@ -414,16 +438,6 @@ private fun Configurations(settings: Settings, app: String, onError: (String) ->
             },
             dismissButton = { TextButton(onClick = { naming = null }) { Text(tr("Cancel")) } },
         )
-    }
-}
-
-@Composable
-private fun IconAction(icon: ImageVector, label: String, enabled: Boolean = true, danger: Boolean = false,
-                       accent: Boolean = false, onClick: () -> Unit) {
-    val p = palette
-    Box(Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(if (accent) p.accent else p.subtle)
-        .clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, label, Modifier.size(20.dp), tint = when { !enabled -> p.disabled; accent -> p.onAccent; danger -> p.danger; else -> p.text })
     }
 }
 
@@ -456,17 +470,29 @@ private fun KeyCard(
             val action = binding.action
             val position = if (action == "mouse_position") settings.positions().firstOrNull {
                 it.id == (binding.extra["position_id"] as? kotlinx.serialization.json.JsonPrimitive)?.content } else null
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val caption = tr(GESTURE_CAPTIONS.getValue(gesture))
+            val name = @Composable {
                 if (managing) Switch(checked = enabled, onCheckedChange = { on -> session.save { it.enable(key, gesture, on) } },
+                    modifier = Modifier.semantics { contentDescription = caption },
                     colors = SwitchDefaults.colors(checkedTrackColor = p.accent, checkedThumbColor = p.onAccent,
                         uncheckedTrackColor = p.subtle, uncheckedBorderColor = p.strongBorder, uncheckedThumbColor = p.strongBorder))
-                Text(tr(GESTURE_CAPTIONS.getValue(gesture)), Modifier.width(62.dp), style = MaterialTheme.typography.labelMedium,
+                Text(caption, Modifier.widthIn(min = 62.dp), style = MaterialTheme.typography.labelMedium,
                     color = p.muted, maxLines = 1)
+            }
+            val assignment = @Composable { place: Modifier ->
                 Assignment(
-                    position?.let { tr("Touch “{name}”").replace("{name}", it.name) } ?: actionLabel(action, app), { pick(key, gesture) }, Modifier.weight(1f),
+                    position?.let { tr("Touch “{name}”").replace("{name}", it.name) } ?: actionLabel(action, app), { pick(key, gesture) }, place,
                     icon = { ActionIcon(action, app) },
                     dimmed = !enabled || action == "none", warning = action !in Actions.ANDROID,
                 )
+            }
+            // With little room, the action goes below the name of the press.
+            if (isTight()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { name() }
+                assignment(Modifier.fillMaxWidth())
+            } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                name()
+                assignment(Modifier.weight(1f))
             }
         }
     }
@@ -568,7 +594,7 @@ private fun PickerRow(label: String, selected: Boolean, icon: (@Composable () ->
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (selected) p.selection else Color.Transparent)
             .border(1.dp, if (selected) p.accent else Color.Transparent, RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 12.dp),
+            .selectable(selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) { icon?.invoke() }

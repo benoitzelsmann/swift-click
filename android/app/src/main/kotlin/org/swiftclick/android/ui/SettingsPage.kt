@@ -4,6 +4,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.CheckCircle
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.res.Configuration
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import java.util.Locale
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings as AndroidSettings
@@ -13,6 +20,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.Download
@@ -25,11 +33,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -51,6 +61,8 @@ fun SettingsPage(appearance: Appearance) {
     val context = LocalContext.current
     val settings by session.settings.collectAsStateWithLifecycle()
     val active by session.active.collectAsStateWithLifecycle()
+    val stopping by session.stopping.collectAsStateWithLifecycle()
+    val open = rememberOpen()
     var message by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
 
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -147,7 +159,8 @@ fun SettingsPage(appearance: Appearance) {
                 text = { Text(listOf("Right Click V2, firmware 1.2.0.",
                     "This mode uses the firmware-update mechanism and can erase the secondary firmware slot.",
                     "It opens a new session every three minutes; if one cannot be opened, preventive reconnection takes over.",
-                    "Long-term wear is unknown. Enable this mode?").joinToString("\n\n") { session.tr(it) }) },
+                    "Long-term wear is unknown. Enable this mode?").joinToString("\n\n") { session.tr(it) },
+                    Modifier.verticalScroll(rememberScrollState())) },
                 confirmButton = { androidx.compose.material3.TextButton({
                     warning = false; session.click.setKeepAwake(true); allowed = true }) { Text(tr("Enable")) } },
                 dismissButton = { androidx.compose.material3.TextButton({ warning = false }) { Text(tr("Cancel")) } },
@@ -170,7 +183,7 @@ fun SettingsPage(appearance: Appearance) {
             else {
                 Muted(tr("Turn battery optimisation off for Swift Click so Android does not stop a ride with the screen off."))
                 PrimaryButton(tr("Allow"), {
-                    context.startActivity(Intent(AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    open(Intent(AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
                         Uri.parse("package:${context.packageName}")))
                 }, icon = Icons.Outlined.BatteryChargingFull)
             }
@@ -180,10 +193,10 @@ fun SettingsPage(appearance: Appearance) {
 
         SettingsCard(tr("Backup")) {
             Muted(tr("The same file as Swift Click on Windows and Mac: restore a computer's backup here, or this phone's on a computer."), small = true)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SecondaryButton(tr("Export"), { export.launch("swift-click-backup.json") }, icon = Icons.Outlined.Upload)
                 SecondaryButton(tr("Restore"), { restore.launch(arrayOf("application/json", "text/plain", "*/*")) },
-                    enabled = !active, icon = Icons.Outlined.Download)
+                    enabled = !active && !stopping, icon = Icons.Outlined.Download)
             }
             message?.let { (text, error) -> if (error) ErrorText(text) else StateText(text, on = true) }
         }
@@ -200,7 +213,9 @@ private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> U
 
 @Composable
 private fun Timing(label: String, value: Int, range: IntRange, change: (Int) -> Unit) {
-    var position by remember(value) { mutableFloatStateOf(value.toFloat()) }
+    // A refused or limited change leaves the value as it was: the slider then goes back to it.
+    var changes by remember { mutableIntStateOf(0) }
+    var position by remember(value, changes) { mutableFloatStateOf(value.toFloat()) }
     val p = palette
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -208,7 +223,8 @@ private fun Timing(label: String, value: Int, range: IntRange, change: (Int) -> 
             Pill("${position.toInt() / 10 * 10} ms")
         }
         Slider(value = position, valueRange = range.first.toFloat()..range.last.toFloat(),
-            onValueChange = { position = it }, onValueChangeFinished = { change((position / 10).toInt() * 10) },
+            onValueChange = { position = it }, onValueChangeFinished = { change((position / 10).toInt() * 10); changes++ },
+            modifier = Modifier.semantics { contentDescription = label },
             colors = SliderDefaults.colors(thumbColor = p.accent, activeTrackColor = p.accent, inactiveTrackColor = p.subtle,
                 activeTickColor = p.accent, inactiveTickColor = p.subtle))
     }
@@ -223,6 +239,7 @@ private fun ScreenActionsCard() {
     var touch by remember { mutableStateOf(TouchService.enabled(context)) }
     var media by remember { mutableStateOf(MediaAccess.granted(context)) }
     var disclosing by remember { mutableStateOf(false) }
+    val open = rememberOpen()
     LifecycleResumeEffect(Unit) {
         touch = TouchService.enabled(context)
         media = MediaAccess.granted(context)
@@ -232,7 +249,7 @@ private fun ScreenActionsCard() {
         Muted(tr("When MyWhoosh runs on this phone, Swift Click can touch its junction arrows, ERG + and − and positions you save, and seek a video playing on the phone."), small = true)
         Granted(tr("Screen actions"), touch, tr("Turn on")) { disclosing = true }
         Granted(tr("Video seek"), media, tr("Allow")) {
-            context.startActivity(Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            open(Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
         if (!touch || !media) Muted(tr("If Android says the setting is restricted: App info › ⋮ › Allow restricted settings, then try again."), small = true)
         val positions = settings.positions().filter { it.device == Settings.ANDROID_SCREEN }
@@ -251,11 +268,16 @@ private fun ScreenActionsCard() {
     if (disclosing) androidx.compose.material3.AlertDialog(
         onDismissRequest = { disclosing = false },
         title = { Text(tr("Screen actions")) },
-        text = { Text(context.getString(org.swiftclick.android.R.string.touch_service_description)) },
+        text = {
+            // In the language chosen in the app, which may not be the phone's.
+            val chosen = Configuration(LocalConfiguration.current).apply { setLocale(Locale.forLanguageTag(session.language)) }
+            Text(context.createConfigurationContext(chosen).getString(org.swiftclick.android.R.string.touch_service_description),
+                Modifier.verticalScroll(rememberScrollState()))
+        },
         confirmButton = {
             androidx.compose.material3.TextButton({
                 disclosing = false
-                context.startActivity(Intent(AndroidSettings.ACTION_ACCESSIBILITY_SETTINGS))
+                open(Intent(AndroidSettings.ACTION_ACCESSIBILITY_SETTINGS))
             }) { Text(tr("Continue")) }
         },
         dismissButton = { androidx.compose.material3.TextButton({ disclosing = false }) { Text(tr("Cancel")) } },
@@ -264,11 +286,17 @@ private fun ScreenActionsCard() {
 
 @Composable
 private fun Granted(label: String, on: Boolean, action: String, grant: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Column(Modifier.weight(1f)) {
+    val state = @Composable { place: Modifier ->
+        Column(place) {
             Text(label, style = MaterialTheme.typography.bodyLarge, color = palette.text)
             StateText(tr(if (on) "On" else "Off"), on = on, small = true)
         }
+    }
+    if (isTight()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        state(Modifier.fillMaxWidth())
+        if (!on) SecondaryButton(action, grant)
+    } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        state(Modifier.weight(1f))
         if (!on) SecondaryButton(action, grant)
     }
 }
