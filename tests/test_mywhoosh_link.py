@@ -253,6 +253,31 @@ class RouteTransportTests(unittest.IsolatedAsyncioTestCase):
         self.controller.windows.menu.hide.assert_called_once()
         self.shifter.shift.assert_awaited_once()
 
+    async def test_a_gear_shifts_when_the_menu_step_fails(self):
+        self.shifter.supports.return_value = True
+        self.controller.windows.menu_showing = lambda: True
+        self.controller.windows.run.side_effect = RuntimeError("MyWhoosh is not open: start it, then try again")
+        self.assertTrue(await self.controller.emit("y", "short", "shift_up"))
+        self.shifter.shift.assert_awaited_once()
+        self.assertFalse(self.controller.last_command_error)
+
+    async def test_quick_menu_presses_wait_for_each_other(self):
+        self.controller.windows.menu_showing = lambda: True
+        running, order = [], []
+
+        async def run(binding, *_, **__):
+            running.append(binding)
+            self.assertEqual(len(running), 1)
+            await asyncio.sleep(.01)
+            running.pop()
+            order.append(binding)
+            return True
+
+        self.controller.windows.run = run
+        await asyncio.gather(*(self.controller.emit(key, "short", action) for key, action in (
+            ("a", "menu_right"), ("y", "shift_up"), ("a", "junction_right"), ("plus", "menu_select"))))
+        self.assertEqual(order, ["menu_right", "menu_up", "junction_right", "menu_select"])
+
     async def test_a_held_gear_still_shifts_under_the_menu_frame(self):
         self.shifter.supports.return_value = True
         self.controller.windows.menu_showing = lambda: True

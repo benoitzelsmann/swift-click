@@ -11,6 +11,8 @@ coarse grid (about 480 cells wide) so that a whole page takes a fraction of a se
 import re
 from typing import NamedTuple
 
+from swift_click.mywhoosh import ride_bar
+
 # Width of the grid a page is read on, in cells.
 GRID_WIDTH = 480
 # Colour step between neighbouring cells that still counts as the same surface: enough for a
@@ -238,6 +240,10 @@ def read_page(page):
     for left, top, width, height in outlines(page):
         boxes.append([left // step, top // step, -(-width // step), -(-height // step), "outline"])
 
+    # The back arrow's quarter of a disc in the corner is kept whatever is drawn beside it: the
+    # panel under it is sometimes read as one picture or card with it.
+    corner = [box for box in boxes if box[4] == "surface" and box[0] <= 1 and box[1] <= 1
+              and box[2] < gw * .12 and abs(box[2] - box[3]) < box[2] * .25]
     # A patch of one colour on a picture (the rider's shorts on the home page) is no button.
     boxes = [box for box in boxes if not any(within(box, picture) for picture in pictures)]
     # The same box found twice: a flat surface decides, since panels are flat.
@@ -277,6 +283,7 @@ def read_page(page):
                 kept.extend([tab, rest + ["surface"]])
     kept = parted(page, kept)
     kept = [box for box in kept if not lettering(box, kept, unit)]
+    kept += [box for box in corner if not any(overlap(other, box) > .8 for other in kept)]
     page.elements = sorted((Element(*page.to_screen(*box[:4]), colour=mean_colour(page, box[:4])) for box in kept),
                            key=lambda e: (e.top, e.left))
 
@@ -440,6 +447,9 @@ def same_colour(colour, behind, top, height):
 def in_ride(page):
     """Whether MyWhoosh shows a ride: its blue Menu button sits in the bottom left corner, with
     the scene around it."""
+    # Found whatever its size: MyWhoosh enlarges its interface with the Windows display scale.
+    if ride_bar.Screen(page.pixels, page.width, page.height, page.stride).menu is not None:
+        return True
     scale = min(page.width / 1920, page.height / 1080)
     step, gw = page.step, page.grid_width
 

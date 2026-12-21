@@ -20,6 +20,8 @@ NAMES = {"camera": "Camera", "u_turn": "U-turn", "interface": "Interface",
 
 # The actions pressed on the bar, for the apps that take them by OpenBikeControl.
 ACTIONS = {"obc_u_turn": "u_turn", "obc_skip_interval": "skip_interval", "obc_pause": "pause"}
+# Those whose place in the bar is known, offered although MyWhoosh does not announce them.
+ON_SCREEN = tuple(action for action, name in ACTIONS.items() if any(name in names for names in LAYOUTS.values()))
 
 SETTLE = .12  # between looks while MyWhoosh opens or closes the bar
 LOOKS = 6
@@ -76,7 +78,22 @@ class Screen:
         w, h = box[2] - box[0], box[3] - box[1]
         if not (self.height * .02 <= h <= self.height * .1 and 2 <= w / h <= 4.5):
             return None
-        return box
+        return self.edges(box)
+
+    def edges(self, box):
+        """box to the pixel: the ☰ is found three heights further on, where a few pixels lost
+        between the rows looked at would miss it."""
+        x0, y0, x1, y1 = box
+        inside = (x1 - x0) // 10  # clear of the round corners, and of the word in the middle
+
+        def reach(x, y, dx, dy):
+            while 0 <= x + dx < self.width and 0 <= y + dy < self.height and blue(*self.colour(x + dx, y + dy)):
+                x, y = x + dx, y + dy
+            return x, y
+
+        middle = (y0 + y1) // 2
+        return (x0, reach(x0 + inside, middle, 0, -1)[1],
+                reach(x1 - inside, middle, 1, 0)[0] + 1, reach(x0 + inside, middle, 0, 1)[1] + 1)
 
     @property
     def unit(self):
@@ -151,9 +168,10 @@ def look_at(client):
     return Screen(junction_vision.grab(left, top, width, height), width, height, width * 4, (left, top))
 
 
-def press(name, look, tap, wait):
+def press(name, look, tap, wait, last=None):
     """Press a button of the bar: open the bar when it is closed, and close it again after.
-    look() gives a Screen now, tap(x, y) presses a screen point, wait(seconds) pauses."""
+    look() gives a Screen now, tap(x, y) presses a screen point, wait(seconds) pauses. last holds the
+    same three for closing the bar, which a cancelled press still does."""
     screen = look()
     if screen.menu is None:
         raise RuntimeError("No MyWhoosh ride on screen")
@@ -161,25 +179,26 @@ def press(name, look, tap, wait):
     if state is None:
         raise RuntimeError("MyWhoosh's ☰ button not found")
     opened = state == "closed"
-    if opened:
-        for _ in range(2):
-            tap(*screen.on_screen(screen.more))
-            for _ in range(LOOKS):
-                wait(SETTLE)
-                screen = look()
+    try:
+        if opened:
+            for _ in range(2):
+                tap(*screen.on_screen(screen.more))
+                for _ in range(LOOKS):
+                    wait(SETTLE)
+                    screen = look()
+                    if screen.menu is not None and screen.more_state() == "open":
+                        break
                 if screen.menu is not None and screen.more_state() == "open":
                     break
-            if screen.menu is not None and screen.more_state() == "open":
-                break
-        else:
-            raise RuntimeError("MyWhoosh did not open its buttons")
-        wait(SLIDE)
-        screen = look()
-    try:
+            else:
+                raise RuntimeError("MyWhoosh did not open its buttons")
+            wait(SLIDE)
+            screen = look()
         tap(*screen.on_screen(screen.button(name)))
     finally:
         if opened:
             # Back as it was, unless the press closed the bar or left the ride.
+            look, tap, wait = last or (look, tap, wait)
             wait(SLIDE)
             screen = look()
             if screen.menu is not None and screen.more_state() == "open":

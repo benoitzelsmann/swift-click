@@ -15,6 +15,7 @@ an absent field keeping the protobuf default ON. Same public sources: their Clic
 device handler (zwift_click.dart) and zwift.pb.dart.
 """
 import asyncio
+import contextlib
 import copy
 import hashlib
 import json
@@ -340,6 +341,8 @@ class Controller:
         self.windows = WindowActions()
         # Set by the desktop window: screenshots and recordings use Qt Multimedia.
         self.capture = None
+        # Menu presses in a row each count: one waits for the page read or scroll before it.
+        self.menu_turn = asyncio.Lock()
         # Set by the desktop window: switch_profile(key, kind, binding) makes the configuration
         # the binding names active (the next one, a chosen one or Navigation).
         self.switch_profile = None
@@ -350,16 +353,21 @@ class Controller:
         LOG.info(text)
         self.events.appendleft(time.strftime("%H:%M:%S") + " · " + text)
 
+    def menu_showing(self):
+        showing = getattr(self.windows, "menu_showing", None)
+        return showing is not None and showing() is True
+
     async def menu_stand_in(self, action, kind, stop):
         """A gear press while the menu frame is up steps through the menu instead: the menu action
         done, False when cancelled, None to shift as usual (no frame, or no menu page any more)."""
-        from swift_click.mywhoosh.menu_navigation import STAND_INS, NoMenu
-        showing = getattr(self.windows, "menu_showing", None)
-        if not action.startswith("shift_") or kind == "hold" or showing is None or showing() is not True:
+        from swift_click.mywhoosh.menu_navigation import STAND_INS
+        if not action.startswith("shift_") or kind == "hold" or not self.menu_showing():
             return None
         try:
-            done = await self.windows.run(STAND_INS[action], copy.deepcopy(self.config), stop)
-        except NoMenu:
+            async with self.menu_turn:
+                done = await self.windows.run(STAND_INS[action], copy.deepcopy(self.config), stop)
+        except Exception:
+            # No menu any more, MyWhoosh closed or out of reach: the gear must still change.
             self.windows.menu.hide()
             return None
         return STAND_INS[action] if done else False
@@ -409,7 +417,9 @@ class Controller:
             elif action in ("seek_forward","seek_back","whoosh_left","whoosh_right","switch_windows","routine","mouse_click","mouse_position",
                             "junction_left","junction_straight","junction_right","junction_next","intensity_down","intensity_up",
                             "menu_up","menu_down","menu_left","menu_right","menu_select","menu_back"):
-                completed = await self.windows.run(binding,copy.deepcopy(self.config),stop,hold=kind == "hold" and not getattr(stop,"released",False))
+                in_menu = action.startswith("menu_") or action.startswith("junction_") and self.menu_showing()
+                async with self.menu_turn if in_menu else contextlib.nullcontext():
+                    completed = await self.windows.run(binding,copy.deepcopy(self.config),stop,hold=kind == "hold" and not getattr(stop,"released",False))
                 if not completed:
                     return True
             elif action in RIDE_BUTTONS and riding_app.current() == riding_app.MYWHOOSH and self.shifter.supports(ident) is not True:

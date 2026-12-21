@@ -1,8 +1,10 @@
 """The bar of buttons MyWhoosh opens along the bottom of a ride, on real captures."""
 import unittest
+import threading
 from pathlib import Path
 from unittest import mock
 
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 
 from swift_click.mywhoosh import junction_vision, ride_bar
@@ -12,12 +14,15 @@ FIXTURES = Path(__file__).with_name("fixtures") / "menus"
 SCREENS = {}
 
 
-def screen(name):
-    if name not in SCREENS:
-        image = QImage(str(FIXTURES / f"{name}.png")).convertToFormat(QImage.Format.Format_ARGB32)
+def screen(name, size=None):
+    if (name, size) not in SCREENS:
+        image = QImage(str(FIXTURES / f"{name}.png"))
+        if size:
+            image = image.scaled(*size, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        image = image.convertToFormat(QImage.Format.Format_ARGB32)
         raw = bytes(image.constBits())[: image.bytesPerLine() * image.height()]
-        SCREENS[name] = ride_bar.Screen(raw, image.width(), image.height(), image.bytesPerLine())
-    return SCREENS[name]
+        SCREENS[name, size] = ride_bar.Screen(raw, image.width(), image.height(), image.bytesPerLine())
+    return SCREENS[name, size]
 
 
 class RideScreenTests(unittest.TestCase):
@@ -37,6 +42,12 @@ class RideScreenTests(unittest.TestCase):
             self.assertLessEqual(abs(x - middle), 6)
             self.assertEqual(y, 515)
         self.assertEqual(bar.button("u_turn"), found[1])
+
+    def test_the_bars_state_is_read_at_common_window_sizes(self):
+        for size in ((1280, 720), (1366, 768), (1600, 900), (1920, 1080), (2560, 1440), (3840, 2160)):
+            with self.subTest(size=size):
+                self.assertEqual(screen("ride", size).more_state(), "closed")
+                self.assertEqual(screen("ride-bar", size).more_state(), "open")
 
     def test_unknown_bar_buttons_are_said(self):
         with self.assertRaisesRegex(RuntimeError, "No Pause button"):
@@ -127,6 +138,19 @@ class RideActionTests(WindowTests):
         names = [call.args[0]["name"] for call in self.mouse.call_args_list]
         self.assertEqual(names, ["MyWhoosh U-turn"] * 3)
         self.assertEqual(self.window.taps[1], screen("ride-bar").button("u_turn"))
+
+    async def test_a_cancelled_u_turn_closes_the_bar(self):
+        stop = threading.Event()
+        press = self.mouse.side_effect
+
+        def cancelled(point, _stop, guard=None):
+            press(point, _stop, guard)
+            stop.set()
+
+        self.mouse.side_effect = cancelled
+        self.assertFalse(await self.service.run("obc_u_turn", self.config, stop))
+        self.assertEqual(len(self.window.taps), 2)  # opened, then closed again
+        self.assertIs(self.window.shown, screen("ride"))
 
     async def test_covered_mywhoosh_gets_no_click(self):
         self.native.visible = False

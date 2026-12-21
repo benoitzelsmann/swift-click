@@ -1,6 +1,7 @@
 """The frame, arrows, Select and Back on drawn menu pages."""
 import unittest
 
+from swift_click.core import riding_app
 from swift_click.mywhoosh import menu_navigation
 from swift_click.mywhoosh.menu_navigation import MenuNavigator
 from tests.test_menu_vision import GREY, WHITE, YELLOW, Canvas, route_page
@@ -158,6 +159,9 @@ class MenuActionTests(WindowTests):
     async def asyncSetUp(self):
         await super().asyncSetUp()
         self.native.client_rect = lambda handle: (0, 0, 1920, 1080)
+        menus = mock.patch.object(riding_app, "MENUS", True)
+        menus.start()
+        self.addCleanup(menus.stop)
         self.pages = [self.route]
         self.service.menu_look = lambda client: self.pages[-1]
         self.frames = []
@@ -240,6 +244,28 @@ class MenuActionTests(WindowTests):
         self.assertFalse(self.service.menu_showing())
         self.assertIsNone(self.frames[-1])
         self.mouse.assert_not_called()
+
+    async def test_a_frame_that_ran_out_or_is_out_of_sight_leaves_the_gears_alone(self):
+        await self.service.run("menu_down", self.config)
+        self.assertTrue(self.service.menu_showing())
+        self.native.active = 30  # a video in front
+        self.assertFalse(self.service.menu_showing())
+        self.native.active = 10
+        closed, self.native.windows = self.native.windows, self.native.windows[1:]
+        self.assertFalse(self.service.menu_showing())
+        self.native.windows = closed
+        self.assertTrue(self.service.menu_showing())
+        self.service.menu.since -= menu_navigation.FRAME_SECONDS
+        self.assertFalse(self.service.menu_showing())
+
+    async def test_menus_can_be_turned_off(self):
+        self.service.junction = lambda client: []
+        with mock.patch.object(riding_app, "MENUS", False):
+            with self.assertRaisesRegex(RuntimeError, "not available on a Mac"):
+                await self.service.run("menu_down", self.config)
+            with self.assertRaisesRegex(RuntimeError, "No junction buttons"):
+                await self.service.run("junction_left", self.config)
+        self.assertEqual(self.frames, [])
 
     async def test_no_junction_on_a_ride_is_still_said(self):
         self.pages = [self.ride_page()]

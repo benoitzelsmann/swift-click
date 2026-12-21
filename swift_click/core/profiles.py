@@ -13,7 +13,7 @@ import copy
 import uuid
 
 from swift_click.core import riding_app
-from swift_click.core.settings import action_id
+from swift_click.core.settings import action_id, active_keys, uses_click
 
 # English source of a built-in configuration's name, translated where it is shown.
 DEFAULT_LABEL = "Default"
@@ -137,9 +137,20 @@ def active(config):
 
 
 def latest(config, app):
-    """The configuration last used with app, or None."""
-    candidates = [(profile["used"], ident) for ident, profile in config["profiles"].items() if profile["app"] == app]
-    return max(candidates)[1] if candidates else None
+    """The configuration last used to ride app, or None. Navigation only moves through menus: it
+    counts when there is no other."""
+    candidates = [(profile.get("navigation") is not True, profile["used"], ident)
+                  for ident, profile in config["profiles"].items() if profile["app"] == app]
+    return max(candidates)[2] if candidates else None
+
+
+def riding(config):
+    """config with the assignments of the ride: while Navigation is active, those it goes back to."""
+    current = active(config)
+    if current is None or current.get("navigation") is not True:
+        return config
+    back = config["profiles"][latest(config, current["app"])]
+    return {**config, "buttons": back["buttons"], "enabled": back["enabled"]}
 
 
 def create(config, name, app, start=None, default=False):
@@ -181,10 +192,11 @@ def activate(config, ident):
 
 def switch(config, ident, key=None, kind=None, back="profile_next"):
     """ident made active from the controller. A button that switched configurations can always
-    switch back: when the new one has no way to switch at all, that button and press get back."""
+    switch back: when no press of the controllers in use switches in the new one, that button and
+    press get back."""
     result = activate(config, ident)
-    stuck = not any(action_id(binding) in SWITCHES for gestures in result["buttons"].values()
-                    for binding in gestures.values())
+    stuck = not any(action_id(binding) in SWITCHES and result["enabled"][button][gesture]
+                    for button in active_keys(result) for gesture, binding in result["buttons"][button].items())
     if stuck and key in result["buttons"] and kind in result["buttons"][key]:
         for place in (result, result["profiles"][ident]):
             place["buttons"][key][kind] = copy.deepcopy(back)
@@ -241,9 +253,11 @@ def navigation_start(config, back):
 
 def add_navigation(config, app=riding_app.MYWHOOSH):
     """A Navigation configuration for MyWhoosh's menus, beside the one in use; config unchanged
-    when there is one already, or for another app (only MyWhoosh's menus are read)."""
+    when there is one already, for another app (only MyWhoosh's menus are read), or without a Click,
+    whose buttons it uses."""
     back = latest(config, app)
-    if app != riding_app.MYWHOOSH or back is None or navigation(config, app) is not None:
+    if (not riding_app.MENUS or app != riding_app.MYWHOOSH or not uses_click(config) or back is None
+            or navigation(config, app) is not None):
         return config
     result = copy.deepcopy(config)
     _store_active(result)
@@ -275,12 +289,13 @@ def delete(config, ident):
 
     Each app keeps at least one, since only the chosen app's configurations are offered."""
     app = config["profiles"][ident]["app"]
-    same = [(p["used"], key) for key, p in config["profiles"].items() if p["app"] == app and key != ident]
-    if not same:
+    others = {**config, "profiles": {key: p for key, p in config["profiles"].items() if key != ident}}
+    other = latest(others, app)
+    if other is None:
         raise ValueError("Keep at least one configuration.")
     result = copy.deepcopy(config)
     if ident == result["profile"]:
-        result = activate(result, max(same)[1])
+        result = activate(result, other)
     del result["profiles"][ident]
     # Buttons that went to it go nowhere now, in every configuration.
     for place in (result, *result["profiles"].values()):

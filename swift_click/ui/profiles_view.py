@@ -244,5 +244,11 @@ def ensure_profiles(w):
             w.controller.save(profiles.for_app(config, riding_app.current(), riding_app.name()))
         except (OSError, ValueError):
             return
+    elif profiles.latest(config, riding_app.current()) != config["profile"] and profiles.active(config).get("navigation"):
+        # Closed while in the menus: a new start rides, with its gears.
+        try:
+            w.controller.save(profiles.activate(config, profiles.latest(config, riding_app.current())))
+        except (OSError, ValueError):
+            return
     offer_navigation(w)
     w.profile_bar.reload()

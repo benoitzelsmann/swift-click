@@ -30,6 +30,9 @@ class RidingAppWindowTests(unittest.TestCase):
         self.data_patch.start()
         self.config_patch = patch("swift_click.ble.controller.CONFIG", Path(self.temp.name) / "controller.json")
         self.config_patch.start()
+        menus = patch("swift_click.core.riding_app.MENUS", True)
+        menus.start()
+        self.addCleanup(menus.stop)
         # These tests start with a single configuration: the Navigation one was offered already.
         (Path(self.temp.name) / "interface.ini").write_text("[profiles]\nnavigation_offered=true\n", encoding="utf-8")
         self.window = MainWindow(auto_start=False)
@@ -251,6 +254,46 @@ class RidingAppWindowTests(unittest.TestCase):
         self.assertEqual(asyncio.run(w.switch_profile("plus", "long", back)), "Configuration · Default")
         self.assertEqual(w.controller.config["profile"], default)
         self.assertEqual(w.bindings["y", "short"].action, "shift_up")
+
+    def test_a_deleted_navigation_is_made_again_when_asked_for(self):
+        import asyncio
+        from swift_click.core import profiles
+        w = self.window
+        w.capture.flash = Mock()
+        w.capture.find_game = Mock(return_value=None)
+        self.assertIsNone(profiles.navigation(w.controller.config, "mywhoosh"))
+        asyncio.run(w.switch_profile("a", "double", "profile_navigation"))
+        self.assertEqual(w.bindings["y", "short"].action, "menu_up")
+        self.assertEqual(w.controller.config["profile"], profiles.navigation(w.controller.config, "mywhoosh"))
+
+    def test_a_new_start_rides_rather_than_staying_in_navigation(self):
+        from swift_click.core import profiles
+        from swift_click.ui.profiles_view import ensure_profiles
+        w = self.window
+        config = profiles.add_navigation(w.controller.config)
+        default = config["profile"]
+        w.controller.save(profiles.go(config, profiles.navigation(config, "mywhoosh"))[0])
+        ensure_profiles(w)
+        self.assertEqual(w.controller.config["profile"], default)
+        self.assertEqual(w.controller.config["buttons"]["y"]["short"], "shift_up")
+
+    def test_the_picker_offers_what_can_be_done(self):
+        w = self.window
+        self.connect_app("mywhoosh", "5.7.0", (1, 2, 0x18, 0x19))
+        w.editor.edit_action(w.bindings["y", "short"])
+        riding = w.editor.group_actions("Riding app")
+        # MyWhoosh does not announce U-turn: Swift Click presses it on screen. Pause has no known place.
+        self.assertIn("obc_u_turn", riding)
+        self.assertNotIn("obc_pause", riding)
+        self.assertIn("menu_up", riding)
+        self.assertIn("profile_navigation", w.editor.group_actions("Configuration"))
+        w.controller.config["devices"] = "di2"
+        self.assertNotIn("profile_navigation", w.editor.group_actions("Configuration"))
+        w.controller.config["devices"] = "click"
+        with patch("swift_click.core.riding_app.MENUS", False):
+            self.assertFalse([a for a in w.editor.group_actions("Riding app") if a.startswith("menu_")])
+            self.assertEqual(w.editor.group_actions("Configuration"), ["profile_next", "profile_go"])
+        w.editor.end_edit()
 
     def test_go_to_a_deleted_configuration_says_so(self):
         import asyncio

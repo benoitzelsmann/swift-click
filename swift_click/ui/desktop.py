@@ -736,7 +736,16 @@ class ControllerEditor(QWidget):
         # An action already chosen stays visible even when the app no longer takes it.
         return [a for a in ACTION_GROUPS[group] if (not hold or a in REPEATABLE)
                 and (riding_app.supports(app, a) or a == current)
+                and (a == current or self.menus_usable(a))
                 and (offered(self.window_owner, a) or a == current or self.uses(a))]
+
+    def menus_usable(self, action):
+        """Menu actions need a system where MyWhoosh's menus are read; Navigation also needs a Click."""
+        from swift_click.core import riding_app
+        from swift_click.core.settings import uses_click
+        if action == "profile_navigation":
+            return riding_app.MENUS and uses_click(self.window_owner.controller.config)
+        return riding_app.MENUS or not action.startswith("menu_")
 
     def show_group(self, group):
         self.active_group = group

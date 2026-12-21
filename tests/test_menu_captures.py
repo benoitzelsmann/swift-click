@@ -4,7 +4,8 @@ Names and riders were painted over before the pictures were saved."""
 import unittest
 from pathlib import Path
 
-from PySide6.QtGui import QImage, QPainter
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor, QImage, QPainter
 
 from swift_click.mywhoosh import menu_vision
 from swift_click.mywhoosh.menu_navigation import MenuNavigator
@@ -49,6 +50,29 @@ class CaptureTests(unittest.TestCase):
             self.assertFalse(page(name).is_menu, name)
             self.assertTrue(page(name).ride, name)
             self.assertEqual(page(name).elements, [])
+
+    def test_a_daytime_ride_is_no_menu_at_any_display_scale(self):
+        # A clear sky over the ride, and MyWhoosh's buttons as Windows scaling enlarges them.
+        ride = QImage(str(FIXTURES / "ride.png")).scaled(1920, 1080)
+        for scale in (1, 1.25, 1.5):
+            image = ride.convertToFormat(QImage.Format.Format_ARGB32)
+            painter = QPainter(image)
+            painter.fillRect(0, 150, 1480, 440, QColor(120, 170, 220))
+            buttons = ride.copy(0, 970, 380, 110).scaled(int(380 * scale), int(110 * scale))
+            painter.drawImage(0, 1080 - buttons.height(), buttons)
+            painter.end()
+            read = menu_vision.Page(bytes(image.constBits()), 1920, 1080, image.bytesPerLine())
+            self.assertFalse(read.is_menu, scale)
+            self.assertTrue(read.ride, scale)
+
+    def test_the_back_arrow_is_found_at_every_window_size(self):
+        for size in ((1366, 768), (1600, 900), (3840, 2160)):
+            image = QImage(str(FIXTURES / "routes.png")).scaled(
+                *size, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            image = image.convertToFormat(QImage.Format.Format_ARGB32)
+            back = menu_vision.back_element(menu_vision.Page(bytes(image.constBits()), *size, image.bytesPerLine()))
+            self.assertIsNotNone(back, size)
+            self.assertLess(abs(back.width / size[0] - 141 / 1917), .006, size)
 
     def test_home_cards_are_whole_and_the_rider_is_left_out(self):
         self.assertFound("home", (75, 285, 610, 310), (705, 285, 297, 312), (1023, 285, 294, 312),

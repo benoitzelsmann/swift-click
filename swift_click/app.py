@@ -90,9 +90,11 @@ class MainWindow(QMainWindow):
         self.capture = CaptureService(self.controller.windows, CaptureBadge(), on_change=self.capture_changed)
         self.controller.capture = self.capture
         # The frame around the MyWhoosh menu element the controller has chosen.
-        from swift_click.ui.menu_frame import MenuFrame
-        self.menu_frame = MenuFrame(self.controller.windows.menu_in_sight)
-        self.controller.windows.menu.highlight = self.menu_frame.show_rect
+        from swift_click.core import riding_app
+        if riding_app.MENUS:
+            from swift_click.ui.menu_frame import MenuFrame
+            self.menu_frame = MenuFrame(self.controller.windows.menu_in_sight)
+            self.controller.windows.menu.highlight = self.menu_frame.show_rect
         self.controller.switch_profile = self.switch_profile
         self.messages = []
         self.log_snapshot = None
@@ -251,9 +253,12 @@ class MainWindow(QMainWindow):
                 changed, ident = profiles.following(config, key, kind)
             else:
                 if action == "profile_navigation":
-                    target = profiles.navigation(config, (profiles.active(config) or {}).get("app", riding_app.current()))
+                    app = (profiles.active(config) or {}).get("app", riding_app.current())
+                    # Deleted, or lost in an older version: made again.
+                    config = profiles.add_navigation(config, app)
+                    target = profiles.navigation(config, app)
                     if target is None:
-                        raise ValueError("No Navigation configuration: add one on the Buttons page.")
+                        raise ValueError("Navigation needs MyWhoosh and a Zwift Click, on Windows.")
                 else:
                     target = binding["profile_id"]
                 changed, ident = profiles.go(config, target, key, kind)

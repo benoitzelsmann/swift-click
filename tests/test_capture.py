@@ -180,6 +180,20 @@ class CaptureServiceTests(unittest.IsolatedAsyncioTestCase):
             await service.save_replay(config)
         service.pool.shutdown()
 
+    async def test_replay_frames_stay_while_navigation_is_active(self):
+        from swift_click.core import profiles, riding_app
+        from swift_click.system.screen_capture import CaptureService
+        service = CaptureService(mock.Mock())
+        config = profiles.ensure(copy.deepcopy(DEFAULT), "mywhoosh", "MyWhoosh")  # long + saves them
+        with mock.patch.object(riding_app, "MENUS", True):
+            config = profiles.add_navigation(config)
+        config, _ = profiles.go(config, profiles.navigation(config, "mywhoosh"))
+        with mock.patch.object(service, "start_replay", mock.AsyncMock()):
+            service.maintain(config, True)
+            self.assertTrue(service.replay_wanted)
+            await asyncio.sleep(0)
+        service.pool.shutdown()
+
 
 class CaptureDesktopTests(unittest.TestCase):
     @classmethod

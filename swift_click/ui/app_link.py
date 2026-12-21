@@ -5,6 +5,7 @@ from PySide6.QtWidgets import QDialog, QLabel, QPushButton, QVBoxLayout
 from swift_click.core import riding_app
 from swift_click.core.i18n import tr
 from swift_click.core.settings import ACTIONS, OBC_ACTIONS
+from swift_click.mywhoosh.ride_bar import ON_SCREEN
 from swift_click.obc.server import DIRECT_CONNECT, OPENBIKECONTROL
 
 SERVICE_KEY, APP_KEY = "link/service", "link/app"
@@ -101,6 +102,8 @@ def offered(w, action):
     """Riding app actions other than gears and steering appear only when the app takes them."""
     if action not in OBC_ACTIONS:
         return True
+    if current_app(w.preferences) == riding_app.MYWHOOSH and action in ON_SCREEN:
+        return True  # MyWhoosh does not announce it: Swift Click presses it in the ride's bar.
     accepted = accepted_buttons(w)
     return accepted is None or ACTIONS[action][0] in accepted
 
