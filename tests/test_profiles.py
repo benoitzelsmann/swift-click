@@ -251,6 +251,40 @@ class SwitchTests(unittest.TestCase):
         config, _ = profiles.following(validate(config), "plus", "long")
         self.assertEqual(config["buttons"]["plus"]["long"], "capture_replay")
 
+    def test_go_to_a_configuration_keeps_a_way_back(self):
+        config = copy.deepcopy(self.config)
+        config["profiles"][self.navigation]["buttons"]["plus"]["long"] = "none"
+        config, ident = profiles.go(validate(config), self.navigation, "a", "double")
+        self.assertEqual(config["buttons"]["a"]["double"], {"action": "profile_go", "profile_id": self.default})
+        validate(config)
+        same, _ = profiles.go(config, self.navigation)
+        self.assertIs(same, config)
+        with self.assertRaises(ValueError):
+            profiles.go(config, str(uuid.uuid4()))
+
+    def test_navigation_is_made_once_and_rides_with_menus(self):
+        config = profiles.add_navigation(fresh())
+        ident = profiles.navigation(config, "mywhoosh")
+        navigation = config["profiles"][ident]
+        self.assertEqual((navigation["name"], navigation["used"]), ("Navigation", 0))
+        self.assertEqual(navigation["buttons"]["plus"]["long"], {"action": "profile_go", "profile_id": config["profile"]})
+        # Single presses answer at once: no double press anywhere on the Click.
+        for key in ("y", "z", "a", "b", "plus"):
+            self.assertFalse(navigation["enabled"][key]["double"], key)
+        self.assertEqual(navigation["buttons"]["di2_right_inner"]["short"], "shift_up")
+        self.assertTrue(validate(config)["profiles"][ident]["navigation"])
+        self.assertIs(profiles.add_navigation(config), config)
+        tpv = profiles.ensure(validate(copy.deepcopy(DEFAULT)), "tpv", "TPV")
+        self.assertIs(profiles.add_navigation(tpv, "tpv"), tpv)
+
+    def test_deleting_a_configuration_clears_the_buttons_going_there(self):
+        config = copy.deepcopy(self.config)
+        config["buttons"]["a"]["double"] = {"action": "profile_go", "profile_id": self.navigation}
+        config["enabled"]["a"]["double"] = True
+        config = profiles.delete(validate(config), self.navigation)
+        self.assertEqual(config["buttons"]["a"]["double"], "none")
+        self.assertEqual(config["profiles"][self.default]["buttons"]["a"]["double"], "none")
+
     def test_a_single_configuration_cannot_switch(self):
         with self.assertRaises(ValueError):
             profiles.following(fresh(), "plus", "long")

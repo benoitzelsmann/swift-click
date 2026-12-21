@@ -5,6 +5,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import tempfile
 import threading
 import unittest
+import uuid
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
 
@@ -29,6 +30,8 @@ class RidingAppWindowTests(unittest.TestCase):
         self.data_patch.start()
         self.config_patch = patch("swift_click.ble.controller.CONFIG", Path(self.temp.name) / "controller.json")
         self.config_patch.start()
+        # These tests start with a single configuration: the Navigation one was offered already.
+        (Path(self.temp.name) / "interface.ini").write_text("[profiles]\nnavigation_offered=true\n", encoding="utf-8")
         self.window = MainWindow(auto_start=False)
         self.window.show()
         self.qt.processEvents()
@@ -211,6 +214,49 @@ class RidingAppWindowTests(unittest.TestCase):
         asyncio.run(w.switch_profile("plus", "short"))
         self.assertEqual(w.controller.config["profile"], default)
         self.assertEqual(w.bindings["y", "short"].action, "shift_up")
+
+    def test_mywhoosh_riders_get_a_navigation_configuration_once(self):
+        from swift_click.core import profiles
+        from swift_click.ui.profiles_view import NAVIGATION_OFFERED, offer_navigation
+        w = self.window
+        w.preferences.setValue(NAVIGATION_OFFERED, False)
+        offer_navigation(w)
+        config = w.controller.config
+        navigation = profiles.navigation(config, "mywhoosh")
+        self.assertIsNotNone(navigation)
+        self.assertNotEqual(config["profile"], navigation)  # MyWhoosh still rides with Default
+        buttons = config["profiles"][navigation]["buttons"]
+        self.assertEqual((buttons["y"]["short"], buttons["b"]["short"], buttons["z"]["short"], buttons["a"]["short"]),
+                         ("menu_up", "menu_down", "menu_left", "menu_right"))
+        self.assertEqual((buttons["plus"]["short"], buttons["z"]["long"]), ("menu_select", "menu_back"))
+        self.assertEqual(buttons["plus"]["long"], {"action": "profile_go", "profile_id": config["profile"]})
+        self.assertEqual(w.profile_bar.choice.count(), 2)
+        # Deleted, it does not come back.
+        w.controller.save(profiles.delete(config, navigation))
+        offer_navigation(w)
+        self.assertIsNone(profiles.navigation(w.controller.config, "mywhoosh"))
+
+    def test_switch_to_navigation_and_go_back(self):
+        import asyncio
+        from swift_click.ui.profiles_view import NAVIGATION_OFFERED, offer_navigation
+        w = self.window
+        default = w.controller.config["profile"]
+        w.preferences.setValue(NAVIGATION_OFFERED, False)
+        offer_navigation(w)
+        w.capture.flash = Mock()
+        w.capture.find_game = Mock(return_value=None)
+        self.assertEqual(asyncio.run(w.switch_profile("a", "double", "profile_navigation")), "Configuration · Navigation")
+        self.assertEqual(w.bindings["y", "short"].action, "menu_up")
+        back = w.controller.config["buttons"]["plus"]["long"]
+        self.assertEqual(asyncio.run(w.switch_profile("plus", "long", back)), "Configuration · Default")
+        self.assertEqual(w.controller.config["profile"], default)
+        self.assertEqual(w.bindings["y", "short"].action, "shift_up")
+
+    def test_go_to_a_deleted_configuration_says_so(self):
+        import asyncio
+        w = self.window
+        with self.assertRaises(RuntimeError):
+            asyncio.run(w.switch_profile("a", "double", {"action": "profile_go", "profile_id": str(uuid.uuid4())}))
 
     def test_new_rename_and_delete_a_configuration(self):
         w = self.window

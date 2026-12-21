@@ -606,7 +606,8 @@ def action_icon(action):
         return icon("routine")
     names = {"mouse_click": "click", "mouse_position": "position", "switch_windows": "windows",
              "key_shortcut": "keyboard", "capture_screenshot": "camera", "capture_record": "record",
-             "capture_replay": "replay", "profile_next": "switch"}
+             "capture_replay": "replay", "profile_next": "switch", "profile_go": "switch",
+             "profile_navigation": "switch"}
     if action.startswith(("volume_", "media_", "seek_")):
         return icon(action)
     return icon(names.get(action, "system"))

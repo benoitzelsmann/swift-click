@@ -193,6 +193,28 @@ def ride_with(w, app):
     if config["profile"] in config["profiles"] and config["profiles"][config["profile"]]["app"] == app:
         return
     apply(w, profiles.for_app(config, app, riding_app.name(app)))
+    offer_navigation(w)
+
+
+# Set once Swift Click has made the Navigation configuration: one the rider deletes stays deleted.
+NAVIGATION_OFFERED = "profiles/navigation_offered"
+
+
+def offer_navigation(w):
+    """Give MyWhoosh riders a Navigation configuration for its menus, once."""
+    if w.preferences.value(NAVIGATION_OFFERED, False, type=bool) or riding_app.current() != riding_app.MYWHOOSH:
+        return
+    config = w.controller.config
+    changed = profiles.add_navigation(config)
+    if changed is config and profiles.navigation(config, riding_app.MYWHOOSH) is None:
+        return
+    try:
+        if changed is not config:
+            w.controller.save(changed)
+    except (OSError, ValueError):
+        return
+    w.preferences.setValue(NAVIGATION_OFFERED, True)
+    w.profile_bar.reload()
 
 
 def follow_profile(w):
@@ -222,4 +244,5 @@ def ensure_profiles(w):
             w.controller.save(profiles.for_app(config, riding_app.current(), riding_app.name()))
         except (OSError, ValueError):
             return
+    offer_navigation(w)
     w.profile_bar.reload()

@@ -338,7 +338,8 @@ class Controller:
         self.windows = WindowActions()
         # Set by the desktop window: screenshots and recordings use Qt Multimedia.
         self.capture = None
-        # Set by the desktop window: switch_profile(key, kind) makes the next configuration active.
+        # Set by the desktop window: switch_profile(key, kind, binding) makes the configuration
+        # the binding names active (the next one, a chosen one or Navigation).
         self.switch_profile = None
         if self.config_error:
             self.event(self.config_error)
@@ -366,10 +367,10 @@ class Controller:
                         send_shortcut(binding)
                 await asyncio.to_thread(press)
                 label = shortcut_label(binding)
-            elif action == "profile_next":
+            elif action in ("profile_next", "profile_go", "profile_navigation"):
                 if self.switch_profile is None:
                     raise RuntimeError("Configurations need the Swift Click window")
-                label = await self.switch_profile(key, kind)
+                label = await self.switch_profile(key, kind, binding)
             elif action.startswith("capture_"):
                 if self.capture is None:
                     raise RuntimeError("Captures need the Swift Click window")

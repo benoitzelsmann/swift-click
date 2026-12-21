@@ -17,6 +17,9 @@ from swift_click.core.settings import action_id
 
 # English source of a built-in configuration's name, translated where it is shown.
 DEFAULT_LABEL = "Default"
+NAVIGATION_NAME = "Navigation"
+# Actions that make another configuration active: one of them keeps a way back.
+SWITCHES = ("profile_next", "profile_go", "profile_navigation")
 
 
 # Ready-to-ride assignments, single presses only: a double press would delay every single one.
@@ -176,10 +179,22 @@ def activate(config, ident):
     return result
 
 
+def switch(config, ident, key=None, kind=None, back="profile_next"):
+    """ident made active from the controller. A button that switched configurations can always
+    switch back: when the new one has no way to switch at all, that button and press get back."""
+    result = activate(config, ident)
+    stuck = not any(action_id(binding) in SWITCHES for gestures in result["buttons"].values()
+                    for binding in gestures.values())
+    if stuck and key in result["buttons"] and kind in result["buttons"][key]:
+        for place in (result, result["profiles"][ident]):
+            place["buttons"][key][kind] = copy.deepcopy(back)
+            place["enabled"][key][kind] = True
+    return result
+
+
 def following(config, key=None, kind=None):
     """The next configuration of the active one's app made active, in the order they were made,
-    the first after the last: (config, its id). A button that switched configurations can always
-    switch back: when the next one has no way to switch, that button and press get one there."""
+    the first after the last: (config, its id)."""
     current = active(config)
     if current is None:
         raise ValueError("No configuration to switch from.")
@@ -187,14 +202,55 @@ def following(config, key=None, kind=None):
     if len(idents) < 2:
         raise ValueError("Add a second configuration on the Buttons page to switch between them.")
     ident = idents[(idents.index(config["profile"]) + 1) % len(idents)]
-    result = activate(config, ident)
-    stuck = not any(action_id(binding) == "profile_next" for gestures in result["buttons"].values()
-                    for binding in gestures.values())
-    if stuck and key in result["buttons"] and kind in result["buttons"][key]:
-        for place in (result, result["profiles"][ident]):
-            place["buttons"][key][kind] = "profile_next"
-            place["enabled"][key][kind] = True
-    return result, ident
+    return switch(config, ident, key, kind), ident
+
+
+def go(config, ident, key=None, kind=None):
+    """Configuration ident made active: (config, ident); the same config when it already is."""
+    if ident not in config["profiles"]:
+        raise ValueError("This configuration no longer exists.")
+    if ident == config["profile"]:
+        return config, ident
+    return switch(config, ident, key, kind, {"action": "profile_go", "profile_id": config["profile"]}), ident
+
+
+def navigation(config, app):
+    """The id of app's Navigation configuration, the one Swift Click made for menus, or None."""
+    return next((ident for ident, profile in config["profiles"].items()
+                 if profile["app"] == app and profile.get("navigation") is True), None)
+
+
+def navigation_start(config, back):
+    """Navigation's assignments: the Click's four buttons move through MyWhoosh's menus, + selects,
+    a long Z goes back, a long + returns to configuration back. Single presses only, so that
+    every move answers at once. The Di2 levers keep what back gives them."""
+    from swift_click.core.settings import DEFAULT, DI2_KEYS
+    start = {"buttons": copy.deepcopy(DEFAULT["buttons"]), "enabled": copy.deepcopy(DEFAULT["enabled"])}
+    saved = config["profiles"][back]
+    for key in DI2_KEYS:
+        start["buttons"][key] = copy.deepcopy(saved["buttons"][key])
+        start["enabled"][key] = copy.deepcopy(saved["enabled"][key])
+    for key, gesture, action in (("y", "short", "menu_up"), ("b", "short", "menu_down"),
+                                 ("z", "short", "menu_left"), ("a", "short", "menu_right"),
+                                 ("plus", "short", "menu_select"), ("z", "long", "menu_back"),
+                                 ("plus", "long", {"action": "profile_go", "profile_id": back})):
+        start["buttons"][key][gesture] = action
+        start["enabled"][key][gesture] = True
+    return start
+
+
+def add_navigation(config, app=riding_app.MYWHOOSH):
+    """A Navigation configuration for MyWhoosh's menus, beside the one in use; config unchanged
+    when there is one already, or for another app (only MyWhoosh's menus are read)."""
+    back = latest(config, app)
+    if app != riding_app.MYWHOOSH or back is None or navigation(config, app) is not None:
+        return config
+    result = copy.deepcopy(config)
+    _store_active(result)
+    # Never used yet: the configuration last used stays the one MyWhoosh rides with.
+    result["profiles"][str(uuid.uuid4())] = {"name": NAVIGATION_NAME, "app": app, "used": 0, "navigation": True,
+                                             **navigation_start(result, back)}
+    return result
 
 
 def for_app(config, app, name):
@@ -226,4 +282,10 @@ def delete(config, ident):
     if ident == result["profile"]:
         result = activate(result, max(same)[1])
     del result["profiles"][ident]
+    # Buttons that went to it go nowhere now, in every configuration.
+    for place in (result, *result["profiles"].values()):
+        for gestures in place["buttons"].values():
+            for kind, binding in gestures.items():
+                if action_id(binding) == "profile_go" and binding["profile_id"] == ident:
+                    gestures[kind] = "none"
     return result

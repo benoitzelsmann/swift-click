@@ -32,7 +32,8 @@ from swift_click.ui.icons import action_icon, icon
 # Actions that only exist in MyWhoosh: screen reading and clicks in its own window.
 from swift_click.core.riding_app import MYWHOOSH, ONLY  # noqa: E402
 
-MYWHOOSH_ONLY = ONLY[MYWHOOSH]
+# MyWhoosh's own buttons; Switch to Navigation sits with the configurations.
+MYWHOOSH_ONLY = tuple(a for a in ONLY[MYWHOOSH] if not a.startswith("profile_"))
 ACTION_GROUPS = {
     # Everything the bike app does, named after the app in use (MyWhoosh or TPV): its
     # OpenBikeControl buttons, and MyWhoosh's junctions and ERG intensity when it is the app.
@@ -42,7 +43,7 @@ ACTION_GROUPS = {
     "Routines": ("routine",),
     "Keyboard": ("key_shortcut",),
     "Capture": ("capture_screenshot", "capture_record", "capture_replay"),
-    "Configuration": ("profile_next",),
+    "Configuration": ("profile_next", "profile_navigation", "profile_go"),
 }
 
 COLORS = {
@@ -110,6 +111,15 @@ def action_text(ident, picker=False):
 
 
 GESTURE_MARKS = {"short": "", "double": "×2", "long": "Long", "hold": "Hold"}
+
+
+def profile_go_text(config, binding):
+    """Go to configuration, named after the configuration it goes to."""
+    from swift_click.core import profiles
+    target = config["profiles"].get(binding["profile_id"])
+    if target is None:
+        return tr("Choose a configuration")
+    return tr("Go to {name}").format(name=tr(profiles.label(target)))
 
 
 def picker_icon(action):
@@ -298,6 +308,8 @@ class AssignmentButton(KeyboardButton):
         if ident == "key_shortcut":
             from swift_click.system.keyboard_shortcuts import shortcut_label
             self.full_text = shortcut_label(action)
+        if ident == "profile_go":
+            self.full_text = profile_go_text(self.window().controller.config, action)
         self.setToolTip("")
         self.setAccessibleName(tr(self.caption) + " · " + self.full_text)
         self.render_text()
@@ -581,6 +593,15 @@ class ControllerEditor(QWidget):
         routines_box.addWidget(self.routine_choices)
         routines_box.addWidget(push("Manage routines",lambda:show_page(self.window_owner,PAGE_ROUTINES)))
         self.pick_pages.addWidget(routines_page)
+        profiles_page = QWidget()
+        profiles_box = QVBoxLayout(profiles_page)
+        profiles_box.setContentsMargins(0,0,0,0)
+        profiles_box.addWidget(label("Choose the configuration this press goes to.","muted"))
+        self.profile_choices = SelectionList()
+        self.profile_choices.setMaximumHeight(125)
+        self.profile_choices.currentItemChanged.connect(self.apply_profile)
+        profiles_box.addWidget(self.profile_choices)
+        self.pick_pages.addWidget(profiles_page)
         controls = QHBoxLayout()
         controls.addWidget(self.back_to_actions)
         controls.addWidget(push("Cancel",self.end_edit))
@@ -802,6 +823,8 @@ class ControllerEditor(QWidget):
         if action_id(binding) == "key_shortcut":
             from swift_click.system.keyboard_shortcuts import shortcut_label
             return shortcut_label(binding)
+        if action_id(binding) == "profile_go":
+            return profile_go_text(self.window_owner.controller.config, binding)
         return tr(action_text(action_id(binding)))
 
     def uses(self, action, position_id=None, detailed=False):
@@ -856,6 +879,9 @@ class ControllerEditor(QWidget):
         if action == "key_shortcut":
             self.record_shortcut()
             return
+        if action == "profile_go":
+            self.show_profiles()
+            return
         self.pending = action
         self.update_pending()
 
@@ -902,6 +928,31 @@ class ControllerEditor(QWidget):
         self.back_to_actions.show()
         self.update_pending()
         self.fit_stage()
+
+    def show_profiles(self):
+        """The riding app's configurations, to choose the one this press goes to."""
+        from swift_click.core import profiles, riding_app
+        self.profile_choices.blockSignals(True)
+        self.profile_choices.clear()
+        self.pending = None
+        config = self.window_owner.controller.config
+        for ident, profile in profiles.ordered(config, riding_app.current()):
+            self.profile_choices.addItem(tr(profiles.label(profile)))
+            item = self.profile_choices.item(self.profile_choices.count() - 1)
+            item.setData(Qt.ItemDataRole.UserRole, ident)
+            if action_id(self.field.action) == "profile_go" and self.field.action["profile_id"] == ident:
+                self.profile_choices.setCurrentItem(item)
+                self.pending = copy.deepcopy(self.field.action)
+        self.profile_choices.blockSignals(False)
+        self.pick_pages.setCurrentIndex(4)
+        self.back_to_actions.show()
+        self.update_pending()
+        self.fit_stage()
+
+    def apply_profile(self, item, _previous=None):
+        if item:
+            self.pending = {"action": "profile_go", "profile_id": item.data(Qt.ItemDataRole.UserRole)}
+            self.update_pending()
 
     def apply_routine(self, item, _previous=None):
         if item:

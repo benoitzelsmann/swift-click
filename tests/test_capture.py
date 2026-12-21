@@ -141,7 +141,7 @@ class CaptureDispatchTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("Swift Click window", ctrl.last_command)
             ctrl.switch_profile = mock.AsyncMock(return_value="Configuration · Navigation")
             self.assertTrue(await ctrl.emit("plus", "long", "profile_next", threading.Event()))
-            ctrl.switch_profile.assert_awaited_once_with("plus", "long")
+            ctrl.switch_profile.assert_awaited_once_with("plus", "long", "profile_next")
             self.assertIn("Configuration · Navigation", ctrl.events[0])
 
 

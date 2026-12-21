@@ -238,16 +238,28 @@ class MainWindow(QMainWindow):
             select.set_action(action)
         self.editor.refresh_enabled()
 
-    async def switch_profile(self, key=None, kind=None):
-        """The controller's Next configuration: make it active and show its name over the ride."""
-        from swift_click.core import profiles
+    async def switch_profile(self, key=None, kind=None, binding="profile_next"):
+        """The controller's configuration actions: make the configuration active and show its name
+        over the ride."""
+        from swift_click.core import profiles, riding_app
         from swift_click.core.i18n import tr
+        from swift_click.core.settings import action_id
         from swift_click.ui.profiles_view import apply
+        config, action = self.controller.config, action_id(binding)
         try:
-            config, ident = profiles.following(self.controller.config, key, kind)
+            if action == "profile_next":
+                changed, ident = profiles.following(config, key, kind)
+            else:
+                if action == "profile_navigation":
+                    target = profiles.navigation(config, (profiles.active(config) or {}).get("app", riding_app.current()))
+                    if target is None:
+                        raise ValueError("No Navigation configuration: add one on the Buttons page.")
+                else:
+                    target = binding["profile_id"]
+                changed, ident = profiles.go(config, target, key, kind)
         except ValueError as error:
             raise RuntimeError(str(error)) from None
-        if not apply(self, config):
+        if changed is not config and not apply(self, changed):
             raise RuntimeError("Configuration not changed")
         text = tr("Configuration") + " · " + tr(profiles.label(self.controller.config["profiles"][ident]))
         # Over the riding app when it is open, where the rider looks.
