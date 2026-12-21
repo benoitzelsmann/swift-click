@@ -150,6 +150,9 @@ class ObcHub(
 
     val clientCount get() = synchronized(state) { clients.size }
 
+    /** An app connected from this device itself, through its loopback address: no network carries it. */
+    fun hasLocalClient() = synchronized(state) { clients.any { it.host == "127.0.0.1" || it.host == "::1" } }
+
     fun contains(client: ObcClient) = synchronized(state) { client in clients }
 
     fun isIdentified(client: ObcClient) = synchronized(state) { client in info }
@@ -278,7 +281,7 @@ class ObcHub(
             if (durationMs == 0L) {
                 return@withLock send(Obc.tap(button, state), clients).isNotEmpty()
             }
-            val pressed = send(Obc.buttonState(button, state), clients)
+            val pressed = press(button, state, clients)
             var released: List<ObcClient> = emptyList()
             try {
                 delay(durationMs)
@@ -300,7 +303,7 @@ class ObcHub(
         if (clients.isEmpty()) return false
         val generation = this.generation
         return lock(button).withLock {
-            val pressed = send(Obc.buttonState(button, 1), clients)
+            val pressed = press(button, 1, clients)
             if (pressed.isEmpty()) return@withLock false
             val started = clock()
             var released: List<ObcClient> = emptyList()
@@ -317,6 +320,10 @@ class ObcHub(
             released.isNotEmpty()
         }
     }
+
+    /** A press cut halfway would never get its release: it is sent whole, then released at once. */
+    private suspend fun press(button: Int, state: Int, targets: List<ObcClient>) =
+        withContext(NonCancellable) { send(Obc.buttonState(button, state), targets) }
 
     /** A release goes out even when the press was cancelled (session stopped). */
     private suspend fun release(button: Int, targets: List<ObcClient>) =

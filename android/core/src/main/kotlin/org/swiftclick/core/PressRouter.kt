@@ -1,9 +1,11 @@
 package org.swiftclick.core
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -21,6 +23,22 @@ class Stop(val released: Boolean = false) {
     }
 
     suspend fun await() = done.await()
+}
+
+/**
+ * Carry out one press's [action]: its result, or false with the reason given to [failed]. A press released
+ * or replaced while its action runs is cancelled, which is no failure: the other presses go on.
+ */
+suspend fun carryOut(failed: (String) -> Unit, action: suspend () -> Boolean?): Boolean? = try {
+    action()
+} catch (e: TimeoutCancellationException) {
+    failed("Android did not answer in time")
+    false
+} catch (e: CancellationException) {
+    throw e  // On the JVM it is an IllegalStateException too.
+} catch (e: Exception) {
+    failed(e.message ?: e.javaClass.simpleName)
+    false
 }
 
 /**

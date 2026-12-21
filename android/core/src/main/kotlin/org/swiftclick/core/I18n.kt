@@ -35,7 +35,11 @@ class I18n(vararg tables: String) {
         for (pattern in patterns) {
             val match = pattern.regex.matchEntire(text) ?: continue
             var result = pattern.target
-            pattern.fields.forEachIndexed { i, name -> result = result.replace("{$name}", match.groupValues[i + 1]) }
+            pattern.fields.forEachIndexed { i, name ->
+                // A reason inside a sentence is a sentence too; a name is left as it is.
+                val value = match.groupValues[i + 1]
+                result = result.replace("{$name}", if (name == "error") tr(value) else value)
+            }
             return result
         }
         for (separator in listOf("\n", " · ", " — ", ": ", " / ")) {

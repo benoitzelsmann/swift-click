@@ -13,6 +13,7 @@ class I18nTest {
         assertEquals("Batterie 80 %", i18n.tr("Battery {percent}%", "percent" to 80))
         assertEquals("Vitesse + · Connecter", i18n.tr("Gear up · Connect"))
         assertEquals("Seulement sur Android", i18n.tr("Only on Android"))
+        assertEquals("Le lien n’a pas démarré : Connecter", i18n.tr("The connection could not start: Connect"))
         assertEquals("Unknown text", i18n.tr("Unknown text"))
     }
 
