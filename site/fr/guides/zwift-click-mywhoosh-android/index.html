@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zwift Click et Di2 avec MyWhoosh sur Android · Swift Click</title>
+<meta name="description" content="Utilisez une Zwift Click ou un Shimano Di2 avec MyWhoosh, TPV ou Incyclist depuis un téléphone Android : installez l’APK gratuit de Swift Click, connectez et roulez.">
+<link rel="canonical" href="https://swiftclick.org/fr/guides/zwift-click-mywhoosh-android/">
+<link rel="alternate" hreflang="en" href="https://swiftclick.org/guides/zwift-click-mywhoosh-android/">
+<link rel="alternate" hreflang="fr" href="https://swiftclick.org/fr/guides/zwift-click-mywhoosh-android/">
+<link rel="alternate" hreflang="x-default" href="https://swiftclick.org/guides/zwift-click-mywhoosh-android/">
+<link rel="icon" href="../../../images/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../../images/icon-128.png">
+<meta name="theme-color" content="#fbf7f1">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Swift Click">
+<meta property="og:title" content="Utiliser une Zwift Click ou un Shimano Di2 avec MyWhoosh sur Android">
+<meta property="og:description" content="Utilisez une Zwift Click ou un Shimano Di2 avec MyWhoosh, TPV ou Incyclist depuis un téléphone Android : installez l’APK gratuit de Swift Click, connectez et roulez.">
+<meta property="og:url" content="https://swiftclick.org/fr/guides/zwift-click-mywhoosh-android/">
+<meta property="og:image" content="https://swiftclick.org/images/og.png">
+<meta property="og:image:width" content="1640">
+<meta property="og:image:height" content="856">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Utiliser une Zwift Click ou un Shimano Di2 avec MyWhoosh sur Android",
+ "description": "Utilisez une Zwift Click ou un Shimano Di2 avec MyWhoosh, TPV ou Incyclist depuis un téléphone Android : installez l’APK gratuit de Swift Click, connectez et roulez.",
+ "inLanguage": "fr",
+ "url": "https://swiftclick.org/fr/guides/zwift-click-mywhoosh-android/",
+ "dateModified": "2026-12-21",
+ "image": "https://swiftclick.org/images/og.png",
+ "author": {
+  "@type": "Person",
+  "name": "Benoît Zelsmann",
+  "url": "https://github.com/benoitzelsmann"
+ },
+ "about": {
+  "@type": "SoftwareApplication",
+  "name": "Swift Click",
+  "url": "https://swiftclick.org/",
+  "applicationCategory": "SportsApplication",
+  "operatingSystem": "Windows 10 22H2, Windows 11 (x64), macOS 13 or later (Apple Silicon), Android 12 or later",
+  "offers": {
+   "@type": "Offer",
+   "price": "0",
+   "priceCurrency": "EUR"
+  }
+ }
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "BreadcrumbList",
+ "itemListElement": [
+  {
+   "@type": "ListItem",
+   "position": 1,
+   "name": "Accueil",
+   "item": "https://swiftclick.org/fr/"
+  },
+  {
+   "@type": "ListItem",
+   "position": 2,
+   "name": "Guides",
+   "item": "https://swiftclick.org/fr/guides/"
+  },
+  {
+   "@type": "ListItem",
+   "position": 3,
+   "name": "Utiliser une Zwift Click ou un Shimano Di2 avec MyWhoosh sur Android",
+   "item": "https://swiftclick.org/fr/guides/zwift-click-mywhoosh-android/"
+  }
+ ]
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "Pourquoi Swift Click n’est-il pas sur le Play Store ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Swift Click est un projet gratuit sans compte Play Store. L’APK est publié sur GitHub à chaque version et signé par le projet : Android demande une seule fois d’autoriser votre navigateur à l’installer. Les mises à jour s’installent par-dessus l’ancienne version et gardent vos réglages."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Puis-je rouler sur MyWhoosh sur une Apple TV avec Swift Click sur mon téléphone ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Oui. Sur la page Appli vélo, choisissez Sur un autre appareil : le téléphone lit la Click et envoie vitesses et direction à MyWhoosh sur l’Apple TV, l’iPad, la télé ou l’ordinateur du même Wi-Fi. Rien n’est installé sur cet appareil."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Est-ce que ça marche écran éteint ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Oui. La sortie tourne comme une session avec une notification. Laissez Swift Click ignorer l’optimisation de la batterie quand il le demande et, sur un téléphone Samsung, gardez-le hors des applications en veille."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Android indique que le paramètre d’accessibilité est restreint.",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Android le fait pour les applis installées hors du Play Store. Ouvrez les infos sur l’appli Swift Click, touchez les trois points, choisissez Autoriser les paramètres restreints, puis réactivez le service."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Puis-je reprendre les réglages de mon ordinateur sur le téléphone ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Oui. Exportez les réglages sur l’ordinateur et restaurez-les dans Réglages, Sauvegarde sur le téléphone. Vos boutons suivent ; les raccourcis clavier et autres actions d’ordinateur sont conservés et marqués sur ordinateur."
+   }
+  }
+ ]
+}
+</script>
+<link rel="preload" href="../../../fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../guides.css?v=20261214">
+</head>
+<body>
+<header>
+  <div class="in">
+    <a class="brand" href="../../../fr/"><img src="../../../images/icon.svg" alt="" width="30" height="30">Swift Click</a>
+    <nav class="nav" aria-label="Principal">
+      <a href="../../compatibilite/">Compatibilité</a>
+      <a href="../" class="on">Guides</a>
+      <a href="../../../fr/#faq">FAQ</a>
+      <a class="nav-dl" href="../../../fr/#install">Télécharger</a>
+    </nav>
+    <a class="lang" href="../../../guides/zwift-click-mywhoosh-android/" hreflang="en" lang="en" title="English version">EN</a>
+    <a class="kofi-btn" href="https://ko-fi.com/E0R52AQP7G" title="Soutenir Swift Click sur Ko-fi"><img src="../../../images/coffee.svg" alt="" width="30" height="30"><span>Soutenir</span></a>
+    <a class="btn btn-solid head-cta" href="../../../fr/#install">Télécharger</a>
+  </div>
+</header>
+
+<main>
+<article class="in doc">
+  <nav class="crumbs" aria-label="Fil d’Ariane"><a href="https://swiftclick.org/fr/">Accueil</a> <span aria-hidden="true">/</span> <a href="https://swiftclick.org/fr/guides/">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">Utiliser une Zwift Click ou un Shimano Di2 avec MyWhoosh sur Android</span></nav>
+  <h1>Utiliser une Zwift Click ou un Shimano Di2 avec MyWhoosh sur Android</h1>
+  <p class="lead">Depuis la 5.0, Swift Click tourne sur les téléphones et tablettes Android. Le téléphone lit votre Zwift Click ou vos leviers Di2 en Bluetooth et envoie changements de vitesse, direction et autres boutons à MyWhoosh, TrainingPeaks Virtual ou Incyclist, sur le téléphone lui-même ou sur une télé, une tablette ou un ordinateur du même Wi-Fi.</p>
+  <p class="stamp">Mis à jour le 21 décembre 2026</p>
+
+<h2>Deux façons de rouler</h2>
+<p>Sur la page <strong>Appli vélo</strong>, Swift Click demande où tourne votre appli vélo.</p>
+<ul>
+<li><strong>Sur un autre appareil</strong> : MyWhoosh, TPV ou Incyclist tourne sur une Apple TV, un iPad, une télé, une tablette ou un ordinateur du même Wi-Fi. Le téléphone remplace Swift Click sur un ordinateur, et il n’y a rien à installer sur l’autre appareil. Vitesses, direction et boutons de l’appli vélo passent par le réseau ; la musique et la vidéo agissent sur le téléphone.</li>
+<li><strong>Sur ce téléphone</strong> : l’appli vélo tourne sur le téléphone ou la tablette, avec Swift Click. En plus de ce qui précède, Swift Click peut choisir les intersections de MyWhoosh, appuyer sur l’intensité ERG − et +, toucher une position enregistrée, faire des captures d’écran et garder les 30 dernières secondes de la sortie.</li>
+</ul>
+
+<section class="need"><h2>Ce qu’il vous faut</h2><ul>
+<li>Un téléphone ou une tablette sous <strong>Android 12 ou plus récent</strong>, avec Bluetooth.</li>
+<li>Une <strong>Zwift Click V2 droite</strong>, une <strong>Zwift Click V1</strong> ou des leviers <strong>Shimano Di2</strong> en Bluetooth (voir le <a href="../shimano-di2-remote-mywhoosh-tpv/">guide Di2</a>).</li>
+<li><strong>MyWhoosh</strong>, <strong>TrainingPeaks Virtual</strong> ou <strong>Incyclist</strong>, sur le téléphone ou sur un autre appareil.</li>
+<li>Du <strong>Wi-Fi</strong> : le lien avec l’appli vélo passe par le réseau local, même quand l’appli tourne sur le téléphone. Pas un réseau invité qui isole les appareils.</li>
+</ul></section>
+
+<h2>Pas à pas</h2>
+<ol class="steps">
+<li><h3>Télécharger l’APK</h3>
+<p>Sur le téléphone, ouvrez la <a href="https://github.com/benoitzelsmann/swift-click/releases/latest">dernière version sur GitHub</a> et téléchargez <strong>SwiftClick-5.0.0-Android.apk</strong>. C’est le seul fichier nécessaire. Pour le vérifier, son SHA-256 se trouve dans <em>SwiftClick-5.0.0-Android-SHA256SUMS.txt</em>, dans la même version.</p></li>
+<li><h3>L’installer</h3>
+<p>Ouvrez le fichier téléchargé. Android demande d’autoriser votre navigateur (ou l’appli Fichiers) à installer des applis inconnues : autorisez-le, revenez en arrière et choisissez <strong>Installer</strong>. Si Google Play Protect signale une appli inconnue, ouvrez les détails et choisissez <strong>Installer quand même</strong>. Cela n’arrive que la première fois.</p></li>
+<li><h3>Ouvrir Swift Click</h3>
+<p>Choisissez votre langue et l’appli avec laquelle vous roulez, puis autorisez <strong>Appareils à proximité</strong>, pour trouver la manette, et les <strong>Notifications</strong>, pour la session de sortie. Quand Swift Click le demande, laissez-le ignorer l’optimisation de la batterie pour qu’une sortie ne s’arrête pas écran éteint.</p></li>
+<li><h3>Connecter la manette</h3>
+<p>Sur la page <strong>Manette</strong>, choisissez <em>Zwift Click</em>, <em>Shimano Di2</em> ou les deux. Fermez Zwift, et E-TUBE PROJECT pour un Di2 : une manette n’accepte qu’une appli à la fois. Appuyez sur un bouton ou une cocotte pour la réveiller, puis touchez <strong>Rechercher</strong>. Un Di2 en mode bouton peut demander un appairage : le code est <strong>000000</strong>, sauf si vous l’avez changé.</p></li>
+<li><h3>Choisir l’appli vélo et où elle tourne</h3>
+<p>Sur la page <strong>Appli vélo</strong>, choisissez MyWhoosh, TrainingPeaks Virtual ou Incyclist, puis <em>Sur ce téléphone</em> ou <em>Sur un autre appareil</em>, et touchez <strong>Démarrer</strong>.</p></li>
+<li><h3>Accepter Swift Click dans l’appli vélo</h3>
+<p>Dans MyWhoosh, activez <strong>Direct Connect</strong> et <strong>Virtual Shifting</strong> dans <strong>Settings → Connectivity</strong>, puis sur l’écran d’appairage touchez l’<strong>icône de guidon</strong> (OpenBikeControl) et répondez <strong>YES</strong>. Dans TPV, appairez <strong>Swift Click</strong> sur l’écran d’appairage. Dans Incyclist, activez-le sous <em>Controller</em> sur l’écran d’appairage.</p></li>
+<li><h3>Attribuer vos boutons et rouler</h3>
+<p>Sur la page <strong>Boutons</strong>, touchez un bouton sur l’image de la manette, ou appuyez dessus sur la manette, et choisissez une action pour chaque appui : <em>Simple</em>, <em>Double</em>, <em>Long</em> et <em>Maintien</em>, comme sur ordinateur. Mettez <strong>Vitesse +</strong> et <strong>Vitesse −</strong> sur deux appuis, et lancez une sortie.</p></li>
+</ol>
+
+<h2>Intersections, ERG et positions sur le téléphone</h2>
+<p>Avec MyWhoosh sur le téléphone, Swift Click peut choisir les intersections (gauche, tout droit, droite ou la direction suivante), appuyer sur l’intensité ERG − et +, et toucher une position enregistrée, un bouton <em>Skip</em> par exemple. Il passe pour cela par un service d’accessibilité Android, uniquement quand vous appuyez sur un bouton qui porte l’une de ces actions : il touche l’écran et, pour les intersections et l’ERG, lit une image de l’écran à cet instant. Rien n’est gardé ni envoyé.</p>
+<p>Activez-le dans <strong>Réglages → Actions à l’écran → Activer</strong>, puis activez Swift Click dans les réglages d’accessibilité d’Android.</p>
+<div class="note"><p><strong>« Paramètre restreint » ?</strong> Android bloque cet interrupteur pour les applis installées hors du Play Store. Ouvrez les <strong>Infos sur l’appli</strong> Swift Click, touchez <strong>⋮ → Autoriser les paramètres restreints</strong>, puis réactivez le service.</p></div>
+
+<h2>Ce qui marche dans chaque mode</h2>
+<div class="table"><table>
+<thead><tr><th>Action</th><th>Appli vélo sur un autre appareil</th><th>Appli vélo sur ce téléphone</th></tr></thead>
+<tbody>
+<tr><td>Vitesses, déplacement gauche / droite, boutons de l’appli vélo</td><td>Oui</td><td>Oui</td></tr>
+<tr><td>Musique et volume, recul et avance vidéo</td><td>Oui, sur le téléphone</td><td>Oui</td></tr>
+<tr><td>Intersections, intensité ERG, positions enregistrées</td><td>Non</td><td>Oui, avec les actions à l’écran activées</td></tr>
+<tr><td>Capture d’écran, enregistrement, 30 dernières secondes</td><td>Non</td><td>Oui, en filmant l’écran du téléphone sans le son</td></tr>
+<tr><td>Raccourcis clavier, routines, clics de souris</td><td colspan="2">Non : actions d’ordinateur, conservées depuis une sauvegarde d’ordinateur et marquées <em>sur ordinateur</em></td></tr>
+</tbody></table></div>
+<p>Les vidéos vont dans <em>Films/Swift Click</em> sur le téléphone. Android demande une fois par session d’autoriser la vidéo de l’écran.</p>
+
+<h2>Longues sorties écran éteint</h2>
+<p>La sortie tourne comme une session avec une notification, et continue écran éteint. <strong>Arrêter la session</strong>, dans la notification, y met fin. Sur les téléphones Samsung, laissez aussi Swift Click hors des <em>applications en veille</em> dans les réglages de la batterie. Avec une Click V2 droite en firmware 1.2.0, <strong>Réglages → Garder la Click V2 éveillée</strong> l’empêche de s’endormir après une minute sans appui.</p>
+
+  <section class="faq" id="questions"><h2>Questions</h2><details><summary>Pourquoi Swift Click n’est-il pas sur le Play Store ?</summary><p>Swift Click est un projet gratuit sans compte Play Store. L’APK est publié sur GitHub à chaque version et signé par le projet : Android demande une seule fois d’autoriser votre navigateur à l’installer. Les mises à jour s’installent par-dessus l’ancienne version et gardent vos réglages ; <strong>Aide → Rechercher une mise à jour</strong> vous dit quand il y en a une.</p></details><details><summary>Puis-je rouler sur MyWhoosh sur une Apple TV avec Swift Click sur mon téléphone ?</summary><p>Oui. Sur la page <strong>Appli vélo</strong>, choisissez <em>Sur un autre appareil</em> : le téléphone lit la Click et envoie vitesses et direction à MyWhoosh sur l’Apple TV, l’iPad, la télé ou l’ordinateur du même Wi-Fi. Rien n’est installé sur cet appareil. Le <a href="../zwift-click-mywhoosh-apple-tv/">guide Apple TV et iPad</a> donne le détail.</p></details><details><summary>Est-ce que ça marche écran éteint ?</summary><p>Oui. La sortie tourne comme une session avec une notification. Laissez Swift Click ignorer l’optimisation de la batterie quand il le demande et, sur un téléphone Samsung, gardez-le hors des <em>applications en veille</em>.</p></details><details><summary>Android indique que le paramètre d’accessibilité est restreint.</summary><p>Android le fait pour les applis installées hors du Play Store. Ouvrez les <strong>Infos sur l’appli</strong> Swift Click, touchez <strong>⋮ → Autoriser les paramètres restreints</strong>, puis réactivez le service.</p></details><details><summary>Puis-je reprendre les réglages de mon ordinateur sur le téléphone ?</summary><p>Oui. Exportez les réglages sur l’ordinateur et restaurez-les dans <strong>Réglages → Sauvegarde</strong> sur le téléphone. Vos boutons suivent ; les raccourcis clavier et autres actions d’ordinateur sont conservés et marqués <em>sur ordinateur</em>. Ça marche aussi dans l’autre sens.</p></details></section>
+  <aside class="help"><h2>Toujours bloqué ?</h2><p>Posez votre question dans la <a href="https://www.facebook.com/groups/1113287361465366/">communauté Swift Click</a> ou <a href="https://github.com/benoitzelsmann/swift-click/issues">ouvrez un ticket sur GitHub</a> en choisissant <em>Android APK</em> sous <em>Installed from</em>. La <a href="https://github.com/benoitzelsmann/swift-click/blob/main/docs/ANDROID.md">documentation Android complète</a> (en anglais) détaille chaque réglage.</p></aside>
+  <aside class="cta"><div><h2>Obtenir Swift Click pour Android</h2><p>Gratuit, sans compte, sans abonnement, sans télémétrie. Open source sous licence GNU GPL v3.</p></div><div class="actions"><a class="btn btn-solid" href="https://github.com/benoitzelsmann/swift-click/releases/download/v5.0.0/SwiftClick-5.0.0-Android.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>Télécharger l’APK</a><a class="btn btn-line" href="https://github.com/benoitzelsmann/swift-click/releases/latest">Tous les téléchargements sur GitHub</a></div></aside>
+  <section class="related"><h2>Autres guides</h2><div class="cards"><a class="card" href="../zwift-click-mywhoosh-apple-tv/"><h3>Zwift Click et MyWhoosh sur Apple TV, iPad ou Android</h3><p>MyWhoosh sur un autre écran, avec Swift Click sur un téléphone ou un ordinateur du même réseau.</p></a><a class="card" href="../shimano-di2-remote-mywhoosh-tpv/"><h3>Utiliser des leviers Shimano Di2 comme télécommande MyWhoosh, TPV et Incyclist</h3><p>Les boutons de vos leviers Di2 deviennent des commandes sur home-trainer.</p></a><a class="card" href="../mywhoosh-junctions-zwift-click/"><h3>Choisir sa route aux intersections de MyWhoosh avec la Zwift Click</h3><p>Gauche, tout droit, droite ou la direction suivante, d’un appui.</p></a><a class="card" href="../mywhoosh-zwift-click-troubleshooting/"><h3>Zwift Click et MyWhoosh ne se connectent pas : les solutions</h3><p>En attente d’une appli, Click introuvable, vitesses qui ne changent pas : les solutions.</p></a></div><p class="more"><a href="../">Tous les guides →</a></p></section>
+</article>
+</main>
+
+<footer>
+  <div class="in">
+    <div>
+      <a class="brand" href="../../../fr/"><img src="../../../images/icon.svg" alt="" width="30" height="30">Swift Click</a>
+      <p>© Benoît Zelsmann. Swift Click est un projet indépendant, sans lien avec Zwift, MyWhoosh, TrainingPeaks, Incyclist ni Shimano. Les noms de produits appartiennent à leurs propriétaires.</p>
+    </div>
+    <div>
+      <h3>Obtenir</h3>
+      <ul>
+        <li><a href="../../../fr/#install">Télécharger Swift Click</a></li>
+        <li><a href="../../compatibilite/">Compatibilité</a></li>
+        <li><a href="../">Guides</a></li>
+        <li><a href="https://github.com/benoitzelsmann/swift-click">Code source (GPL-3.0)</a></li>
+        <li><a href="https://github.com/benoitzelsmann/swift-click/blob/main/docs/PRIVACY.md">Confidentialité</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Contact</h3>
+      <ul>
+        <li><a href="https://github.com/benoitzelsmann/swift-click/issues">Tickets GitHub</a></li>
+        <li><a href="https://www.facebook.com/groups/1113287361465366/">Communauté Facebook</a></li>
+        <li><a href="https://ko-fi.com/E0R52AQP7G">M’offrir un café sur Ko-fi</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

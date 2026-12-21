@@ -1,8 +1,8 @@
 # Installing Swift Click
 
-Swift Click 4.3 runs on Windows and on Macs with Apple Silicon. You need Bluetooth for
-the controller, and a riding app (MyWhoosh, TrainingPeaks Virtual or Incyclist) on the
-same computer or on the same local network.
+Swift Click 5.0 runs on Windows, on Macs with Apple Silicon and on Android phones and
+tablets. You need Bluetooth for the controller, and a riding app (MyWhoosh, TrainingPeaks
+Virtual or Incyclist) on the same device or on the same local network.
 Supported controllers are the right-hand Zwift Click V2 (Y/A/B/Z/+), the Zwift
 Click V1 (+ and −, firmware 1.1.0 or later) and Shimano Di2 levers (see [Shimano Di2](DI2.md)).
 
@@ -29,6 +29,15 @@ listed as **Swift Click Controller**. The Store copy shows no unsigned-installer
 and the Store keeps it up to date. It is a separate installation with its own settings,
 removed when you uninstall it: move your settings with **Export settings** / **Restore
 settings** (**Settings → Settings backup**).
+
+## Android
+
+**SwiftClick-<version>-Android.apk** runs on phones and tablets with Android 12 or newer.
+Download it on the phone, open it and allow your browser to install unknown apps when Android
+asks; if Google Play Protect warns about an unknown app, choose **More details → Install
+anyway**. Swift Click is not on the Play Store. New versions install over the old one and keep
+your settings. The [Android guide](ANDROID.md) covers the two ways to ride (riding app on the
+phone or on another device), screen actions and long rides with the screen off.
 
 ## Mac (Apple Silicon)
 
@@ -92,6 +101,9 @@ save screenshots and recordings.
 Upgrading from 4.1 or 4.0 to 4.3 keeps everything as well. Swift Click asks once which
 riding app you use; your buttons become that app's configuration, shown as **Default**,
 and the other apps start from their own layout.
+
+Upgrading from 4.3 to 5.0 changes nothing in your settings: 5.0 uses the same format, and
+4.3 can open it again.
 
 Before upgrading, you can also export your settings under **Settings →
 Settings backup**.

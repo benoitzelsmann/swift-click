@@ -6,7 +6,7 @@ body:
     id: version
     attributes:
       label: Swift Click version
-      placeholder: '4.3.0'
+      placeholder: '5.0.0'
     validations:
       required: true
   - type: dropdown
@@ -17,14 +17,15 @@ body:
         - GitHub installer (Windows Setup.exe)
         - Microsoft Store
         - Mac disk image (.dmg)
+        - Android APK
         - Source code
     validations:
       required: true
   - type: input
     id: os
     attributes:
-      label: Windows or macOS version
-      description: Include the version/build (and the Mac model on a Mac), without your computer name or account name.
+      label: Windows, macOS or Android version
+      description: Include the version/build (and the Mac or phone model), without your computer name or account name.
     validations:
       required: true
   - type: textarea

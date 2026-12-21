@@ -1,12 +1,12 @@
 # Swift Click
 
-Ride **MyWhoosh, TrainingPeaks Virtual or Incyclist on Windows or Mac with a Zwift Click or Shimano Di2 levers**: the right-hand Zwift Click V2, the Zwift Click V1, or the paddles and hood buttons of a Bluetooth Di2. Swift Click turns their buttons into gear changes, lateral moves, junction choices, media controls, keyboard shortcuts, mouse clicks, screenshots and screen recordings, and complete routines, so you never have to leave the saddle to reach the keyboard or the mouse.
+Ride **MyWhoosh, TrainingPeaks Virtual or Incyclist with a Zwift Click or Shimano Di2 levers, from Windows, Mac or an Android phone**: the right-hand Zwift Click V2, the Zwift Click V1, or the paddles and hood buttons of a Bluetooth Di2. Swift Click turns their buttons into gear changes, lateral moves, junction choices, media controls, keyboard shortcuts, mouse clicks, screenshots and screen recordings, and complete routines, so you never have to leave the saddle to reach the keyboard or the mouse.
 
-[Download for Windows and Mac](https://github.com/benoitzelsmann/swift-click/releases/latest) · [Microsoft Store](https://apps.microsoft.com/detail/9P98HKQ8D164) · [Website](https://swiftclick.org/) · [Community](https://www.facebook.com/groups/1113287361465366/) · [Report an issue](https://github.com/benoitzelsmann/swift-click/issues) · [Installation](docs/INSTALLATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Privacy](docs/PRIVACY.md) · [Open source (GPL-3.0)](#open-source)
+[Download for Windows, Mac and Android](https://github.com/benoitzelsmann/swift-click/releases/latest) · [Microsoft Store](https://apps.microsoft.com/detail/9P98HKQ8D164) · [Website](https://swiftclick.org/) · [Community](https://www.facebook.com/groups/1113287361465366/) · [Report an issue](https://github.com/benoitzelsmann/swift-click/issues) · [Installation](docs/INSTALLATION.md) · [Android guide](docs/ANDROID.md) · [Compatibility](docs/COMPATIBILITY.md) · [Privacy](docs/PRIVACY.md) · [Open source (GPL-3.0)](#open-source)
 
 <a href="https://ko-fi.com/E0R52AQP7G"><img height="36" style="border:0px;height:36px;" src="https://storage.ko-fi.com/cdn/kofi6.png?v=6" border="0" alt="Buy Me a Coffee at ko-fi.com" /></a>
 
-> **Swift Click 4.3 is out**, for Windows and for Macs with Apple Silicon: Shimano Di2 levers as a controller, TrainingPeaks Virtual and Incyclist next to MyWhoosh, a button configuration for each riding app and a redesigned window. Using 4.1, 4.0 or 3.5? Close Swift Click and run the 4.3 installer over it: your settings are kept. See [what's new](https://github.com/benoitzelsmann/swift-click/releases/tag/v4.3.0) and [how to upgrade](docs/INSTALLATION.md#upgrading-from-35-or-a-beta).
+> **Swift Click 5.0 is out, now on Android too.** Your phone reads the Zwift Click or the Di2 and drives MyWhoosh, TPV or Incyclist, on the phone itself or on a computer, tablet or TV on the same Wi-Fi: [download the APK](https://github.com/benoitzelsmann/swift-click/releases/download/v5.0.0/SwiftClick-5.0.0-Android.apk) and see [Swift Click on Android](#swift-click-on-android). On Windows and Mac, 5.0 checks that MyWhoosh took each junction choice and adds *Next direction*. Using 4.3 or earlier? Run the 5.0 installer over it: your settings are kept. See [what's new](https://github.com/benoitzelsmann/swift-click/releases/tag/v5.0.0).
 
 ![Controller buttons: every gesture of Y, A, B, Z and + assigned to MyWhoosh, media and routine actions](docs/images/controller-buttons.png)
 
@@ -21,6 +21,15 @@ Many smart trainers ship with Zwift Cog and Click hardware. [MyWhoosh is free to
 ![Di2 buttons: the six lever switches with their default MyWhoosh actions, gears on the right paddles, ERG intensity on the left ones, junctions on the hood buttons](docs/images/di2-buttons.png)
 
 **Why not the left-hand Click V2?** It stays locked until the Zwift app gets it unlocked by Zwift's servers with your Zwift account, about once a day. The unlock is signed by Zwift and can't be reproduced offline, so Swift Click leaves the left side alone and tells you so if it's the only controller it finds. The right-hand Click V2 is never locked.
+
+## Swift Click on Android
+
+Swift Click also runs on **Android phones and tablets** (Android 12 or newer). Download **SwiftClick-5.0.0-Android.apk** from the [latest release](https://github.com/benoitzelsmann/swift-click/releases/latest) on the phone and open it; it is signed, free and not on the Play Store. The phone connects to the same controllers, the right-hand Click V2, the Click V1 and the Di2, and rides in one of two ways:
+
+- **The riding app on another device.** MyWhoosh, TPV or Incyclist runs on a computer, a tablet or a TV on the same Wi-Fi, and the phone takes the place of Swift Click on the computer: nothing to install there. This is how to use a Zwift Click with MyWhoosh on an **Apple TV** or an **iPad**.
+- **The riding app on the phone.** Swift Click drives it on the same device and, with *Screen actions* on, touches MyWhoosh's junction arrows, ERG intensity − / + and positions you save. Screenshots, screen recording and *Save last 30 seconds* film the phone's screen.
+
+Gears, steering, the riding app's other buttons, music and video seek work in both. Rides keep going with the screen off, and **Settings → Backup** reads and writes the same file as the computer, so your buttons move between them. Keyboard shortcuts, routines and window actions stay on the computer. Everything is in the [Android guide](docs/ANDROID.md).
 
 ## How it works
 
@@ -160,15 +169,16 @@ More detail in the [windows, clicks and routines guide](docs/ACTIONS.md).
 ## Install
 
 1. Download from [Releases](https://github.com/benoitzelsmann/swift-click/releases/latest):
+   - **Android**: the file ending in **Android.apk**, on the phone, then open it and allow your browser to install apps when Android asks. See the [Android guide](docs/ANDROID.md); the steps below are for a computer.
    - **Windows**: the file ending in **Setup.exe**, then run it. Python is included. Or install it from the [Microsoft Store](https://apps.microsoft.com/detail/9P98HKQ8D164), which keeps it up to date without the unsigned-installer warning (a separate installation: move your settings with *Export settings* / *Restore settings*).
    - **Mac** (Apple Silicon): the file ending in **macOS-arm64.dmg**, then drag Swift Click to Applications. The first time, open it from System Settings → Privacy & Security → **Open Anyway**, then allow Bluetooth, Local Network, Accessibility, Screen Recording and browser Automation when asked.
 2. On **Controller**, choose your controller, wake it and choose **Connect**.
 3. On **Riding app**, choose your app and **Connect**. In MyWhoosh, click the **OpenBikeControl** handlebar icon and accept with **YES**; in TrainingPeaks Virtual, open the pairing screen and choose **Swift Click**.
 4. Assign your buttons on **Buttons**.
 
-Requires Windows 10 22H2 or Windows 11 (x64), or a Mac with Apple Silicon (M1 and later, macOS 13 or newer), with Bluetooth, and MyWhoosh, Incyclist or TrainingPeaks Virtual on the same computer or local network. The Windows installer is unsigned and the Mac app is not notarized: the system may warn before opening them. Check the SHA-256 checksums attached to the release.
+Requires Windows 10 22H2 or Windows 11 (x64), a Mac with Apple Silicon (M1 and later, macOS 13 or newer) or an Android 12 phone or tablet, with Bluetooth, and MyWhoosh, Incyclist or TrainingPeaks Virtual on the same device or local network. The Windows installer is unsigned and the Mac app is not notarized: the system may warn before opening them. Check the SHA-256 checksums attached to the release.
 
-**Upgrading from 4.1, 4.0 or 3.5:** close Swift Click and run the new installer over it. Every assignment, position, application and routine is kept, and the previous settings are saved beside the new ones (`controller.pre-v7.json` from 4.1 or 4.0, `controller.pre-v6.json` from 3.5). Microsoft Store copies are updated by the Store. The [installation guide](docs/INSTALLATION.md) explains how to go back if needed.
+**Upgrading from 4.3, 4.1, 4.0 or 3.5:** close Swift Click and run the new installer over it. Every assignment, position, application and routine is kept, and the previous settings are saved beside the new ones (`controller.pre-v7.json` from 4.1 or 4.0, `controller.pre-v6.json` from 3.5). Microsoft Store copies are updated by the Store. The [installation guide](docs/INSTALLATION.md) explains how to go back if needed.
 
 ## Good to know
 
@@ -198,7 +208,7 @@ The same card is in the app under **Help**:
 
 ## Open source
 
-Swift Click is free and open-source software, released under the [GNU General Public License v3.0](LICENSE). This repository holds all of it: the Bluetooth engine, the riding app link, the interface, the tests and the build scripts. To run it from source or build the installers, see the [development guide](docs/DEVELOPMENT.md); the [codebase map](#codebase) below shows where everything lives. Bug reports, ideas and pull requests are welcome.
+Swift Click is free and open-source software, released under the [GNU General Public License v3.0](LICENSE). This repository holds all of it: the Bluetooth engine, the riding app link, the interface, the Android app, the tests and the build scripts. To run it from source or build the installers, see the [development guide](docs/DEVELOPMENT.md); the [codebase map](#codebase) below shows where everything lives. Bug reports, ideas and pull requests are welcome.
 
 Swift Click talks to riding apps through [OpenBikeControl](https://github.com/OpenBikeControl/openbikecontrol-protocol), an open protocol published under the MIT licence.
 
@@ -206,6 +216,8 @@ Swift Click talks to riding apps through [OpenBikeControl](https://github.com/Op
 
 Python 3.12 with PySide6 for the interface, [Bleak](https://github.com/hbldh/bleak) for Bluetooth and
 python-zeroconf for the riding app link. Qt and Bluetooth share one asyncio loop through qasync.
+The Android app is native Kotlin with Jetpack Compose, in `android/`; the Python code is its
+specification, and its pure logic is tested against the same vectors.
 
 ```text
 swift_click/                    the application · run it with  python -m swift_click
@@ -269,6 +281,11 @@ release/                        packaging
 └── *.py                        version resource, payload check, licence notices
 requirements/                   base.txt, build.txt and the pinned Windows and macOS locks
 docs/                           user guides and images, DEVELOPMENT.md, release-notes/, maintainers/
+android/                        Swift Click for Android (Kotlin, Jetpack Compose) · build with  android/gradlew
+├── core/                       pure logic, JVM tests: Click and E-TUBE decoding, gestures, OpenBikeControl
+│                               and Direct Connect frames, settings, MyWhoosh junction and ERG vision
+└── app/                        Bluetooth links, network service, ride session (foreground service),
+                                screen actions (accessibility service), captures, the Compose interface
 site/                           the website, published on the gh-pages branch
 .github/workflows/              verify (every push), release (on a version tag), promote,
                                 notify (activity and download alerts to the maintainer)

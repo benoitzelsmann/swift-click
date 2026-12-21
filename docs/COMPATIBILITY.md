@@ -1,14 +1,14 @@
-# Swift Click 4.3.0 compatibility
+# Swift Click 5.0.0 compatibility
 
-4.3.0 is the stable release for Windows, with an unsigned installer, and for macOS on Apple
-Silicon, with a disk image that is not notarized. It follows 4.1.0 and adds Shimano Di2 levers,
-TrainingPeaks Virtual and Incyclist, and a button configuration for each riding app. The
-following separates implemented features, completed checks and hardware qualification still in
-progress.
+5.0.0 is released for Windows, with an unsigned installer, for macOS on Apple Silicon, with a
+disk image that is not notarized, and for Android, with a signed APK outside the Play Store. It
+follows 4.3.0, adds the Android app and improves MyWhoosh junction and ERG intensity detection.
+The following separates implemented features, completed checks and hardware qualification still
+in progress. Android has [its own section](#android).
 
 | Component | Scope |
 | --- | --- |
-| Operating system | Windows 10 22H2 or Windows 11, x64, Intel or AMD; macOS 13 or newer on Apple Silicon |
+| Operating system | Windows 10 22H2 or Windows 11, x64, Intel or AMD; macOS 13 or newer on Apple Silicon; Android 12 or newer (see [Android](#android)) |
 | Controller | Zwift Click V2 right, Y/A/B/Z/+, tested firmware 1.2.0 |
 | Click V1 | + and −, firmware 1.1.0 or later; keep-awake and idle reconnection not used |
 | Controller choice | Auto-detect, Click V1 or Click V2 right; Forget clears the saved controller |
@@ -22,7 +22,7 @@ progress.
 | Websites | Existing Edge, Chrome, Brave, Vivaldi and Opera tabs (Safari, Chrome, Edge and Brave on a Mac) identified by their address, not the video title; several matches ask for a choice |
 | Routines | Simple actions plus ordered open, activate, minimize, normal close, switch, click, seek and wait steps; routines cannot close or minimize MyWhoosh |
 | Steering | OpenBikeControl Steer Left/Right when the app announces them; with MyWhoosh only, A / D keys with MyWhoosh in front otherwise |
-| MyWhoosh junctions | Reads the on-screen direction tiles at press time and clicks the matching arrow inside MyWhoosh; tested with MyWhoosh 5.7.0; found at any Windows display scale |
+| MyWhoosh junctions | Reads the on-screen direction tiles at press time and clicks the matching arrow inside MyWhoosh, then checks that MyWhoosh took the choice and clicks once more if not; *Next direction* picks the way after the chosen one. Tested with MyWhoosh 5.7.0; found at any Windows display scale and with the elevation profile open |
 | MyWhoosh ERG intensity | Finds the Intensity bar at press time and clicks − or + inside MyWhoosh, 1 to 10 clicks per press; checked in live MyWhoosh 5.7.0 ERG workouts |
 | Screenshots and recordings | Qt Multimedia, bundled; no Xbox Game Bar needed. PNG screenshots, H.264 MP4 up to 30 fps at native resolution without sound (hardware encoding through Windows Media Foundation when available), last 30 seconds kept in memory at 720p. MyWhoosh window (also when covered) or the entire screen; a minimized MyWhoosh or one on another virtual desktop cannot be captured. Simple, Double and Long only. The REC badge is excluded from captures (Windows 10 2004 or later, covered by the 22H2 requirement). On macOS it needs the Screen Recording permission |
 | Mouse | Named physical coordinates, local previews and associated windows; targeted routine clicks verify the window |
@@ -32,6 +32,22 @@ progress.
 | Browser extension | Not used |
 
 Five editable timing controls were added in 1.4.0. Existing configurations receive the previous defaults without resetting assignments; active presses retain their snapshots.
+
+## Android
+
+| Component | Scope |
+| --- | --- |
+| System | Android 12 (API 31) or newer, phone or tablet with Bluetooth Low Energy. Signed APK from GitHub Releases; not on the Play Store |
+| Controllers | Zwift Click V2 right, Zwift Click V1 and Shimano Di2 (button mode with the passkey, or D-Fly), alone or together; keep-awake for the right Click V2 1.2.0 |
+| Riding app on another device | MyWhoosh and Incyclist through OpenBikeControl (mDNS over Wi-Fi), TPV through Wahoo Direct Connect; the computer, tablet or TV needs no Swift Click |
+| Riding app on the phone | Same link on the phone, plus screen actions through an accessibility service: junctions, ERG intensity, saved positions, screenshots. Junction and ERG detection share the desktop's image analysis and test images |
+| Media | Volume, mute, play / pause, previous / next track; video seek through the playing app's media session (notification access) |
+| Captures | Screen recording and last 30 seconds through MediaProjection, H.264 without sound, Android asking once per session; files in Movies/Swift Click |
+| Settings | Same `controller.json` as the desktop: backups move between phone and computer; desktop-only actions are kept and marked *computer only* |
+| Not available | Keyboard shortcuts, routines, window and browser-tab actions, the developer panel |
+| Checked | Samsung Galaxy S25 with a Zwift Click V2 right (firmware 1.2.0), a Di2 RD-R8150 in button mode and MyWhoosh on a PC |
+
+More in the [Android guide](ANDROID.md).
 
 ## Riding apps
 

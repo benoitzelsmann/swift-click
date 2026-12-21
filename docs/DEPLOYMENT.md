@@ -17,7 +17,7 @@ version, architecture, minimum OS, size and whether the package is signed.
 Run in the target user's interactive or user deployment context:
 
 ```powershell
-$installer = 'C:\Packages\SwiftClick-4.3.0-Setup.exe'  # the version you deploy
+$installer = 'C:\Packages\SwiftClick-5.0.0-Setup.exe'  # the version you deploy
 $setup = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LOG="C:\Packages\SwiftClick-install.log"' -WindowStyle Hidden -Wait -PassThru
 if ($setup.ExitCode -ne 0) { throw "Swift Click installation failed ($($setup.ExitCode)). See the installer log." }
 ```

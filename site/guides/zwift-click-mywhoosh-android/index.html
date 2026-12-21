@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zwift Click and Di2 with MyWhoosh on Android · Swift Click</title>
+<meta name="description" content="Use a Zwift Click or Shimano Di2 with MyWhoosh, TPV or Incyclist from an Android phone: install the free Swift Click APK, connect and ride, on the phone or on a TV.">
+<link rel="canonical" href="https://swiftclick.org/guides/zwift-click-mywhoosh-android/">
+<link rel="alternate" hreflang="en" href="https://swiftclick.org/guides/zwift-click-mywhoosh-android/">
+<link rel="alternate" hreflang="fr" href="https://swiftclick.org/fr/guides/zwift-click-mywhoosh-android/">
+<link rel="alternate" hreflang="x-default" href="https://swiftclick.org/guides/zwift-click-mywhoosh-android/">
+<link rel="icon" href="../../images/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../images/icon-128.png">
+<meta name="theme-color" content="#fbf7f1">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Swift Click">
+<meta property="og:title" content="Use a Zwift Click or Shimano Di2 with MyWhoosh on Android">
+<meta property="og:description" content="Use a Zwift Click or Shimano Di2 with MyWhoosh, TPV or Incyclist from an Android phone: install the free Swift Click APK, connect and ride, on the phone or on a TV.">
+<meta property="og:url" content="https://swiftclick.org/guides/zwift-click-mywhoosh-android/">
+<meta property="og:image" content="https://swiftclick.org/images/og.png">
+<meta property="og:image:width" content="1640">
+<meta property="og:image:height" content="856">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "TechArticle",
+ "headline": "Use a Zwift Click or Shimano Di2 with MyWhoosh on Android",
+ "description": "Use a Zwift Click or Shimano Di2 with MyWhoosh, TPV or Incyclist from an Android phone: install the free Swift Click APK, connect and ride, on the phone or on a TV.",
+ "inLanguage": "en",
+ "url": "https://swiftclick.org/guides/zwift-click-mywhoosh-android/",
+ "dateModified": "2026-12-21",
+ "image": "https://swiftclick.org/images/og.png",
+ "author": {
+  "@type": "Person",
+  "name": "Benoît Zelsmann",
+  "url": "https://github.com/benoitzelsmann"
+ },
+ "about": {
+  "@type": "SoftwareApplication",
+  "name": "Swift Click",
+  "url": "https://swiftclick.org/",
+  "applicationCategory": "SportsApplication",
+  "operatingSystem": "Windows 10 22H2, Windows 11 (x64), macOS 13 or later (Apple Silicon), Android 12 or later",
+  "offers": {
+   "@type": "Offer",
+   "price": "0",
+   "priceCurrency": "EUR"
+  }
+ }
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "BreadcrumbList",
+ "itemListElement": [
+  {
+   "@type": "ListItem",
+   "position": 1,
+   "name": "Home",
+   "item": "https://swiftclick.org/"
+  },
+  {
+   "@type": "ListItem",
+   "position": 2,
+   "name": "Guides",
+   "item": "https://swiftclick.org/guides/"
+  },
+  {
+   "@type": "ListItem",
+   "position": 3,
+   "name": "Use a Zwift Click or Shimano Di2 with MyWhoosh on Android",
+   "item": "https://swiftclick.org/guides/zwift-click-mywhoosh-android/"
+  }
+ ]
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "Why isn't Swift Click on the Play Store?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Swift Click is a free project without a Play Store account. The APK is published on GitHub with each release and signed by the project, so Android only asks once to let your browser install it. Updates install over the old version and keep your settings."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Can I ride MyWhoosh on an Apple TV with Swift Click on my phone?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yes. On the Riding app page, choose On another device: the phone reads the Click and sends gears and steering to MyWhoosh on the Apple TV, iPad, TV or computer on the same Wi-Fi. Nothing is installed on that device."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Does it work with the screen off?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yes. The ride runs as a session with a notification. Let Swift Click ignore battery optimisation when it asks, and on a Samsung phone keep it out of Sleeping apps."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Android says the accessibility setting is restricted.",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Android does this for apps installed outside the Play Store. Open App info for Swift Click, tap the three dots, choose Allow restricted settings, then turn the service on again."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Can I use my computer settings on the phone?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yes. Export the settings on the computer and restore them in Settings, Backup on the phone. Your buttons come with them; keyboard shortcuts and other computer actions are kept and shown as computer only."
+   }
+  }
+ ]
+}
+</script>
+<link rel="preload" href="../../fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../guides.css?v=20261214">
+</head>
+<body>
+<header>
+  <div class="in">
+    <a class="brand" href="../../"><img src="../../images/icon.svg" alt="" width="30" height="30">Swift Click</a>
+    <nav class="nav" aria-label="Main">
+      <a href="../../compatibility/">Compatibility</a>
+      <a href="../" class="on">Guides</a>
+      <a href="../../#faq">FAQ</a>
+      <a class="nav-dl" href="../../#install">Download</a>
+    </nav>
+    <a class="lang" href="../../fr/guides/zwift-click-mywhoosh-android/" hreflang="fr" lang="fr" title="Version française">FR</a>
+    <a class="kofi-btn" href="https://ko-fi.com/E0R52AQP7G" title="Support Swift Click on Ko-fi"><img src="../../images/coffee.svg" alt="" width="30" height="30"><span>Support</span></a>
+    <a class="btn btn-solid head-cta" href="../../#install">Download</a>
+  </div>
+</header>
+
+<main>
+<article class="in doc">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="https://swiftclick.org/">Home</a> <span aria-hidden="true">/</span> <a href="https://swiftclick.org/guides/">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">Use a Zwift Click or Shimano Di2 with MyWhoosh on Android</span></nav>
+  <h1>Use a Zwift Click or Shimano Di2 with MyWhoosh on Android</h1>
+  <p class="lead">Since 5.0, Swift Click runs on Android phones and tablets. The phone reads your Zwift Click or your Di2 levers over Bluetooth and sends gear changes, steering and the other buttons to MyWhoosh, TrainingPeaks Virtual or Incyclist, on the phone itself or on a TV, tablet or computer on the same Wi-Fi.</p>
+  <p class="stamp">Updated 21 December 2026</p>
+
+<h2>Two ways to ride</h2>
+<p>On the <strong>Riding app</strong> page, Swift Click asks where your riding app runs.</p>
+<ul>
+<li><strong>On another device</strong>: MyWhoosh, TPV or Incyclist runs on an Apple TV, an iPad, a TV, a tablet or a computer on the same Wi-Fi. The phone takes the place of Swift Click on a computer, and there is nothing to install on the other device. Gears, steering and the riding app's buttons go over the network; music and video actions work on the phone.</li>
+<li><strong>On this phone</strong>: the riding app runs on the phone or the tablet with Swift Click. On top of the above, Swift Click can choose MyWhoosh junctions, press ERG intensity − and +, touch a position you saved, take screenshots and keep the last 30 seconds of the ride.</li>
+</ul>
+
+<section class="need"><h2>What you need</h2><ul>
+<li>A phone or tablet with <strong>Android 12 or newer</strong> and Bluetooth.</li>
+<li>A <strong>right-hand Zwift Click V2</strong>, a <strong>Zwift Click V1</strong> or <strong>Shimano Di2</strong> levers with Bluetooth (see the <a href="../shimano-di2-remote-mywhoosh-tpv/">Di2 guide</a>).</li>
+<li><strong>MyWhoosh</strong>, <strong>TrainingPeaks Virtual</strong> or <strong>Incyclist</strong>, on the phone or on another device.</li>
+<li><strong>Wi-Fi</strong>: the link to the riding app goes over the local network, even when the app runs on the phone. Not a guest network that keeps devices apart.</li>
+</ul></section>
+
+<h2>Step by step</h2>
+<ol class="steps">
+<li><h3>Download the APK</h3>
+<p>On the phone, open the <a href="https://github.com/benoitzelsmann/swift-click/releases/latest">latest release on GitHub</a> and download <strong>SwiftClick-5.0.0-Android.apk</strong>. It's the only file you need. If you want to check it, its SHA-256 is in <em>SwiftClick-5.0.0-Android-SHA256SUMS.txt</em>, in the same release.</p></li>
+<li><h3>Install it</h3>
+<p>Open the downloaded file. Android asks to let your browser (or the Files app) install unknown apps: allow it, go back and choose <strong>Install</strong>. If Google Play Protect says the app is unknown, choose <strong>More details → Install anyway</strong>. This only happens the first time.</p></li>
+<li><h3>Open Swift Click</h3>
+<p>Choose your language and the app you ride with, then allow <strong>Nearby devices</strong>, to find the controller, and <strong>Notifications</strong>, for the ride session. When Swift Click asks, let it ignore battery optimisation so a ride doesn't stop with the screen off.</p></li>
+<li><h3>Connect the controller</h3>
+<p>On the <strong>Controller</strong> page, choose <em>Zwift Click</em>, <em>Shimano Di2</em> or both. Close Zwift, and E-TUBE PROJECT for a Di2: a controller accepts one app at a time. Press a button or a shifter to wake it, then tap <strong>Find</strong>. A Di2 in button mode may ask to pair: the passkey is <strong>000000</strong> unless you changed it.</p></li>
+<li><h3>Choose the riding app and where it runs</h3>
+<p>On the <strong>Riding app</strong> page, pick MyWhoosh, TrainingPeaks Virtual or Incyclist, then <em>On this phone</em> or <em>On another device</em>, and tap <strong>Start riding</strong>.</p></li>
+<li><h3>Accept Swift Click in the riding app</h3>
+<p>In MyWhoosh, turn on <strong>Direct Connect</strong> and <strong>Virtual Shifting</strong> in <strong>Settings → Connectivity</strong>, then on the pairing screen tap the <strong>handlebar icon</strong> (OpenBikeControl) and answer <strong>YES</strong>. In TPV, pair <strong>Swift Click</strong> on the pairing screen. In Incyclist, turn it on under <em>Controller</em> on the pairing screen.</p></li>
+<li><h3>Assign your buttons and ride</h3>
+<p>On the <strong>Buttons</strong> page, tap a button on the controller picture, or press it on the controller, and pick an action for each press: <em>Simple</em>, <em>Double</em>, <em>Long</em> and <em>Hold</em>, as on the computer. Put <strong>Gear up</strong> and <strong>Gear down</strong> on two presses, and start a ride.</p></li>
+</ol>
+
+<h2>Junctions, ERG and saved positions on the phone</h2>
+<p>With MyWhoosh on the phone, Swift Click can choose junctions (left, straight, right or the next direction), press ERG intensity − and +, and touch a position you saved, a <em>Skip</em> button for example. It does this through an Android accessibility service, only when you press a button assigned to one of these actions: it touches the screen, and for junctions and ERG reads one picture of the screen at that moment. Nothing is kept or sent.</p>
+<p>Turn it on in <strong>Settings → Screen actions → Turn on</strong>, then switch Swift Click on in Android's accessibility settings.</p>
+<div class="note"><p><strong>"Restricted setting"?</strong> Android blocks this switch for apps installed outside the Play Store. Open <strong>App info</strong> for Swift Click, tap <strong>⋮ → Allow restricted settings</strong>, and turn the service on again.</p></div>
+
+<h2>What works in each mode</h2>
+<div class="table"><table>
+<thead><tr><th>Action</th><th>Riding app on another device</th><th>Riding app on this phone</th></tr></thead>
+<tbody>
+<tr><td>Gears, move left / right, riding app buttons</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Music and volume, video seek</td><td>Yes, on the phone</td><td>Yes</td></tr>
+<tr><td>Junctions, ERG intensity, saved positions</td><td>No</td><td>Yes, with screen actions on</td></tr>
+<tr><td>Screenshot, recording, last 30 seconds</td><td>No</td><td>Yes, filming the phone's screen without sound</td></tr>
+<tr><td>Keyboard shortcuts, routines, mouse clicks</td><td colspan="2">No: computer actions, kept from a computer backup and shown as <em>computer only</em></td></tr>
+</tbody></table></div>
+<p>Videos go to <em>Movies/Swift Click</em> on the phone. Android asks once per session to allow screen capture.</p>
+
+<h2>Long rides with the screen off</h2>
+<p>The ride runs as a session with a notification, and keeps going with the screen off. <strong>Stop the session</strong> in the notification ends it. On Samsung phones, also leave Swift Click out of <em>Sleeping apps</em> in the battery settings. With a right-hand Click V2 on firmware 1.2.0, <strong>Settings → Keep the Click V2 awake</strong> stops it from sleeping after a minute without a press.</p>
+
+  <section class="faq" id="questions"><h2>Questions</h2><details><summary>Why isn't Swift Click on the Play Store?</summary><p>Swift Click is a free project without a Play Store account. The APK is published on GitHub with each release and signed by the project, so Android only asks once to let your browser install it. Updates install over the old version and keep your settings; <strong>Help → Check for updates</strong> tells you when one is out.</p></details><details><summary>Can I ride MyWhoosh on an Apple TV with Swift Click on my phone?</summary><p>Yes. On the <strong>Riding app</strong> page, choose <em>On another device</em>: the phone reads the Click and sends gears and steering to MyWhoosh on the Apple TV, iPad, TV or computer on the same Wi-Fi. Nothing is installed on that device. The <a href="../zwift-click-mywhoosh-apple-tv/">Apple TV and iPad guide</a> has the details.</p></details><details><summary>Does it work with the screen off?</summary><p>Yes. The ride runs as a session with a notification. Let Swift Click ignore battery optimisation when it asks, and on a Samsung phone keep it out of <em>Sleeping apps</em>.</p></details><details><summary>Android says the accessibility setting is restricted.</summary><p>Android does this for apps installed outside the Play Store. Open <strong>App info</strong> for Swift Click, tap <strong>⋮ → Allow restricted settings</strong>, then turn the service on again.</p></details><details><summary>Can I use my computer settings on the phone?</summary><p>Yes. Export the settings on the computer and restore them in <strong>Settings → Backup</strong> on the phone. Your buttons come with them; keyboard shortcuts and other computer actions are kept and shown as <em>computer only</em>. It works the other way too.</p></details></section>
+  <aside class="help"><h2>Still stuck?</h2><p>Ask in the <a href="https://www.facebook.com/groups/1113287361465366/">Swift Click community</a> or <a href="https://github.com/benoitzelsmann/swift-click/issues">open an issue on GitHub</a> and choose <em>Android APK</em> under <em>Installed from</em>. The <a href="https://github.com/benoitzelsmann/swift-click/blob/main/docs/ANDROID.md">full Android documentation</a> lists every setting.</p></aside>
+  <aside class="cta"><div><h2>Get Swift Click for Android</h2><p>Free, no account, no subscription, no telemetry. Open source under the GNU GPL v3.</p></div><div class="actions"><a class="btn btn-solid" href="https://github.com/benoitzelsmann/swift-click/releases/download/v5.0.0/SwiftClick-5.0.0-Android.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>Download the APK</a><a class="btn btn-line" href="https://github.com/benoitzelsmann/swift-click/releases/latest">All downloads on GitHub</a></div></aside>
+  <section class="related"><h2>More guides</h2><div class="cards"><a class="card" href="../zwift-click-mywhoosh-apple-tv/"><h3>Use a Zwift Click with MyWhoosh on Apple TV, iPad or Android</h3><p>MyWhoosh on another screen, with Swift Click on a phone or a computer on the same network.</p></a><a class="card" href="../shimano-di2-remote-mywhoosh-tpv/"><h3>Use Shimano Di2 levers as a remote for MyWhoosh, TPV and Incyclist</h3><p>Turn the switches of your Di2 levers into buttons on a trainer.</p></a><a class="card" href="../mywhoosh-junctions-zwift-click/"><h3>Choose your road at MyWhoosh junctions with a Zwift Click</h3><p>Left, straight, right or the next direction, from a button press.</p></a><a class="card" href="../mywhoosh-zwift-click-troubleshooting/"><h3>Zwift Click and MyWhoosh not connecting: fixes</h3><p>Waiting for an app, Click not found, gears not changing: the fixes.</p></a></div><p class="more"><a href="../">All guides →</a></p></section>
+</article>
+</main>
+
+<footer>
+  <div class="in">
+    <div>
+      <a class="brand" href="../../"><img src="../../images/icon.svg" alt="" width="30" height="30">Swift Click</a>
+      <p>© Benoît Zelsmann. Swift Click is an independent project, not affiliated with Zwift, MyWhoosh, TrainingPeaks, Incyclist or Shimano. Product names belong to their owners.</p>
+    </div>
+    <div>
+      <h3>Get it</h3>
+      <ul>
+        <li><a href="../../#install">Download Swift Click</a></li>
+        <li><a href="../../compatibility/">Compatibility</a></li>
+        <li><a href="../">Guides</a></li>
+        <li><a href="https://github.com/benoitzelsmann/swift-click">Source code (GPL-3.0)</a></li>
+        <li><a href="https://github.com/benoitzelsmann/swift-click/blob/main/docs/PRIVACY.md">Privacy</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Contact</h3>
+      <ul>
+        <li><a href="https://github.com/benoitzelsmann/swift-click/issues">GitHub Issues</a></li>
+        <li><a href="https://www.facebook.com/groups/1113287361465366/">Facebook community</a></li>
+        <li><a href="https://ko-fi.com/E0R52AQP7G">Buy me a coffee on Ko-fi</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
