@@ -26,8 +26,9 @@ the Google Play Store: download the APK from the
 3. If Google Play Protect warns that the app is unknown, choose **More details → Install anyway**.
    The APK is signed by the project; you can compare its SHA-256 with the
    `SwiftClick-<version>-Android-SHA256SUMS.txt` file of the same release.
-4. Open Swift Click. Choose your language and the app you ride with, then allow
-   **Nearby devices** (to find the controller) and **Notifications** (for the ride session).
+4. Open Swift Click and choose your language and the app you ride with. The first time you tap
+   **Find**, allow **Nearby devices** (to find the controller) and **Notifications** (for the ride
+   session).
 
 **Updates.** **Help → Check for updates** tells you when a new version is out. Download the new
 APK and install it over the old one: your settings are kept.
@@ -54,7 +55,7 @@ with **Screen actions** turned on Swift Click can also:
 - choose MyWhoosh **junctions** (left, straight, right or the next direction),
 - press MyWhoosh's **ERG intensity − / +**,
 - touch a **position** you saved on the screen (a *Skip* button, for example),
-- take a **screenshot**.
+- take a **screenshot**, saved in the gallery like Android's own.
 
 Screen actions use an Android accessibility service. Swift Click uses it only when you press a
 button assigned to one of these actions: it touches the screen, and for junctions and ERG it
@@ -90,20 +91,22 @@ the switches you set to D-Fly Ch.1 to Ch.4.
 | Riding app | Gear up / down, move left / right, and the buttons the app accepts (brake, pause, next interval, difficulty, camera and more in TPV; intensity and intervals in Incyclist) |
 | Media | Volume up / down, mute, play / pause, previous / next track, for what plays on the phone |
 | Video | Seek backward / forward in the video playing on the phone (turn on **Settings → Video seek** once) |
-| On this phone's screen | Junctions, ERG intensity − / +, touch a saved position, screenshot |
-| Captures | Start / stop recording and **Save last 30 seconds**, filming the phone's screen without sound |
+| On this phone's screen | Junctions, ERG intensity − / +, touch a saved position (with **Screen actions** on) |
+| Captures | Screenshot (with **Screen actions** on), start / stop recording and **Save last 30 seconds**, filming the phone's screen without sound |
 
-Recordings and the last 30 seconds need the riding app on the phone: Android asks once per session
-to allow screen capture (**Settings → Captures**). Videos go to *Movies/Swift Click*.
+Recordings and the last 30 seconds need the riding app on the phone. Once the session runs, tap
+**Allow screen video** on the **Riding app** page: Android asks again at each session. Videos go
+to *Movies/Swift Click*.
 
 Keyboard shortcuts, routines, mouse clicks at a pointer and window or browser-tab actions are
 computer actions. A backup restored from a computer keeps them, shown as *computer only*.
 
 ## Long rides with the screen off
 
-The ride runs as a session with a notification (**Stop the session** ends it). Swift Click asks
-once to turn battery optimisation off for it, so Android doesn't stop a ride with the screen off;
-on Samsung phones, also leave Swift Click out of *Sleeping apps*.
+The ride runs as a session with a notification (**Stop the session** ends it). In
+**Settings → Battery**, tap **Allow** to turn battery optimisation off for Swift Click, so Android
+doesn't stop a ride with the screen off; on Samsung phones, also leave Swift Click out of
+*Sleeping apps*.
 
 **Keep the Click V2 awake** (Settings) applies to the right Click V2 with firmware 1.2.0, as on the
 computer: the Click otherwise sleeps after a minute without a press, and Swift Click reconnects it.

@@ -88,7 +88,7 @@ secret**):
 
 | Secret | Value |
 |---|---|
-| `ANDROID_KEYSTORE_BASE64` | `[Convert]::ToBase64String([IO.File]::ReadAllBytes("swift-click-release.jks"))` |
+| `ANDROID_KEYSTORE_BASE64` | `[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path swift-click-release.jks))) \| Set-Clipboard`, then paste |
 | `ANDROID_KEYSTORE_PASSWORD` | the keystore password |
 | `ANDROID_KEY_ALIAS` | `swift-click` |
 | `ANDROID_KEY_PASSWORD` | the key password (the keystore password unless you chose another) |

@@ -42,7 +42,7 @@ Five editable timing controls were added in 1.4.0. Existing configurations recei
 | Riding app on another device | MyWhoosh and Incyclist through OpenBikeControl (mDNS over Wi-Fi), TPV through Wahoo Direct Connect; the computer, tablet or TV needs no Swift Click |
 | Riding app on the phone | Same link on the phone, plus screen actions through an accessibility service: junctions, ERG intensity, saved positions, screenshots. Junction and ERG detection share the desktop's image analysis and test images |
 | Media | Volume, mute, play / pause, previous / next track; video seek through the playing app's media session (notification access) |
-| Captures | Screen recording and last 30 seconds through MediaProjection, H.264 without sound, Android asking once per session; files in Movies/Swift Click |
+| Captures | Screen recording and last 30 seconds through MediaProjection, H.264 without sound, allowed on the Riding app page at each session; files in Movies/Swift Click |
 | Settings | Same `controller.json` as the desktop: backups move between phone and computer; desktop-only actions are kept and marked *computer only* |
 | Not available | Keyboard shortcuts, routines, window and browser-tab actions, the developer panel |
 | Checked | Samsung Galaxy S25 with a Zwift Click V2 right (firmware 1.2.0), a Di2 RD-R8150 in button mode and MyWhoosh on a PC |
