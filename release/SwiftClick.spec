@@ -17,6 +17,11 @@ DATAS = [
     ('swift_click/resources/assets/help/*.png', 'swift_click/resources/assets/help'),
 ]
 
+# Qt's own French words (OK, Annuler, Copier…), beside the app's texts.
+from PySide6.QtCore import QLibraryInfo
+DATAS.append((str(Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)) / 'qtbase_fr.qm'),
+              'swift_click/resources/locales'))
+
 if sys.platform=='win32':
     import comtypes.client
     comtypes.client.GetModule('UIAutomationCore.dll')

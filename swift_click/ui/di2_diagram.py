@@ -105,7 +105,7 @@ class Di2Image(QWidget):
         self.input = "buttons"
         self.pressed = set()
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
-        self.setAccessibleName(tr("Shimano Di2 levers"))
+        self.setAccessibleName("Shimano Di2 levers")
 
     def sizeHint(self):
         return QSize(380, 230)

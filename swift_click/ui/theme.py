@@ -54,8 +54,11 @@ def apply_theme(mode):
         mode = "dark" if app.styleHints().colorScheme() == Qt.ColorScheme.Dark else "light"
     else:
         mode = preference
-    if mode == _current and app.styleSheet() == stylesheet(mode):
+    # The style sheet alone is not enough: at startup it is set before any theme, and the palette
+    # (links, selections) would stay Windows' own, dark under a light app.
+    if app.property("swiftClickTheme") == mode and app.styleSheet() == stylesheet(mode):
         return preference
+    app.setProperty("swiftClickTheme", mode)
     _current = mode
     palette = QPalette()
     roles = {"Window":"canvas", "WindowText":"text", "Base":"surface", "AlternateBase":"subtle",

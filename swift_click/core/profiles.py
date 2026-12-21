@@ -132,6 +132,12 @@ def label(profile):
     return DEFAULT_LABEL if is_default(profile) else profile["name"]
 
 
+def shown_name(profile):
+    """The name in the interface language; one the rider typed is never translated ("Click")."""
+    from swift_click.core.i18n import tr
+    return tr(DEFAULT_LABEL) if is_default(profile) else profile["name"]
+
+
 def active(config):
     return config["profiles"].get(config["profile"])
 

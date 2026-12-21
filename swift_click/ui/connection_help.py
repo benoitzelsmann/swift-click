@@ -110,7 +110,9 @@ class GuideImage(QWidget):
             self.image_path = step.image
         self.compact = step.compact
         self.trim_gap = step.trim_gap
-        self.setAccessibleName(step.caption + (" · Enlarge" if self.expandable else ""))
+        self.caption = step.caption
+        self.setProperty("i18nAccessibleParts", [step.caption] + (["Enlarge"] if self.expandable else []))
+        apply_widgets(self)
         self.update()
 
     def source_regions(self):
@@ -157,7 +159,7 @@ class GuideImage(QWidget):
         image.compact = self.compact
         image.trim_gap = self.trim_gap
         layout.addWidget(image, 1)
-        layout.addWidget(text_label(self.accessibleName().removesuffix(" · Enlarge"), "muted"))
+        layout.addWidget(text_label(self.caption, "muted"))
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         buttons.button(QDialogButtonBox.StandardButton.Close).setText("Close")
         buttons.rejected.connect(dialog.reject)

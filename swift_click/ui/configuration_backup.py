@@ -107,6 +107,10 @@ def choose_import(window):
         window.model_choice.setCurrentIndex(max(0, window.model_choice.findData(
             window.controller.config.get("preferred_model", "auto"))))
         window.model_choice.blockSignals(blocked)
+        blocked = window.di2_input.blockSignals(True)
+        window.di2_input.setCurrentIndex(window.di2_input.findData(window.controller.config["di2"]["input"]))
+        window.di2_input.blockSignals(blocked)
+        window.capture_settings.load()
         window.refresh()
         show_message(window, "Settings restored", tr("Your previous settings were saved to:") + "\n" + str(recovery))
     except (OSError, ValueError) as exc:

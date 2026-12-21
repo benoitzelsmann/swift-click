@@ -9,7 +9,7 @@ from PySide6.QtCore import QSize, Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
-from swift_click.core.i18n import language
+from swift_click.core.i18n import apply_widgets, language
 from swift_click.core.paths import install_root, resource
 from swift_click.core.paths import version as app_version
 from swift_click.ui.controls import FlowLayout, LineLabel, WrapRow
@@ -53,6 +53,7 @@ def expand_activity(w):
     expanded = w.activity_more.isChecked()
     w.activity.setFixedHeight(ACTIVITY_HEIGHTS[expanded])
     w.activity_more.setText("Show less" if expanded else "Show all")
+    apply_widgets(w.activity_more)
     bar = w.activity.verticalScrollBar()
     bar.setValue(bar.maximum())
 
@@ -60,9 +61,14 @@ def expand_activity(w):
 def copy_activity(w):
     from PySide6.QtWidgets import QApplication
     QApplication.clipboard().setText(w.activity.toPlainText())
-    w.activity_copy.setText("Copied")
     from PySide6.QtCore import QTimer
-    QTimer.singleShot(1600, lambda: w.activity_copy.setText("Copy"))
+
+    def say(text):
+        w.activity_copy.setText(text)
+        apply_widgets(w.activity_copy)
+
+    say("Copied")
+    QTimer.singleShot(1600, w.activity_copy, lambda: say("Copy"))
 
 
 def build_settings_page(w):

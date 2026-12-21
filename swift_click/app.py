@@ -9,9 +9,10 @@ import threading
 import time
 from argparse import Namespace
 from logging.handlers import RotatingFileHandler
+from pathlib import Path
 
 import ifaddr
-from PySide6.QtCore import QLockFile, QSettings, Qt, QTimer
+from PySide6.QtCore import QLibraryInfo, QLockFile, QSettings, Qt, QTimer, QTranslator
 from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtWidgets import (
     QApplication,
@@ -33,7 +34,7 @@ from swift_click.obc.server import main as run_server
 VERSION = version()
 from swift_click.ui.desktop import STYLE, build_ui, refresh_ui
 from swift_click.core.i18n import apply_widgets, language, set_language, tr
-from swift_click.core.settings import role_ref
+from swift_click.core.settings import role_ref, uses_click
 from swift_click.ui.controls import confirm_dialog, open_message, show_message
 
 # Longest wait for the controller and the network link to close before quitting anyway.
@@ -58,13 +59,31 @@ def app_icon():
     return QIcon(str(resource("assets", "app.ico")))
 
 
+def translate_qt():
+    """Qt's own words (OK, Cancel, the Copy and Paste menus) in the interface language."""
+    app = QApplication.instance()
+    previous = getattr(app, "swift_click_translator", None)
+    if previous is not None:
+        app.removeTranslator(previous)
+    app.swift_click_translator = None
+    name = f"qtbase_{language()}.qm"
+    # The packaged app carries the file beside its own texts; from source, it is in Qt's folder.
+    for folder in (resource("locales"), Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath))):
+        translator = QTranslator(app)
+        if language() != "en" and (folder / name).is_file() and translator.load(str(folder / name)):
+            app.installTranslator(translator)
+            app.swift_click_translator = translator
+            return
+
+
 class MainWindow(QMainWindow):
     def __init__(self, *, auto_start=False):
         super().__init__()
         self.app_version = VERSION
         self.setWindowTitle(f"Swift Click {VERSION}")
         self.setWindowIcon(app_icon())
-        self.resize(1040, 740)
+        # A laptop at 150 % shows 720 px or less: keep the title bar and the bottom of the rail on it.
+        self.resize(1040, min(740, QApplication.primaryScreen().availableGeometry().height() - 40))
         self.setMinimumSize(760, 620)
         self.service_task = None
         self.jobs = set()
@@ -101,6 +120,7 @@ class MainWindow(QMainWindow):
         self.preferences = QSettings(str(config_dir() / "interface.ini"), QSettings.Format.IniFormat)
         saved_language = self.preferences.value("ui/language", "en")
         set_language(saved_language if saved_language in ("en", "fr") else "en")
+        translate_qt()
         from swift_click.ui.theme import apply_theme
         self.appearance = apply_theme(self.preferences.value("ui/appearance", "light"))
         build_ui(self)
@@ -187,6 +207,8 @@ class MainWindow(QMainWindow):
             self.network.addItem(
                 "No local network. Connect to Wi-Fi or Ethernet", None
             )
+            # Our words, not an adapter's name: shown in the interface language.
+            self.network.buttons[-1].setProperty("i18nUserText", False)
         index = self.network.findData(chosen) if chosen else -1
         if index < 0:
             index = self.network.findData(local_ip())
@@ -268,7 +290,7 @@ class MainWindow(QMainWindow):
             raise RuntimeError(str(error)) from None
         if changed is not config and not apply(self, changed):
             raise RuntimeError("Configuration not changed")
-        text = tr("Configuration") + " · " + tr(profiles.label(self.controller.config["profiles"][ident]))
+        text = tr("Configuration") + " · " + profiles.shown_name(self.controller.config["profiles"][ident])
         # Over the riding app when it is open, where the rider looks.
         try:
             game = await asyncio.to_thread(self.capture.find_game, self.controller.config)
@@ -562,6 +584,9 @@ class MainWindow(QMainWindow):
                     )
                 config = dict(self.controller.config, address=results[0]["address"], model=results[0]["model"])
                 self.controller.save(config)
+            # The search can last: the rider may have put the Click aside since.
+            if not uses_click(self.controller.config):
+                return
             self.controller.start()
             self.refresh()
         finally:
@@ -601,6 +626,7 @@ class MainWindow(QMainWindow):
         if self.closing or code == language():
             return
         set_language(code)
+        translate_qt()
         blocked = self.language_select.blockSignals(True)
         self.language_select.setCurrentIndex(self.language_select.findData(code))
         self.language_select.blockSignals(blocked)
@@ -611,6 +637,7 @@ class MainWindow(QMainWindow):
         for index, text in enumerate(("Network (OpenBikeControl)", "Keyboard (A / D)")):
             self.route_via.setItemText(index, tr(text))
         self.load_bindings()
+        self.editor.refresh_language()
         self.refresh()
         if self.tray:
             actions = self.tray.contextMenu().actions()

@@ -13,7 +13,7 @@ from swift_click.core.i18n import tr
 from swift_click.core.paths import resource
 from swift_click.core.settings import uses_click, uses_di2
 from swift_click.ui.rail import set_live
-from swift_click.ui.theme import color
+from swift_click.ui.theme import color, current_mode
 
 DEVICE_CHOICES = (("Zwift Click", "click"), ("Shimano Di2", "di2"), ("Both", "both"))
 DI2_INPUT_CHOICES = (("Buttons", "buttons"), ("D-Fly channels", "dfly"))
@@ -211,7 +211,8 @@ def refresh_devices(w, status):
     # The tray names the setting; the button shows its value and changes it.
     w.di2_passkey.setText(config["di2"]["passkey"])
     w.di2_passkey.setAccessibleName(tr("Change the Di2 passkey"))
-    w.devices_choice.setEnabled(not (connecting or stopping))
+    # Also locked while the Click is searched: it would connect after being put aside.
+    w.devices_choice.setEnabled(not (connecting or stopping or w.connecting_ble))
     names = " · ".join(key_name(key) for key in sorted(link["pressed"] or link["last_pressed"]))
     w.di2_received.setText(received_text(names, bool(link["pressed"]), link["connected"]))
     status_color = color("success" if link["connected"] else "danger" if link["problem"] else "muted")
@@ -228,6 +229,12 @@ def refresh_devices(w, status):
         w.buttons_device.setProperty("model", model)
         photo = CONTROLLER_PHOTOS.get(model, CONTROLLER_PHOTOS["click_v2_right"])[0]
         w.buttons_device.buttons[0].setIcon(QIcon(str(resource("assets", photo))))
+    drawing = [current_mode(), w.devicePixelRatioF()]
+    if w.buttons_device.property("drawing") != drawing:
+        # The Di2 tab shows the lever drawing, made for the current theme and screen.
+        from swift_click.ui.rail import lever_pixmap
+        w.buttons_device.setProperty("drawing", drawing)
+        w.buttons_device.buttons[1].setIcon(QIcon(lever_pixmap(22, w.devicePixelRatioF())))
     shown = w.buttons_device.currentData() if click and di2 else ("di2" if di2 else "click")
     # The editor follows what the Di2 really sends: a wired unit answers on D-Fly channels even
     # when the setting says buttons.

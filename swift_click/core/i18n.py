@@ -69,6 +69,11 @@ def apply_widgets(root):
             properties.append("text")
         if isinstance(widget, QLineEdit):
             properties.append("placeholderText")
+        # A name made of several phrases: each is translated on its own, then joined.
+        parts = widget.property("i18nAccessibleParts")
+        if parts:
+            properties.remove("accessibleName")
+            widget.setAccessibleName(" · ".join(tr(part) for part in parts))
         for name in properties:
             current = widget.property(name)
             if not isinstance(current, str) or not current:

@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
 
 from swift_click.ui.desktop import card, label, make_page, push
 from swift_click.ui.flow_widgets import SYMBOLS, ActionChoice, FlowList, step_text
-from swift_click.core.i18n import language, tr
+from swift_click.core.i18n import apply_widgets, language, tr
 from swift_click.core.settings import STEP_ACTIONS, routine_steps, step_problem
 from swift_click.ui.controls import (
     CatalogList,
@@ -249,7 +249,8 @@ class RoutinesPage(QWidget):
         for ident,routine in self.config()["routines"].items():
             steps = routine_steps(routine,self.config())
             invalid = any(step_problem(step,self.config()) for step in steps)
-            summary = tr("Needs configuration") if invalid else tr("{count} actions").format(count=len(steps))
+            summary = tr("Needs configuration") if invalid else (
+                tr("1 action") if len(steps) == 1 else tr("{count} actions").format(count=len(steps)))
             if steps:
                 summary += " · " + step_text(steps[0],self.config())[0]
                 if len(steps) > 1:
@@ -364,9 +365,11 @@ class RoutinesPage(QWidget):
             source = self.config()["positions" if field == "position_id" else "windows"]
             target = source.get(step.get(field))
             text = target["name"] if target else tr("Choose a position" if field == "position_id" else "Choose a window")
-            button.setText(button.fontMetrics().elidedText(text,Qt.TextElideMode.ElideRight,max(170,button.width()-40)))
             button.setAccessibleName(text)
             button.setIcon(icon("position") if field == "position_id" else application_icon(target["path"]) if target else icon("window"))
+        self.fit_targets()
+        # A panel just opened gives its buttons their width at the next turn.
+        QTimer.singleShot(0, self, self.fit_targets)
         self.wait_control.setVisible(action == "wait")
         if action == "wait":
             self.seconds.blockSignals(True)
@@ -377,9 +380,15 @@ class RoutinesPage(QWidget):
                  "seek_back":"Keep the video player focused in the browser.",
                  "seek_forward":"Keep the video player focused in the browser."}
         self.step_note.setText(notes.get(action,""))
+        apply_widgets(self.step_note)
         self.step_note.setVisible(bool(self.step_note.text()))
         self.apply_step_button.setEnabled(not step_problem(step,self.config()))
         self.update_controls()
+
+    def fit_targets(self):
+        """End a long name with "…" inside its button: symbol, padding and border take 54 px."""
+        for button in (self.position_button,self.window_button,self.other_button):
+            button.setText(button.fontMetrics().elidedText(button.accessibleName(),Qt.TextElideMode.ElideRight,max(120,button.width()-54)))
 
     def set_seconds(self, value):
         if self.pending_step and self.pending_step["action"] == "wait":
@@ -406,6 +415,7 @@ class RoutinesPage(QWidget):
         self.panels.setCurrentIndex(2)
         if not self.target_choices.count():
             self.pick_title.setText("Create a mouse position first under Mouse positions." if positions else "Add an application first under Applications and media.")
+        apply_widgets(self.pick_title)
         self.target_choices.setFocus()
 
     def picked(self, item):
