@@ -82,7 +82,8 @@ class EditorLayoutTests(unittest.TestCase):
             self.assertLessEqual(card.geometry().right(), editor.width(), (key, view))
             for kind in ("short", "double", "long", "hold"):
                 field = self.window.bindings[key, kind]
-                if field.isVisibleTo(editor) and field.text().replace("\n", " ") != field.full_text:
+                # A name may also break after a slash, so compare without the spaces.
+                if field.isVisibleTo(editor) and "".join(field.text().split()) != "".join(field.full_text.split()):
                     cut.append((key, kind, field.text(), field.width()))
         return cut
 
@@ -127,7 +128,7 @@ class EditorLayoutTests(unittest.TestCase):
                 self.assertGreaterEqual(card.left(), picture.right(), key)
         # A cut name keeps its whole text in the field's tooltip.
         for (key, kind), field in w.bindings.items():
-            if key in w.editor.keys and field.isVisibleTo(w.editor) and field.text().replace("\n", " ") != field.full_text:
+            if key in w.editor.keys and field.isVisibleTo(w.editor) and "".join(field.text().split()) != "".join(field.full_text.split()):
                 self.assertEqual(field.toolTip(), field.full_text)
 
     def test_the_narrowest_window_shows_every_view_whole(self):
