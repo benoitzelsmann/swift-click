@@ -17,8 +17,8 @@ from PySide6.QtWidgets import (
 )
 
 from swift_click.system import mouse_controls
-from swift_click.ui.desktop import PAGE_BUTTONS, card, label, make_page, push, show_page
-from swift_click.core.i18n import tr
+from swift_click.ui.desktop import PAGE_BUTTONS, card, decorate, key_name, label, make_page, push, show_page
+from swift_click.core.i18n import apply_widgets, tr
 from swift_click.core.settings import routine_references
 from swift_click.ui.controls import CatalogList, CountdownOverlay, confirm_dialog
 from swift_click.ui.icons import application_icon, application_name, icon
@@ -249,6 +249,7 @@ class MousePage(QWidget):
 
     def set_note(self, message):
         self.note.setText(message)
+        apply_widgets(self.note)
         self.note.setVisible(bool(message))
 
     def update_save_enabled(self, *_):
@@ -258,6 +259,8 @@ class MousePage(QWidget):
         capture_style = "" if self.draft is not None or self.editing else "primary"
         if self.capture.objectName() != capture_style:
             self.capture.setObjectName(capture_style)
+            # White on a primary button, grey on a plain one.
+            decorate(self.capture, "Capture position", capture_style == "primary")
             self.capture.style().unpolish(self.capture)
             self.capture.style().polish(self.capture)
         changed = self.draft is not None or (self.editing is not None and self.name.text().strip() != current.get("name"))
@@ -467,12 +470,12 @@ class MousePage(QWidget):
         for key,mapping in self.window.controller.config["buttons"].items():
             for gesture,binding in mapping.items():
                 if isinstance(binding,dict) and binding.get("position_id") == ident:
-                    uses.append(f"{ {'plus': '+', 'minus': '−'}.get(key, key.upper())} · " +
+                    uses.append(f"{key_name(key)} · " +
                                 {"short":"Simple","double":"Double","long":"Long","hold":"Continuous hold"}[gesture])
         routines = [routine["name"] for routine in self.window.controller.config["routines"].values()
                     if routine_references(routine,self.window.controller.config,position_id=ident)]
         uses.extend(routines)
-        text = f"Delete “{self.points()[ident]['name']}”?"
+        text = tr("Delete “{name}”?").format(name=self.points()[ident]["name"])
         if routines:
             text += "\n" + tr("Routines using this position will need a new target.")
         if uses:

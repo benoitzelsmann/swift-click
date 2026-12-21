@@ -23,7 +23,7 @@ def payload_check():
 def verify_payload(directory, version):
     resources = "_internal/swift_click/resources"
     required = ["SwiftClick.exe", "SwiftClickAccess.exe", f"{resources}/VERSION", f"{resources}/product.json",
-                f"{resources}/locales/fr.json", "_internal/python312.dll",
+                f"{resources}/locales/fr.json", f"{resources}/locales/qtbase_fr.qm", "_internal/python312.dll",
                 f"{resources}/assets/app.ico", f"{resources}/panel.html",
                 *(f"{resources}/assets/{image.name}"
                   for image in sorted((ROOT / "swift_click/resources/assets").glob("*.png"))),
