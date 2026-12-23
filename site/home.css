@@ -320,6 +320,10 @@ footer a:hover{color:var(--ink);text-decoration:underline}
 @media (max-width:380px){
   .lang{padding:6px 10px}
   .menu-btn span{display:none}
+  .seg-ctl{gap:2px;padding:3px}
+  .seg-ctl button{font-size:12.5px;padding-inline:5px}
+  .minitable{font-size:14px}
+  .minitable th,.minitable td{padding-inline:9px}
 }
 
 /* press scene band */
