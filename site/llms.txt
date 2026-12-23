@@ -28,6 +28,8 @@ Swift Click is completely free, with no limit: every feature, every button and e
 - [Zwift Click with MyWhoosh on Windows](https://swiftclick.org/guides/zwift-click-mywhoosh-windows/): install, connect the Click and MyWhoosh, shift and steer
 - [Zwift Click with MyWhoosh on a Mac](https://swiftclick.org/guides/zwift-click-mywhoosh-mac/): install on Apple Silicon, allow the macOS permissions, connect
 - [Zwift Click and Di2 with MyWhoosh on Android](https://swiftclick.org/guides/zwift-click-mywhoosh-android/): install the APK, connect, ride with the riding app on the phone or on another screen
+- [Zwift Cog and Click with MyWhoosh](https://swiftclick.org/guides/zwift-cog-mywhoosh/): MyWhoosh says its virtual gears work with single-sprocket trainers; how to check yours, and how Swift Click adds the Click
+- [Virtual shifting in MyWhoosh](https://swiftclick.org/guides/mywhoosh-virtual-shifting/): every way to change gears (keyboard, touch screen, Link app, Zwift Click, Shimano Di2), and what to check when the effort doesn't change
 - [Zwift Click V1 with MyWhoosh](https://swiftclick.org/guides/zwift-click-v1-mywhoosh/): the original two-button Click
 - [Zwift Click with TrainingPeaks Virtual](https://swiftclick.org/guides/zwift-click-trainingpeaks-virtual/): pair through Direct Connect and choose TPV actions
 - [Shimano Di2 levers as a remote](https://swiftclick.org/guides/shimano-di2-remote-mywhoosh-tpv/): Buttons mode or D-Fly channels, for MyWhoosh, TPV and Incyclist
