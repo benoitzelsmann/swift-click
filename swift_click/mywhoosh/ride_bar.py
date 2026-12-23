@@ -1,11 +1,12 @@
 """MyWhoosh's ride screen: its buttons along the bottom.
 
 Every ride has a blue Menu button in the bottom left corner, then three grey squares: chat,
-emotes and a ☰ that opens a bar of more buttons along the bottom (Camera, U-turn, Interface
-in a free ride). Open, the ☰ square turns black with a ✕. Each button of the bar has an icon
-over a word, both white. MyWhoosh takes none of them by keyboard or OpenBikeControl, so Swift
-Click opens the bar, presses the button, and closes the bar again. Sizes are counted in heights
-of the Menu button: MyWhoosh scales its interface with the window and the display.
+emotes and a ☰ that opens a bar of more buttons along the bottom: Camera, U-turn, Interface
+in a free ride; Camera, U-turn, Skip, Pause (Resume once paused), Free Ride, Interface in a
+workout. Open, the ☰ square turns black with a ✕. Each button of the bar has an icon over a
+word, both white. MyWhoosh takes none of them by keyboard or OpenBikeControl, so Swift Click
+opens the bar, presses the button, and closes the bar again. Sizes are counted in heights of
+the Menu button: MyWhoosh scales its interface with the window and the display.
 """
 from swift_click.mywhoosh import junction_vision
 
@@ -13,19 +14,27 @@ from swift_click.mywhoosh import junction_vision
 BLUE = (0x3C, 0x5A, 0xD6)
 # From the Menu button's right edge to the middle of the ☰ square, in Menu heights.
 MORE = 3.05
-# The bar's buttons from left to right, by how many there are.
-LAYOUTS = {3: ("camera", "u_turn", "interface")}
+# The bar's buttons from left to right, by how many there are: a free ride, a workout.
+LAYOUTS = {3: ("camera", "u_turn", "interface"),
+           6: ("camera", "u_turn", "skip_interval", "pause", "free_ride", "interface")}
+# Where they stand between the first (0) and the last (1), at every window size. White scenery
+# taken for a button, or one missed, puts the others out of place: nothing is pressed then.
+PLACES = {3: (0, .5, 1), 6: (0, .172, .368, .587, .804, 1)}
+OUT_OF_PLACE = .03
+SPANS = {3: 11.2, 6: 14.4}  # from the first to the last, in Menu heights
 NAMES = {"camera": "Camera", "u_turn": "U-turn", "interface": "Interface",
-         "erg": "ERG", "skip_interval": "Next interval", "pause": "Pause"}
+         "skip_interval": "Next interval", "pause": "Pause", "free_ride": "Free ride"}
 
-# The actions pressed on the bar, for the apps that take them by OpenBikeControl.
-ACTIONS = {"obc_u_turn": "u_turn", "obc_skip_interval": "skip_interval", "obc_pause": "pause"}
+# The actions pressed on the bar: those other apps take by OpenBikeControl, and MyWhoosh's own.
+ACTIONS = {"obc_u_turn": "u_turn", "obc_skip_interval": "skip_interval", "obc_pause": "pause",
+           "free_ride": "free_ride"}
 # Those whose place in the bar is known, offered although MyWhoosh does not announce them.
 ON_SCREEN = tuple(action for action, name in ACTIONS.items() if any(name in names for names in LAYOUTS.values()))
 
 SETTLE = .12  # between looks while MyWhoosh opens or closes the bar
 LOOKS = 6
 SLIDE = .25  # the buttons slide in once the bar is open
+READS = 3  # the scene moves behind the see-through bar: a look that misreads it is followed by another
 
 
 def blue(r, g, b):
@@ -45,6 +54,14 @@ def groups(values, gap):
         else:
             runs.append([value])
     return runs
+
+
+def in_place(middles, unit):
+    """Whether buttons stand where a bar of that many has them."""
+    first, last = middles[0], middles[-1]
+    span = SPANS[len(middles)] * unit
+    return abs(last - first - span) <= span * .1 and all(abs((x - first) / (last - first) - place) <= OUT_OF_PLACE
+                                                         for x, place in zip(middles, PLACES[len(middles)]))
 
 
 class Screen:
@@ -153,7 +170,7 @@ class Screen:
     def button(self, name):
         found = self.buttons()
         layout = LAYOUTS.get(len(found))
-        if layout is None or name not in layout:
+        if layout is None or name not in layout or not in_place([x for x, _ in found], self.unit):
             raise RuntimeError("No {name} button in MyWhoosh's bar".format(name=NAMES.get(name, name)))
         return found[layout.index(name)]
 
@@ -194,7 +211,18 @@ def press(name, look, tap, wait, last=None):
                 raise RuntimeError("MyWhoosh did not open its buttons")
             wait(SLIDE)
             screen = look()
-        tap(*screen.on_screen(screen.button(name)))
+        for left in reversed(range(READS)):
+            try:
+                point = screen.button(name)
+                break
+            except RuntimeError:
+                if not left:
+                    raise
+            wait(SETTLE)
+            screen = look()
+            if screen.menu is None or screen.more_state() != "open":
+                raise RuntimeError("MyWhoosh did not open its buttons")
+        tap(*screen.on_screen(point))
     finally:
         if opened:
             # Back as it was, unless the press closed the bar or left the ride.

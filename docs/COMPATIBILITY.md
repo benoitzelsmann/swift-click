@@ -24,7 +24,7 @@ in progress. Android has [its own section](#android).
 | Routines | Simple actions plus ordered open, activate, minimize, normal close, switch, click, seek and wait steps; routines cannot close or minimize MyWhoosh |
 | Steering | OpenBikeControl Steer Left/Right when the app announces them; with MyWhoosh only, A / D keys with MyWhoosh in front otherwise |
 | MyWhoosh menus (Windows) | Reads the page on screen, draws a frame around the chosen element and clicks it on **Menu select**. Checked on captures of MyWhoosh's pages at 1280×720 to 3840×2160; not offered on a Mac yet |
-| MyWhoosh U-turn | Opens the ☰ bar, clicks U-turn, closes the bar |
+| MyWhoosh U-turn, Pause / resume, Next interval, Free ride | Opens the ☰ bar, clicks the button, closes the bar; all but U-turn need a workout. Checked on captures of MyWhoosh's free ride and workout bars at 1280×720 to 3840×2160 |
 | MyWhoosh junctions | Reads the on-screen direction tiles at press time and clicks the matching arrow inside MyWhoosh, then checks that MyWhoosh took the choice and clicks once more if not; *Next direction* picks the way after the chosen one. Tested with MyWhoosh 5.7.0; found at any Windows display scale and with the elevation profile open |
 | MyWhoosh ERG intensity | Finds the Intensity bar at press time and clicks − or + inside MyWhoosh, 1 to 10 clicks per press; checked in live MyWhoosh 5.7.0 ERG workouts |
 | Screenshots and recordings | Qt Multimedia, bundled; no Xbox Game Bar needed. PNG screenshots, H.264 MP4 up to 30 fps at native resolution without sound (hardware encoding through Windows Media Foundation when available), last 30 seconds kept in memory at 720p. MyWhoosh window (also when covered) or the entire screen; a minimized MyWhoosh or one on another virtual desktop cannot be captured. Simple, Double and Long only. The REC badge is excluded from captures (Windows 10 2004 or later, covered by the 22H2 requirement). On macOS it needs the Screen Recording permission |
@@ -47,8 +47,9 @@ Five editable timing controls were added in 1.4.0. Existing configurations recei
 | Media | Volume, mute, play / pause, previous / next track; video seek through the playing app's media session (notification access) |
 | Captures | Screen recording and last 30 seconds through MediaProjection, H.264 without sound, allowed on the Riding app page at each session; files in Movies/Swift Click |
 | Settings | Same `controller.json` as the desktop: backups move between phone and computer; desktop-only actions are kept and marked *computer only* |
-| Not available | Keyboard shortcuts, routines, window and browser-tab actions, the developer panel |
+| Not available | Keyboard shortcuts, routines, window and browser-tab actions, MyWhoosh's menus and the buttons of its ☰ bar (U-turn, Pause / resume, Next interval, Free ride), changing configuration from the controller, the developer panel |
 | Checked | Samsung Galaxy S25 (Android 17) with a Zwift Click V2 right (firmware 1.2.0), a Di2 RD-R8150 in button mode and MyWhoosh on a PC. Keep-awake with the Click V2 checked on 2026-12-21 |
+| Not checked yet | Zwift Click V1 and D-Fly channels on Android; a ride with MyWhoosh, TPV or Incyclist on the phone itself, junctions, ERG intensity and recordings included; TPV and Incyclist on another device driven from the phone; MyWhoosh on an Apple TV or iPad; other phones and tablets |
 
 More in the [Android guide](ANDROID.md).
 
@@ -77,7 +78,7 @@ each action is a press and a release.
 
 ## Completed checks
 
-- More than 480 automated tests, run on Windows and macOS for every change, cover gesture boundaries/exclusivity, mute assignment,
+- About 700 automated tests, run on Windows and macOS for every change, and more than 100 for the Android core, cover gesture boundaries/exclusivity, mute assignment,
   multimedia key pairs, migration, saved references, routine editing/reordering,
   cancellation, activation denial, covered clicks and held-key release. Version 3.0
   also covers backup/recovery, catalogue filtering, routine duplication, system

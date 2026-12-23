@@ -1,4 +1,5 @@
 """The bar of buttons MyWhoosh opens along the bottom of a ride, on real captures."""
+import itertools
 import unittest
 import threading
 from pathlib import Path
@@ -11,6 +12,7 @@ from swift_click.mywhoosh import junction_vision, ride_bar
 from tests.test_window_actions import WindowTests
 
 FIXTURES = Path(__file__).with_name("fixtures") / "menus"
+SIZES = ((1280, 720), (1366, 768), (1600, 900), (1920, 1080), (2560, 1440), (3840, 2160))
 SCREENS = {}
 
 
@@ -44,10 +46,44 @@ class RideScreenTests(unittest.TestCase):
         self.assertEqual(bar.button("u_turn"), found[1])
 
     def test_the_bars_state_is_read_at_common_window_sizes(self):
-        for size in ((1280, 720), (1366, 768), (1600, 900), (1920, 1080), (2560, 1440), (3840, 2160)):
+        for size in SIZES:
             with self.subTest(size=size):
                 self.assertEqual(screen("ride", size).more_state(), "closed")
                 self.assertEqual(screen("ride-bar", size).more_state(), "open")
+                self.assertEqual(screen("workout-ride", size).more_state(), "closed")
+                self.assertEqual(screen("workout-ride", size).buttons(), [])
+
+    def test_each_button_is_found_at_common_window_sizes(self):
+        # Middles on the 1917 pixel wide captures.
+        free = {"camera": 655, "u_turn": 959, "interface": 1262}
+        workout = {"camera": 571, "u_turn": 705, "skip_interval": 857, "pause": 1026, "free_ride": 1195, "interface": 1347}
+        for name, middles in (("ride-bar-full", free), ("workout-bar", workout), ("workout-bar-paused", workout)):
+            for size in SIZES:
+                with self.subTest(name=name, size=size):
+                    bar = screen(name, size)
+                    self.assertEqual(bar.more_state(), "open")
+                    for button, middle in middles.items():
+                        x, y = bar.button(button)
+                        self.assertLessEqual(abs(x - middle * size[0] / 1917), 5)
+                        self.assertLessEqual(abs(y - 1031 * size[1] / 1078), 3)
+
+    def test_buttons_out_of_place_are_not_pressed(self):
+        """White scenery between the buttons, or a button missed, changes how many are seen."""
+        free, workout = [655, 959, 1262], [571, 705, 857, 1026, 1195, 1347]
+        self.assertTrue(ride_bar.in_place(free, 54))
+        self.assertTrue(ride_bar.in_place(workout, 54))
+        bar = screen("workout-bar")
+        # Three of the six missed: not a free ride's bar, but for every other one from U-turn.
+        alike = [seen for seen in itertools.combinations(workout, 3) if ride_bar.in_place(list(seen), 54)]
+        self.assertEqual(alike, [(705, 1026, 1347)])
+        for extra in itertools.combinations((560, 760, 808, 1060, 1111, 1160, 1390), 3):
+            with mock.patch.object(bar, "buttons", lambda: [(x, 1031) for x in sorted(free + list(extra))]):
+                for name in ("u_turn", "pause", "free_ride"):
+                    with self.assertRaisesRegex(RuntimeError, "button in MyWhoosh's bar"):
+                        bar.button(name)
+
+    def test_the_actions_with_a_known_place_are_offered(self):
+        self.assertEqual(set(ride_bar.ON_SCREEN), {"obc_u_turn", "obc_skip_interval", "obc_pause", "free_ride"})
 
     def test_unknown_bar_buttons_are_said(self):
         with self.assertRaisesRegex(RuntimeError, "No Pause button"):
@@ -61,8 +97,9 @@ class RideScreenTests(unittest.TestCase):
 class Window:
     """MyWhoosh's ride: the ☰ opens and closes the bar."""
 
-    def __init__(self, opened=False, closes=False):
-        self.shown = screen("ride-bar" if opened else "ride")
+    def __init__(self, opened=False, closes=False, ride="ride", bar="ride-bar"):
+        self.ride, self.bar = screen(ride), screen(bar)
+        self.shown = self.bar if opened else self.ride
         self.closes = closes
         self.taps = []
 
@@ -72,9 +109,9 @@ class Window:
     def tap(self, x, y):
         self.taps.append((x, y))
         if abs(x - self.shown.more[0]) <= 3 and abs(y - self.shown.more[1]) <= 3:
-            self.shown = screen("ride" if self.shown is screen("ride-bar") else "ride-bar")
+            self.shown = self.ride if self.shown is self.bar else self.bar
         elif self.closes:
-            self.shown = screen("ride")
+            self.shown = self.ride
 
     def wait(self, seconds):
         pass
@@ -100,6 +137,36 @@ class PressTests(unittest.TestCase):
         window = Window(closes=True)
         ride_bar.press("u_turn", window.look, window.tap, window.wait)
         self.assertEqual(len(window.taps), 2)
+
+    def test_a_workouts_buttons_are_pressed(self):
+        for bar in ("workout-bar", "workout-bar-paused"):
+            for name in ("u_turn", "skip_interval", "pause", "free_ride"):
+                with self.subTest(bar=bar, name=name):
+                    window = Window(ride="workout-ride", bar=bar)
+                    ride_bar.press(name, window.look, window.tap, window.wait)
+                    self.assertEqual(window.taps[1], screen(bar).button(name))
+                    self.assertEqual(len(window.taps), 3)
+                    self.assertIs(window.shown, screen("workout-ride"))
+
+    def test_a_free_ride_has_no_workout_button(self):
+        window = Window()
+        with self.assertRaisesRegex(RuntimeError, "No Free ride button"):
+            ride_bar.press("free_ride", window.look, window.tap, window.wait)
+        self.assertEqual(len(window.taps), 2)  # opened, then closed again
+        self.assertIs(window.shown, screen("ride"))
+
+    def test_a_misread_bar_is_looked_at_again(self):
+        window = Window(ride="workout-ride", bar="workout-bar")
+        bar, seen = screen("workout-bar"), []
+        buttons = bar.buttons()
+
+        def read():
+            seen.append(1)
+            return buttons[1:] if len(seen) == 1 else buttons
+        with mock.patch.object(bar, "buttons", read):
+            ride_bar.press("pause", window.look, window.tap, window.wait)
+        self.assertEqual(window.taps[1], buttons[3])
+        self.assertIs(window.shown, screen("workout-ride"))
 
     def test_no_ride_no_press(self):
         page = screen("home")
@@ -138,6 +205,14 @@ class RideActionTests(WindowTests):
         names = [call.args[0]["name"] for call in self.mouse.call_args_list]
         self.assertEqual(names, ["MyWhoosh U-turn"] * 3)
         self.assertEqual(self.window.taps[1], screen("ride-bar").button("u_turn"))
+
+    async def test_free_ride_is_pressed_in_a_workout(self):
+        self.native.client_rect = lambda handle: (0, 0, 1917, 1078)
+        self.window = Window(ride="workout-ride", bar="workout-bar")
+        await self.service.run("free_ride", self.config)
+        names = [call.args[0]["name"] for call in self.mouse.call_args_list]
+        self.assertEqual(names, ["MyWhoosh Free ride"] * 3)
+        self.assertEqual(self.window.taps[1], screen("workout-bar").button("free_ride"))
 
     async def test_a_cancelled_u_turn_closes_the_bar(self):
         stop = threading.Event()

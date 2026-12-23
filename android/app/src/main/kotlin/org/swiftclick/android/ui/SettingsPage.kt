@@ -1,5 +1,13 @@
 package org.swiftclick.android.ui
 
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.CheckCircle
 import android.annotation.SuppressLint
@@ -198,7 +206,18 @@ fun SettingsPage(appearance: Appearance) {
                 SecondaryButton(tr("Restore"), { restore.launch(arrayOf("application/json", "text/plain", "*/*")) },
                     enabled = !active && !stopping, icon = Icons.Outlined.Download)
             }
-            message?.let { (text, error) -> if (error) ErrorText(text) else StateText(text, on = true) }
+            // Coming back from a search in Android's file picker, the keyboard still hides the dock for a
+            // moment; the dock then comes back over the result, so it is scrolled into view after that.
+            val reveal = remember { BringIntoViewRequester() }
+            val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+            LaunchedEffect(message, typing) {
+                if (message == null || typing) return@LaunchedEffect
+                withFrameNanos { }
+                reveal.bringIntoView()
+            }
+            message?.let { (text, error) ->
+                Box(Modifier.bringIntoViewRequester(reveal)) { if (error) ErrorText(text) else StateText(text, on = true) }
+            }
         }
     }
 }

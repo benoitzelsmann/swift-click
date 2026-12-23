@@ -102,8 +102,9 @@ goes on.
 
 Quick presses on ERG intensity add up; any other new action on the screen replaces the one under way.
 
-Keyboard shortcuts, routines, mouse clicks at a pointer and window or browser-tab actions are
-computer actions. A backup restored from a computer keeps them, shown as *computer only*.
+Keyboard shortcuts, routines, mouse clicks at a pointer, window or browser-tab actions, MyWhoosh's
+menus and the buttons of its ☰ bar (U-turn, pause, next interval, free ride) and changing
+configuration from the controller are computer actions. A backup restored from a computer keeps them, shown as *computer only*.
 
 ## Long rides with the screen off
 

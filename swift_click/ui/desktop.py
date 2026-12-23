@@ -104,7 +104,7 @@ PICKER_SYMBOLS = {"shift_up": "chevron_up", "shift_down": "chevron_down",
                   "obc_difficulty_up": "plus", "obc_difficulty_down": "minus",
                   "obc_u_turn": "replay", "obc_camera": "eye", "obc_hud": "sliders", "obc_map": "target",
                   "obc_power_up_1": "sparkle", "obc_power_up_2": "sparkle", "obc_power_up_3": "sparkle",
-                  "obc_cruise": "clock"}
+                  "obc_cruise": "clock", "free_ride": "bike"}
 
 
 def action_text(ident, picker=False):
@@ -847,7 +847,7 @@ class ControllerEditor(QWidget):
         intensity = [a for a in allowed if a.startswith("intensity_")]
         moves = [a for a in allowed if a in ("menu_up", "menu_down", "menu_left", "menu_right")]
         presses = [a for a in allowed if a in ("menu_select", "menu_back")]
-        extras = [a for a in allowed if a in OBC_ACTIONS]
+        extras = [a for a in allowed if a in OBC_ACTIONS] + [a for a in allowed if a == "free_ride"]
         # Lines of a 12-column grid: gears and moving, MyWhoosh's three junction ways, the next
         # direction on its own (four to a line cut their names), its ERG intensity, its menus (up
         # and down, left and right, Select and Back), then the app's own buttons three to a line.

@@ -11,7 +11,7 @@ object RidingApp {
     /** TPV finds network controllers through Wahoo Direct Connect; the others through OpenBikeControl. */
     fun usesDirectConnect(app: String) = app == TPV
 
-    private val ONLY = mapOf(MYWHOOSH to setOf("junction_left", "junction_straight", "junction_right", "junction_next", "intensity_down", "intensity_up"))
+    private val ONLY = mapOf(MYWHOOSH to setOf("junction_left", "junction_straight", "junction_right", "junction_next", "intensity_down", "intensity_up", "free_ride"))
     private val IGNORED = mapOf(INCYCLIST to setOf("whoosh_left", "whoosh_right"))
 
     /** Whether an action means something to the app: another app's own actions do not. */
@@ -39,7 +39,7 @@ object Actions {
         "mouse_position" to "Click saved position", "junction_left" to "Junction left",
         "junction_straight" to "Junction straight", "junction_right" to "Junction right",
         "junction_next" to "Junction next direction",
-        "intensity_down" to "ERG intensity −", "intensity_up" to "ERG intensity +",
+        "intensity_down" to "ERG intensity −", "intensity_up" to "ERG intensity +", "free_ride" to "Free ride",
         "menu_up" to "Menu up", "menu_down" to "Menu down", "menu_left" to "Menu left", "menu_right" to "Menu right",
         "menu_select" to "Menu select", "menu_back" to "Menu back", "profile_next" to "Next configuration",
         "profile_navigation" to "Switch to Navigation", "profile_go" to "Go to configuration",

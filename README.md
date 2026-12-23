@@ -29,7 +29,7 @@ Swift Click also runs on **Android phones and tablets** (Android 12 or newer). D
 - **The riding app on another device.** MyWhoosh, TPV or Incyclist runs on a computer, a tablet or a TV on the same Wi-Fi, and the phone takes the place of Swift Click on the computer: nothing to install there. This is how to use a Zwift Click with MyWhoosh on an **Apple TV** or an **iPad**.
 - **The riding app on the phone.** Swift Click drives it on the same device and, with *Screen actions* on, touches MyWhoosh's junction arrows, ERG intensity − / + and positions you save. Screenshots, screen recording and *Save last 30 seconds* film the phone's screen.
 
-Gears, steering, the riding app's other buttons, music and video seek work in both. Rides keep going with the screen off, and **Settings → Backup** reads and writes the same file as the computer, so your buttons move between them. Keyboard shortcuts, routines and window actions stay on the computer. Everything is in the [Android guide](docs/ANDROID.md).
+Gears, steering, the riding app's other buttons, music and video seek work in both. Rides keep going with the screen off, and **Settings → Backup** reads and writes the same file as the computer, so your buttons move between them. Keyboard shortcuts, routines, window actions and MyWhoosh's menus stay on the computer. Everything is in the [Android guide](docs/ANDROID.md).
 
 ## How it works
 
@@ -68,12 +68,13 @@ To assign an action, click the gesture's slot on the diagram and pick a category
 | **Gear up / Gear down** | Shifts through MyWhoosh's virtual gears, sent over the network, so MyWhoosh doesn't need to be in front. |
 | **Move left / Move right** | Moves your rider across the road for as long as you hold, using OpenBikeControl *Steer* commands. A keyboard fallback (A / D) is available on the **MyWhoosh** card of **Settings** (*Directions sent by*). |
 | **Junction left / straight / right** | Chooses your road when MyWhoosh shows its direction tiles. |
-| **U-turn** | Opens MyWhoosh's ☰ bar, presses U-turn and closes the bar again. |
+| **U-turn** | *Windows and Mac.* Opens MyWhoosh's ☰ bar, presses U-turn and closes the bar again. |
+| **Pause / resume**, **Next interval**, **Free ride** | *Windows and Mac.* In a workout, press *Pause* (or *Resume*), *Skip* and *Free Ride* in the same bar. |
 | **Menu up / down / left / right / select / back** | *Windows.* Moves through MyWhoosh's menus with a blue frame: [how it works](docs/ACTIONS.md#mywhoosh-menus). |
 | **Next direction** | Chooses the way after the one MyWhoosh shows as chosen, round again from the left: one button handles every junction. |
 | **ERG intensity − / +** | Clicks the − or + button of MyWhoosh's *Intensity* bar during an ERG workout, 1 % to 10 % per press (*ERG intensity step* on the **MyWhoosh** card of **Settings**). |
 
-The category also offers the other buttons the connected app announces (Brake, Pause, Next interval and more). With TrainingPeaks Virtual it is named **TPV** and has no junction or ERG intensity actions, which read MyWhoosh's screen.
+The category also offers the other buttons the connected app announces (Brake, Camera view and more). With TrainingPeaks Virtual it is named **TPV** and has no junction or ERG intensity actions, which read MyWhoosh's screen.
 
 ![All MyWhoosh actions: gear up and down, move left and right, junction turns and ERG intensity, with coloured badges for the buttons already using them](docs/images/mywhoosh-actions.png)
 

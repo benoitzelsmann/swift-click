@@ -595,7 +595,7 @@ def app_logo(app=None):
 
 
 def action_icon(action):
-    if action in ("junction_left","junction_straight","junction_right","junction_next","intensity_down","intensity_up") \
+    if action in ("junction_left","junction_straight","junction_right","junction_next","intensity_down","intensity_up","free_ride") \
             or action.startswith("menu_"):
         return app_logo("mywhoosh")
     if action in ("shift_up","shift_down","whoosh_left","whoosh_right") or action.startswith("obc_"):

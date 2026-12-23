@@ -233,11 +233,16 @@ class RouteTransportTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.controller.windows.run.await_args.args[0], "obc_u_turn")
         self.shifter.shift.assert_not_awaited()
         self.assertEqual(self.controller.last_command, "Action completed")
+        # Free ride is MyWhoosh's own: no network command carries it.
+        self.assertTrue(await self.controller.emit("a", "short", "free_ride"))
+        self.assertEqual(self.controller.windows.run.await_args.args[0], "free_ride")
+        self.controller.windows.run.reset_mock()
+        self.shifter.shift.assert_not_awaited()
         # An app that takes it by the network gets it there.
         self.shifter.supports.return_value = True
         self.assertTrue(await self.controller.emit("a", "short", "obc_u_turn"))
         self.shifter.shift.assert_awaited_once()
-        self.assertEqual(self.controller.windows.run.await_count, 1)
+        self.controller.windows.run.assert_not_awaited()
 
     async def test_gears_step_through_a_menu_while_its_frame_is_up(self):
         from swift_click.mywhoosh.menu_navigation import NoMenu

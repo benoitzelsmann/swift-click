@@ -20,16 +20,17 @@ MAC_NAMES = {MYWHOOSH: "MyWhoosh", INCYCLIST: "Incyclist", TPV: "TPVirtual"}
 # Moving through MyWhoosh's menus is not tried on a Mac yet: no menu actions, Navigation
 # configuration or frame there. Remove this switch once it is.
 MENUS = sys.platform != "darwin"
-# Actions only one app understands: MyWhoosh junction buttons, ERG intensity and menus.
+# Actions only one app understands: MyWhoosh junction buttons, ERG intensity, Free ride and menus.
 ONLY = {MYWHOOSH: ("junction_left", "junction_straight", "junction_right", "junction_next",
-                   "intensity_down", "intensity_up",
+                   "intensity_down", "intensity_up", "free_ride",
                    "menu_up", "menu_down", "menu_left", "menu_right", "menu_select", "menu_back",
                    "profile_navigation")}
 # Actions an app ignores although no other app owns them: Incyclist has no steering.
 IGNORED = {INCYCLIST: ("whoosh_left", "whoosh_right")}
 # Same button, the app's own word: in Incyclist "difficulty" sets the workout intensity
-# (or the power outside a workout).
-LABELS = {INCYCLIST: {"obc_difficulty_up": "Intensity +", "obc_difficulty_down": "Intensity −"}}
+# (or the power outside a workout). MyWhoosh's Pause button resumes the workout too.
+LABELS = {MYWHOOSH: {"obc_pause": "Pause / resume"},
+          INCYCLIST: {"obc_difficulty_up": "Intensity +", "obc_difficulty_down": "Intensity −"}}
 _current = MYWHOOSH
 
 

@@ -15,7 +15,7 @@ from swift_click.app import STYLE, MainWindow
 from swift_click.ble.controller import Controller
 from swift_click.obc.server import DIRECT_CONNECT, OPENBIKECONTROL
 from swift_click.ui.app_link import APP_KEY, SERVICE_KEY, ask_first_app, current_app, current_service
-from swift_click.ui.desktop import PAGE_BUTTONS, show_page
+from swift_click.ui.desktop import PAGE_BUTTONS, action_text, show_page
 
 
 class RidingAppWindowTests(unittest.TestCase):
@@ -282,9 +282,10 @@ class RidingAppWindowTests(unittest.TestCase):
         self.connect_app("mywhoosh", "5.7.0", (1, 2, 0x18, 0x19))
         w.editor.edit_action(w.bindings["y", "short"])
         riding = w.editor.group_actions("Riding app")
-        # MyWhoosh does not announce U-turn: Swift Click presses it on screen. Pause has no known place.
-        self.assertIn("obc_u_turn", riding)
-        self.assertNotIn("obc_pause", riding)
+        # MyWhoosh announces none of these: Swift Click presses them on screen. Resume is its Pause button.
+        self.assertEqual([a for a in riding if a.startswith("obc_") or a == "free_ride"],
+                         ["free_ride", "obc_pause", "obc_skip_interval", "obc_u_turn"])
+        self.assertEqual(action_text("obc_pause", True), "Pause / resume")
         self.assertIn("menu_up", riding)
         self.assertIn("profile_navigation", w.editor.group_actions("Configuration"))
         w.controller.config["devices"] = "di2"

@@ -418,7 +418,7 @@ class Controller:
                 if not sent:
                     raise RuntimeError(self.shifter.last_error or "No riding app connected")
             elif action in ("seek_forward","seek_back","whoosh_left","whoosh_right","switch_windows","routine","mouse_click","mouse_position",
-                            "junction_left","junction_straight","junction_right","junction_next","intensity_down","intensity_up",
+                            "junction_left","junction_straight","junction_right","junction_next","intensity_down","intensity_up","free_ride",
                             "menu_up","menu_down","menu_left","menu_right","menu_select","menu_back"):
                 in_menu = action.startswith("menu_") or action.startswith("junction_") and self.menu_showing()
                 async with self.menu_turn if in_menu else contextlib.nullcontext():

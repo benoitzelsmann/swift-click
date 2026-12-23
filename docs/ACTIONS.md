@@ -169,6 +169,9 @@ steering, so Move left / right is not offered with it.
 
 MyWhoosh has no controller command for its **U-turn**: Swift Click opens the ☰ bar at the
 bottom of the ride, presses U-turn and closes the bar again. MyWhoosh must be visible on this computer.
+In a workout, **Pause / resume**, **Next interval** (MyWhoosh's *Skip*) and **Free ride** press the
+other buttons of the same bar. A free ride's bar does not have them: Swift Click then says so and
+clicks nothing. MyWhoosh has no button to turn ERG off.
 
 Choose the app on the **Riding app** page, under *Which app do you ride with?*:
 

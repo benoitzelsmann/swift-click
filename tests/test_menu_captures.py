@@ -46,7 +46,7 @@ class CaptureTests(unittest.TestCase):
     def test_menu_pages_are_menus_and_rides_are_not(self):
         for name in ("home", "workout", "worlds", "routes", "paused"):
             self.assertTrue(page(name).is_menu, name)
-        for name in ("ride", "ride-bar"):
+        for name in ("ride", "ride-bar", "ride-bar-full", "workout-ride", "workout-bar", "workout-bar-paused"):
             self.assertFalse(page(name).is_menu, name)
             self.assertTrue(page(name).ride, name)
             self.assertEqual(page(name).elements, [])
