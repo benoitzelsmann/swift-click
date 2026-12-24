@@ -37,4 +37,31 @@ class I18nTest {
             "Swift Click uses it only to find the video being played; it does not read your notifications.")
         assertTrue(seek, "l’accès aux notifications" in seek)
     }
+
+    @Test fun videosAreInTheMoviesFolder() {
+        for (text in listOf("Recording saved in Movies/Swift Click", "Last 30 seconds saved in Movies/Swift Click",
+            "Films this phone's screen, without sound, into Movies/Swift Click.",
+            "Recording and Save last 30 seconds film this phone's screen during the session, without sound. Videos go to Movies/Swift Click.")) {
+            val french = android.tr(text)
+            assertTrue(french, french != text && "Movies/Swift Click" in french)
+        }
+    }
+
+    @Test fun theDrawingAndTheFirstErrorUseTheWordsOfThePages() {
+        assertEquals("Palettes gauches", android.tr("Left paddles"))
+        assertEquals("Palettes droites", android.tr("Right paddles"))
+        assertEquals("Touchez le bouton du haut d’une cocotte, ou ses palettes.", android.tr("Tap a hood button or a lever's paddles."))
+        assertEquals("Trouvez d’abord votre manette, sur la page Manette", android.tr("Find your controller first, on the Controller page"))
+    }
+
+    @Test fun eventsAreFrenchToTheEnd() {
+        assertEquals("Di2 · Le Di2 s’est déconnecté pendant la connexion · nouvelle tentative",
+            android.tr("Di2 · The Di2 disconnected during the login · retrying"))
+        assertEquals("Sortie du maintien non confirmée · Le Bluetooth est désactivé",
+            android.tr("OAD exit not confirmed · Bluetooth is off"))
+        assertEquals("Contrôle du maintien indisponible · Android n’a pas répondu à temps",
+            android.tr("OAD check unavailable · Android did not answer in time"))
+        assertEquals("Renouvellement du maintien échoué · reconnexion préventive à la place · Android n’a pas répondu à temps",
+            android.tr("Keep-awake renewal failed · preventive reconnection instead · Android did not answer in time"))
+    }
 }
