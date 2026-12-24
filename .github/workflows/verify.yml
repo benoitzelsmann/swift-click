@@ -56,6 +56,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Test the core and build a debug APK
+      - name: Run the tests and build a debug APK
         working-directory: android
-        run: ./gradlew --no-daemon :core:test :app:assembleDebug
+        run: ./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:assembleDebug

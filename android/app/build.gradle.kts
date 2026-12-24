@@ -53,6 +53,8 @@ android {
         compose = true
         buildConfig = true
     }
+    // The tests run without a phone: Android's own methods answer nothing there.
+    testOptions { unitTests.isReturnDefaultValues = true }
     // French: the desktop's fr.json, plus app/src/main/assets/android-fr.json for Android's own sentences.
     sourceSets["main"].assets.srcDir(rootDir.resolve("../swift_click/resources/locales"))
     // The desktop's pictures (controllers, riding apps), copied so the APK carries only these.
@@ -86,4 +88,7 @@ dependencies {
     implementation(libs.compose.icons)
     implementation(libs.compose.tooling.preview)
     debugImplementation(libs.compose.tooling)
+    testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
+    testImplementation(libs.mockito)
 }

@@ -21,6 +21,7 @@ import org.swiftclick.android.ride.RideSession
 import org.swiftclick.core.Etube
 import org.swiftclick.core.Gesture
 import org.swiftclick.core.PressRouter
+import org.swiftclick.core.ScanThrottle
 
 /**
  * Shimano Di2 (swift_click/ble/di2.py): button mode logs in to the E-TUBE service and opens the
@@ -35,6 +36,7 @@ class Di2Link(private val session: RideSession, val router: PressRouter) {
     private val dfly = Etube.DflyDecoder()
     private val dflyHeld = mutableSetOf<String>()
     private var pairedThisRun = false
+    private var oldPairing = false  // Android already had the pairing when this run asked for it.
     private var framesLogged = 0
 
     val running get() = job?.isActive == true
@@ -51,6 +53,7 @@ class Di2Link(private val session: RideSession, val router: PressRouter) {
         if (settings.di2Address.isEmpty()) throw IllegalStateException("Find the Di2 before connecting")
         if (running) return
         pairedThisRun = false
+        oldPairing = false
         status.value = LinkStatus(running = true, state = "Connecting to the Di2…")
         job = session.scope.launch { run() }
     }
@@ -121,7 +124,7 @@ class Di2Link(private val session: RideSession, val router: PressRouter) {
 
     private suspend fun connectOnce() {
         status.update { it.copy(state = "Connecting to the Di2…") }
-        val seen = session.scanner.scan(8000, address = settings.di2Address, first = true).firstOrNull()
+        val seen = session.scanner.scan(ScanThrottle.SEARCH_MS, address = settings.di2Address, first = true).firstOrNull()
             ?: throw IllegalStateException("Di2 not found · press a shifter to wake it")
         val gatt = Gatt.connect(session.context, seen.device, 15_000)
         framesLogged = 0
@@ -139,14 +142,21 @@ class Di2Link(private val session: RideSession, val router: PressRouter) {
             try {
                 if (mode == "buttons") openButtonMode(gatt) else gatt.subscribe(Etube.DFLY_SWITCH)
             } catch (e: GattError) {
+                if (e.isAuthError && oldPairing) throw PairingError(OLD_PAIRING)
                 if (e.isAuthError && !pairedThisRun) {
                     pairedThisRun = true
                     status.update { it.copy(state = "Pairing with the Di2…") }
                     val result = pair(session.context, seen.device, settings.di2Passkey)
                     event(if (result == "paired") "paired" else "already paired")
+                    oldPairing = result != "paired"
                     throw Reconnect()
                 }
                 throw e
+            }
+            if (oldPairing) {
+                // That pairing works after all: a refusal later on starts again from here.
+                pairedThisRun = false
+                oldPairing = false
             }
             status.update { it.copy(connected = true, connectedAt = System.currentTimeMillis(), state = "Di2 connected · waiting for button input") }
             event(if (mode == "buttons") "button mode on, firmware ${firmware ?: "unknown"} · shifting resumes when Swift Click disconnects"
@@ -167,7 +177,8 @@ class Di2Link(private val session: RideSession, val router: PressRouter) {
 
     private suspend fun openButtonMode(gatt: Gatt) {
         // E-TUBE PROJECT's order: read the challenge, subscribe to the verdicts, then write.
-        val nonce = gatt.read(Etube.AUTH_NONCE)
+        // Not paired yet, Android pairs during this first protected read: the rider needs time to type the passkey.
+        val nonce = gatt.read(Etube.AUTH_NONCE, timeoutMs = if (gatt.paired) 5000 else PAIRING_TIMEOUT_MS)
         gatt.subscribe(Etube.AUTH_CONTROL)
         val (first, second) = Etube.loginFrames(nonce, settings.di2Passkey)
         status.update { it.copy(state = "Logging in to the Di2…") }
@@ -327,6 +338,7 @@ class Di2Link(private val session: RideSession, val router: PressRouter) {
         private const val TAG = "SwiftClick"
         private val NAME_PREFIXES = listOf("RDR", "EWWU")
         private val EXCLUDED_PREFIXES = listOf("FCR")
+        private const val PAIRING_TIMEOUT_MS = 60_000L
         private const val REPLY_TIMEOUT_MS = 3000L
         private const val CLOSE_TIMEOUT_MS = 3000L  // The operation under way may take one of them to end.
         private const val OPENER_TIMEOUT_MS = 12_000L  // Its pauses add up to about 6 s.
@@ -335,6 +347,10 @@ class Di2Link(private val session: RideSession, val router: PressRouter) {
         private const val MAX_LOGIN_REFUSALS = 3
         const val LOGIN_REFUSED = "The Di2 refused the login · press the button on the rear derailleur, " +
             "check the passkey set in E-TUBE PROJECT, then stop and start the session"
+
+        /** Only the rider can remove it: asking again changes nothing. */
+        const val OLD_PAIRING = "Android kept an old pairing · remove the Di2 in Android's Bluetooth settings, " +
+            "then stop and start the session"
 
         fun isDi2(seen: Seen): Boolean {
             val name = (seen.name ?: "").trim().uppercase()
