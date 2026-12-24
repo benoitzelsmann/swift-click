@@ -163,6 +163,38 @@ class ResilienceTests(unittest.TestCase):
             window.load_networks()
             self.assertEqual(window.network.currentData(), "10.8.0.2")
 
+    def test_the_link_waits_for_its_network_rather_than_take_a_virtual_adapter(self):
+        from types import SimpleNamespace as Adapter
+        window = self.window
+        wsl, wifi, moved = (Adapter(nice_name=name, ips=[Adapter(ip=ip)]) for name, ip in (
+            ("WSL", "172.28.160.1"), ("Wi-Fi", "192.168.1.20"), ("Wi-Fi", "10.0.0.7")))
+        served = []
+
+        async def server(args, ready, **_):
+            served.append(args.ip)
+            ready(window.shifter, window.controller)
+            await asyncio.Event().wait()
+
+        async def scenario():
+            window.load_networks()
+            await window.start_link()
+            # The Wi-Fi drops, comes back, drops again, then comes back with another address.
+            for adapters.return_value, route.return_value in (
+                    ([wsl], "127.0.0.1"), ([wsl], "127.0.0.1"), ([wsl, wifi], "192.168.1.20"),
+                    ([wsl], "127.0.0.1"), ([wsl, moved], "10.0.0.7"), ([wsl, moved], "10.0.0.7")):
+                await asyncio.sleep(0)
+                window.load_networks()  # Refresh networks, pressed meanwhile.
+                window.poll_link()
+                await asyncio.gather(*window.jobs)
+            await asyncio.sleep(0)
+            await window.stop_link()
+
+        with patch("swift_click.app.local_ip", return_value="192.168.1.20") as route, \
+                patch("swift_click.app.ifaddr.get_adapters", return_value=[wsl, wifi]) as adapters, \
+                patch("swift_click.app.run_server", new=server):
+            asyncio.run(scenario())
+        self.assertEqual(served, ["192.168.1.20", "192.168.1.20", "10.0.0.7"])
+
     def test_stop_while_the_link_is_being_restored_is_kept(self):
         window = self.window
 

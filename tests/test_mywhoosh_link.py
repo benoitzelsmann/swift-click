@@ -2,6 +2,7 @@
 import asyncio
 import copy
 import json
+import socket
 import tempfile
 import threading
 import unittest
@@ -52,6 +53,11 @@ class LinkTests(unittest.IsolatedAsyncioTestCase):
         stop.set()
         self.assertTrue(await asyncio.wait_for(held, 1))
         self.assertEqual(await self.read(3), bytes.fromhex("01 18 00"))
+
+    async def test_a_press_does_not_wait_for_the_previous_one_to_be_acknowledged(self):
+        await self.connect(1, 2)
+        sock = self.shifter.game_clients()[0].get_extra_info("socket")
+        self.assertTrue(sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY))
 
     async def test_rapid_gear_presses_are_not_dropped(self):
         await self.connect(1, 2)
