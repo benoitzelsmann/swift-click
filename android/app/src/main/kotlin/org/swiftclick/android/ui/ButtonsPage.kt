@@ -318,7 +318,7 @@ private const val DI2_H = 610f
 private fun Di2Map(side: String?, part: String?, lit: Set<String>, choose: (String, String) -> Unit) {
     val p = palette
     Card(padding = androidx.compose.foundation.layout.PaddingValues(vertical = 14.dp, horizontal = 12.dp), spacing = 10.dp) {
-        BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(DI2_W / DI2_H)) {
+        BoxWithConstraints(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 460.dp).fillMaxWidth().aspectRatio(DI2_W / DI2_H)) {
             val w = maxWidth
             val h = maxHeight
             Picture(if (p.dark) "di2-levers-dark.png" else "di2-levers.png", Modifier.fillMaxSize())
