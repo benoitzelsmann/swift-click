@@ -199,6 +199,35 @@ class ButtonModeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(client.writes[-1:], [*etube.SESSION_CLOSER])
         self.assertGreater(client.writes.index(etube.SESSION_CLOSER[0]), client.writes.index(etube.COMMAND_MODE))
 
+    async def test_presses_made_while_the_buttons_open_are_dropped(self):
+        press, release = (bytes.fromhex(f"33411801{state}e4e4f501ff") for state in ("05", "25"))
+        config = copy.deepcopy(DEFAULT)
+        config["buttons"]["di2_right_outer"]["short"] = "shift_down"
+        shared, _events, emitted = owner(config)
+        link = Di2Link(shared, PressRouter(shared.emit, shared.config))
+        client = FakeDi2()
+        send = client.write_gatt_char
+
+        def paddle():
+            for frame in (press, release):
+                client.callbacks[etube.PCE_RESPONSE](None, bytearray(frame))
+
+        async def write(characteristic, data, response=True):
+            await send(characteristic, data, response)
+            if client.writes[-1] == etube.SESSION_OPENER[18]:  # just after switch reports are on
+                paddle()
+        client.write_gatt_char = write
+        await link.open_button_mode(client, asyncio.Event())
+        link.mode = "buttons"
+        receiving = asyncio.create_task(link.receive())
+        await asyncio.sleep(.01)
+        self.assertEqual(emitted, [])
+        paddle()
+        await asyncio.sleep(.01)
+        self.assertEqual(emitted, [("di2_right_outer", "short")])
+        receiving.cancel()
+        await asyncio.gather(receiving, return_exceptions=True)
+
     async def test_refused_opener_write_still_closes(self):
         link = Di2Link(owner()[0], Mock())
         client = FakeDi2()

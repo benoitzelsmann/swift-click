@@ -301,6 +301,9 @@ class Di2Link:
             if not disconnected.is_set():
                 await self.close_button_mode(client)
             raise
+        # Paddle presses made meanwhile would all arrive now, late and at once.
+        while not self.queue.empty():
+            self.queue.get_nowait()
 
     async def send_opener(self, client):
         await self.write(client, *etube.COMMAND_MODE)
