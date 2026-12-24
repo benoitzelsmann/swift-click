@@ -11,9 +11,8 @@ import android.content.Context
 import android.util.SparseArray
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import org.swiftclick.core.ScanThrottle
 import java.io.IOException
 
 /** One advertisement. */
@@ -21,14 +20,10 @@ class Seen(val device: BluetoothDevice, val name: String?, val manufacturer: Map
     val address: String get() = device.address
 }
 
-/**
- * BLE scans. Android refuses a sixth scan started within 30 s by the same app, silently: every
- * scan goes through [throttle], shared by the Click and the Di2.
- */
+/** BLE scans, in their turn: [ScanThrottle] is shared by the Click and the Di2. */
 @SuppressLint("MissingPermission")
 class Scanner(private val context: Context) {
-    private val starts = ArrayDeque<Long>()
-    private val lock = Mutex()
+    private val throttle = ScanThrottle(System::currentTimeMillis)
 
     private val adapter get() = context.getSystemService(BluetoothManager::class.java)?.adapter
 
@@ -41,18 +36,6 @@ class Scanner(private val context: Context) {
         while (!enabled) delay(2000)
     }
 
-    private suspend fun throttle() = lock.withLock {
-        while (true) {
-            val now = System.currentTimeMillis()
-            while (starts.isNotEmpty() && now - starts.first() > 31_000) starts.removeFirst()
-            if (starts.size < 4) {
-                starts.addLast(now)
-                return@withLock
-            }
-            delay(31_000 - (now - starts.first()) + 50)
-        }
-    }
-
     private fun SparseArray<ByteArray>?.toMap(): Map<Int, ByteArray> =
         if (this == null) emptyMap() else (0 until size()).associate { keyAt(it) to valueAt(it) }
 
@@ -62,7 +45,7 @@ class Scanner(private val context: Context) {
      */
     suspend fun scan(durationMs: Long, address: String? = null, first: Boolean = false, accept: (Seen) -> Boolean = { true }): List<Seen> {
         val scanner = adapter?.takeIf { it.isEnabled }?.bluetoothLeScanner ?: throw IOException("Turn Bluetooth on")
-        throttle()
+        throttle.turn()
         val found = LinkedHashMap<String, Seen>()
         val events = Channel<Seen>(Channel.UNLIMITED)
         var failure: Int? = null

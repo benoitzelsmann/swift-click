@@ -21,6 +21,7 @@ import kotlinx.coroutines.withTimeout
 import org.swiftclick.android.ride.RideSession
 import org.swiftclick.core.ClickProtocol
 import org.swiftclick.core.PressRouter
+import org.swiftclick.core.ScanThrottle
 
 /**
  * The Zwift Click (right Click V2 or Click V1): find, connect, RideOn, decode the presses
@@ -223,7 +224,7 @@ class ClickLink(private val session: RideSession, val router: PressRouter) {
     private suspend fun connectOnce() {
         status.update { it.copy(state = "Connecting Bluetooth…") }
         val settings = session.settings.value
-        val seen = session.scanner.scan(8000, address = settings.address, first = true) {
+        val seen = session.scanner.scan(ScanThrottle.SEARCH_MS, address = settings.address, first = true) {
             // The model is in the manufacturer data, which not every advertisement carries.
             ClickProtocol.ZWIFT_COMPANY in it.manufacturer
         }.firstOrNull()

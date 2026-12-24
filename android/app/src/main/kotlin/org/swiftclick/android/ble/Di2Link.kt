@@ -21,6 +21,7 @@ import org.swiftclick.android.ride.RideSession
 import org.swiftclick.core.Etube
 import org.swiftclick.core.Gesture
 import org.swiftclick.core.PressRouter
+import org.swiftclick.core.ScanThrottle
 
 /**
  * Shimano Di2 (swift_click/ble/di2.py): button mode logs in to the E-TUBE service and opens the
@@ -121,7 +122,7 @@ class Di2Link(private val session: RideSession, val router: PressRouter) {
 
     private suspend fun connectOnce() {
         status.update { it.copy(state = "Connecting to the Di2…") }
-        val seen = session.scanner.scan(8000, address = settings.di2Address, first = true).firstOrNull()
+        val seen = session.scanner.scan(ScanThrottle.SEARCH_MS, address = settings.di2Address, first = true).firstOrNull()
             ?: throw IllegalStateException("Di2 not found · press a shifter to wake it")
         val gatt = Gatt.connect(session.context, seen.device, 15_000)
         framesLogged = 0
