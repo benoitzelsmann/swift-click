@@ -558,7 +558,10 @@ class Controller:
                         self.trouble = None  # A device was heard: Bluetooth is on.
                         if device.address.upper() != self.config["address"].upper():
                             return False
-                        found["kind"] = (advertisement.manufacturer_data.get(ZWIFT_COMPANY, b"")[:1] or b"\0")[0]
+                        kind = advertisement.manufacturer_data.get(ZWIFT_COMPANY, b"")[:1]
+                        if not kind:
+                            return False  # Windows can report the name first: the kind comes a moment later.
+                        found["kind"] = kind[0]
                         return True
                     device = await BleakScanner.find_device_by_filter(selected, timeout=8)
                     if device is None:

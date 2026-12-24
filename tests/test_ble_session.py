@@ -51,6 +51,40 @@ class BluetoothOffTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual([text.endswith("Bluetooth is off · turn it on") for text in controller.events], [True])
 
 
+class SearchTests(unittest.IsolatedAsyncioTestCase):
+    async def test_an_advertisement_without_the_zwift_data_is_not_an_unsupported_controller(self):
+        controller = Controller(AsyncMock())
+        controller.config.update(address="AA:BB:CC:DD:EE:FF", model="click_v2_right")
+        device = types.SimpleNamespace(address="AA:BB:CC:DD:EE:FF")
+        linked = asyncio.Event()
+
+        async def search(selected, **_kwargs):
+            # Windows can hand over the first half of an advertisement on its own.
+            for data in ({}, {2378: b""}, {2378: bytes([10])}):
+                if selected(device, types.SimpleNamespace(manufacturer_data=data)):
+                    return device
+
+        class Link:
+            def __init__(self, *_args, **_kwargs):
+                linked.set()
+
+            async def __aenter__(self):
+                await asyncio.Event().wait()
+
+            async def __aexit__(self, *_exc):
+                return False
+        with patch("swift_click.ble.controller.BleakScanner.find_device_by_filter", search), \
+                patch("swift_click.ble.controller.BleakClient", Link):
+            controller.start()
+            try:
+                await asyncio.wait_for(linked.wait(), .3)
+            except TimeoutError:
+                pass
+            await controller.stop()
+        self.assertEqual([text for text in controller.events if "Unsupported" in text], [])
+        self.assertTrue(linked.is_set())
+
+
 class BleSessionTests(unittest.IsolatedAsyncioTestCase):
     async def test_input_received_while_waiting_for_gatt_cancels_reboot(self):
         controller = Controller(AsyncMock())
