@@ -37,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -207,10 +208,13 @@ private fun SessionDock(modifier: Modifier, narrow: Boolean = false) {
     var error by remember { mutableStateOf<String?>(null) }
     val start = rememberStartSession { error = it }
     val app = session.ridingApp ?: RidingApp.MYWHOOSH
+    // A reason not to start is out of date once a controller is found or changed.
+    LaunchedEffect(settings.address, settings.di2Address, settings.devices) { error = null }
 
+    // Each with whether it was found once: the session does not look for the others.
     val controllers = buildList {
-        if (settings.usesClick) add(Triple(if (settings.model == "click_v1") "click-v1.png" else "click-right.png", "Click", click))
-        if (settings.usesDi2) add(Triple(if (p.dark) "di2-lever-dark.png" else "di2-lever.png", "Di2", di2))
+        if (settings.usesClick) add(Triple(if (settings.model == "click_v1") "click-v1.png" else "click-right.png", "Click", click) to settings.address.isNotEmpty())
+        if (settings.usesDi2) add(Triple(if (p.dark) "di2-lever-dark.png" else "di2-lever.png", "Di2", di2) to settings.di2Address.isNotEmpty())
     }
     // Only the controllers found once take part in the session.
     val saved = listOfNotNull(click.takeIf { settings.usesClick && settings.address.isNotEmpty() },
@@ -247,7 +251,10 @@ private fun SessionDock(modifier: Modifier, narrow: Boolean = false) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (!tight) stateText()
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for ((picture, name, status) in controllers) DockTile(picture, name, linkWord(status, active), status.connected)
+                        for ((tile, found) in controllers) {
+                            val (picture, name, status) = tile
+                            DockTile(picture, name, linkWord(status, active && found), status.connected)
+                        }
                         DockTile(APP_PICTURES.getValue(app), RidingApp.NAMES.getValue(app),
                             tr(when { apps.isNotEmpty() -> "Connected"; active -> "Waiting"; else -> "Offline" }), apps.isNotEmpty())
                     }

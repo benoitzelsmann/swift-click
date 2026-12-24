@@ -94,7 +94,8 @@ fun ControllerPage() {
     val events by session.events.collectAsStateWithLifecycle()
     var refused by remember { mutableStateOf<String?>(null) }
     val refusedText = tr("Swift Click needs the Nearby devices permission to find and connect controllers")
-    val withBluetooth = rememberWithBluetooth { refused = refusedText }
+    val askBluetooth = rememberWithBluetooth { refused = refusedText }
+    val withBluetooth: (() -> Unit) -> Unit = { action -> askBluetooth { refused = null; action() } }
 
     Page(tr("Controller")) {
         Question(tr("Which controller do you use?"))
@@ -227,7 +228,7 @@ private fun DeviceCard(
                 Text(title, style = MaterialTheme.typography.titleLarge, color = p.text)
                 StateText(
                     tr(when {
-                        status.connected || active || status.running -> status.state
+                        status.connected || status.running || (saved && (active || status.problem != null)) -> status.state
                         saved -> "Not connected"
                         else -> "No controller chosen yet"
                     }),
@@ -259,7 +260,7 @@ private fun DeviceCard(
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             options()
             if (saved) SecondaryButton(forgetLabel, { forget(); tray = false }, enabled = !active, danger = true)
-            if (active) Muted(tr("Disconnect to change these settings."), small = true)
+            if (active) Muted(tr("Stop the session to change these settings."), small = true)
         }
         if (showGuide) GuideDialog(guide) { showGuide = false }
 

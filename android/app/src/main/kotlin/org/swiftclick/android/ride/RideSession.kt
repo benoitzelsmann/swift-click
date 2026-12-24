@@ -227,6 +227,7 @@ class RideSession(context: Context) {
             throw IllegalStateException(if (current.usesClick) "Find and select the right controller before connecting"
                 else "Find the Di2 before connecting")
         }
+        lastCommand.value = Command()
         active.value = true
         server.start(app)
         if (withClick) click.start()

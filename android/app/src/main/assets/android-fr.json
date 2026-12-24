@@ -18,6 +18,7 @@
   "Waiting for the riding app": "En attente de l’appli vélo",
   "Ride session": "Séance",
   "Stop the session": "Arrêter la séance",
+  "Stop the session to change these settings.": "Arrêtez la séance pour modifier ces réglages.",
   "Choose your riding app first": "Choisissez d’abord votre appli vélo",
   "{label} is not available on Android yet": "{label} n’est pas encore disponible sur Android",
   "computer only": "sur ordinateur",
