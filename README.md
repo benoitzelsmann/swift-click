@@ -26,7 +26,7 @@ Many smart trainers ship with Zwift Cog and Click hardware. [MyWhoosh is free to
 
 Swift Click also runs on **Android phones and tablets** (Android 12 or newer). Download **SwiftClick-5.0.0-Android.apk** from the [latest release](https://github.com/benoitzelsmann/swift-click/releases/latest) on the phone and open it; it is signed, free and not on the Play Store. The phone connects to the same controllers, the right-hand Click V2, the Click V1 and the Di2, and rides in one of two ways:
 
-- **The riding app on another device.** MyWhoosh, TPV or Incyclist runs on a computer, a tablet or a TV on the same Wi-Fi, and the phone takes the place of Swift Click on the computer: nothing to install there. This is how to use a Zwift Click with MyWhoosh on an **Apple TV** or an **iPad**.
+- **The riding app on another device.** MyWhoosh, TPV or Incyclist runs on a computer, a tablet or a TV on the same Wi-Fi, and the phone takes the place of Swift Click on the computer, so there is no Swift Click to install there. This is how to use a Zwift Click with MyWhoosh on an **Apple TV** or an **iPad**.
 - **MyWhoosh on the phone.** Swift Click drives it on the same device and, with *Screen actions* on, touches MyWhoosh's junction arrows, ERG intensity − / + and positions you save. Screenshots, screen recording and *Save last 30 seconds* film the phone's screen.
 
 Gears, steering, the riding app's other buttons, music and video seek work in both. Rides keep going with the screen off, and **Settings → Backup** reads and writes the same file as the computer, so your buttons move between them. Keyboard shortcuts, routines, window actions and MyWhoosh's menus stay on the computer. Everything is in the [Android guide](docs/ANDROID.md).
