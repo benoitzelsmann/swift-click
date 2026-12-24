@@ -182,6 +182,25 @@ class CaptureServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await service.locate(config))[2]["device"], "B")
         service.pool.shutdown()
 
+    async def test_a_slow_pc_drops_replay_frames_instead_of_piling_them_up(self):
+        from swift_click.system import screen_capture
+        service = screen_capture.CaptureService(mock.Mock())
+        free = threading.Event()
+        self.addCleanup(service.pool.shutdown)
+        self.addCleanup(free.set)
+        clock = mock.Mock(side_effect=(index / 30 for index in range(90)))
+        with mock.patch.object(screen_capture, "frame_image", lambda frame: "image"), \
+                mock.patch.object(screen_capture, "compress", lambda image: free.wait(10) and b"jpeg"), \
+                mock.patch.object(screen_capture.time, "monotonic", clock):
+            for _ in range(60):
+                service.frame(mock.Mock())
+            self.assertLessEqual(len(service.replay.frames), 4)
+            free.set()
+            for _, kept in list(service.replay.frames):
+                self.assertEqual(kept.result(10), b"jpeg")
+            service.frame(mock.Mock())  # caught up: frames are kept again
+        self.assertEqual(len(service.replay.frames), 5)
+
     async def test_replay_keeps_frames_only_while_the_session_runs(self):
         from swift_click.system.screen_capture import CaptureService
         service = CaptureService(mock.Mock())
