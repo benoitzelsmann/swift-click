@@ -90,6 +90,19 @@ class NavigatorTests(unittest.TestCase):
         self.assertEqual(self.framed()[:2], (1300, 880))  # Ride on the new page
         self.assertGreaterEqual(screen.waited, menu_navigation.PAGE_CHANGE)
 
+    def test_a_second_quick_select_does_not_press_a_page_not_seen_yet(self):
+        detail = detail_page()
+        screen = Screen(self.route, on_tap=lambda x, y: detail)
+        self.press(screen, "down")
+        self.press(screen, "select")
+        self.assertEqual(self.framed()[:2], (1300, 880))  # Ride on the new page
+        self.press(screen, "select")  # pressed while the page was still changing
+        self.assertEqual(len(screen.taps), 1)
+        self.assertEqual(self.framed()[:2], (1300, 880))
+        self.clock.now += 1
+        self.press(screen, "select")
+        self.assertEqual(len(screen.taps), 2)
+
     def test_select_does_not_press_what_moved_under_the_frame(self):
         screen = Screen(self.route)
         self.press(screen, "down")

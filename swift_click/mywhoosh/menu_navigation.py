@@ -34,6 +34,8 @@ SCROLL_LOOKS = 25
 SCROLL_STILL = .01
 # The most notches one press turns.
 SCROLL_NOTCHES = 40
+# A Select this soon after a new page is framed was pressed before the rider could see it.
+NEW_PAGE = .5
 # A row of cards scrolled sideways moves at least this many cards' widths, so that every press
 # shows something new.
 SIDEWAYS_LEAST = 1.
@@ -57,6 +59,7 @@ class MenuNavigator:
         self.current = None  # Element the frame is on
         self.page = None
         self.since = 0.
+        self.arrived = -math.inf  # when the frame was put on a new page
         self.notch = {}  # how far one notch of the wheel moves a list, sideways (0) or down (1)
 
     @property
@@ -204,6 +207,8 @@ class MenuNavigator:
         return page
 
     def select(self, look, tap, wait):
+        if self.clock() - self.arrived < NEW_PAGE:
+            return
         page, current = self.page, self.current
         now = self.read(look)
         if menu_vision.changed_share(page, now, current[:4]) > .3:
@@ -242,4 +247,5 @@ class MenuNavigator:
         if page.is_menu and page.elements:
             self.page = page
             self.show(menu_vision.start_element(page))
+            self.arrived = self.clock()
         return page
