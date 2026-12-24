@@ -288,9 +288,6 @@ class Di2Link:
                 LOG.info("Di2 login step %d write answered with %s; waiting for the verdict", step, exc)
                 nak = exc
             await self.login_reply(replies, step, disconnected, nak)
-        await self.write(client, *etube.COMMAND_MODE)
-        for characteristic in etube.RESPONSES:
-            await client.start_notify(characteristic, self.notification(characteristic))
         opener = asyncio.ensure_future(self.send_opener(client))
         try:
             await asyncio.shield(opener)
@@ -306,6 +303,9 @@ class Di2Link:
             raise
 
     async def send_opener(self, client):
+        await self.write(client, *etube.COMMAND_MODE)
+        for characteristic in etube.RESPONSES:
+            await client.start_notify(characteristic, self.notification(characteristic))
         for characteristic, data in etube.SESSION_OPENER:
             await self.write(client, characteristic, data)
             # E-TUBE leaves each command time to answer before the next one.

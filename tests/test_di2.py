@@ -179,6 +179,26 @@ class ButtonModeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(client.writes[-len(etube.SESSION_OPENER) - 1:],
                          [*etube.SESSION_OPENER, *etube.SESSION_CLOSER])
 
+    async def test_stopping_right_after_the_login_still_closes(self):
+        link = Di2Link(owner()[0], Mock())
+        client = FakeDi2()
+        subscribe = client.start_notify
+        entered = asyncio.Event()
+
+        async def start_notify(characteristic, callback):
+            await subscribe(characteristic, callback)
+            if etube.COMMAND_MODE in client.writes:
+                entered.set()
+                await asyncio.sleep(.02)
+        client.start_notify = start_notify
+        opening = asyncio.create_task(link.open_button_mode(client, asyncio.Event()))
+        await entered.wait()
+        opening.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await opening
+        self.assertEqual(client.writes[-1:], [*etube.SESSION_CLOSER])
+        self.assertGreater(client.writes.index(etube.SESSION_CLOSER[0]), client.writes.index(etube.COMMAND_MODE))
+
     async def test_refused_opener_write_still_closes(self):
         link = Di2Link(owner()[0], Mock())
         client = FakeDi2()
