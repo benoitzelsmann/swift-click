@@ -21,7 +21,7 @@ from collections import deque
 
 from bleak import BleakClient, BleakScanner
 
-from swift_click.ble import etube
+from swift_click.ble import etube, radio
 from swift_click.ble.pairing import PairingError, is_auth_error, pair, system_pairing_hint
 from swift_click.core.settings import enabled_gestures
 
@@ -40,6 +40,10 @@ FRAME_LOG_LIMIT = 400
 MAX_LOGIN_REFUSALS = 3
 LOGIN_REFUSED = ("The Di2 refused the login · press the button on the rear derailleur, "
                  "check the passkey set in E-TUBE PROJECT, then click Connect")
+# Only the rider can remove a pairing Windows already has: asking again changes nothing.
+OLD_PAIRING = ("Windows kept an old pairing · remove the Di2 in Windows Settings › Bluetooth & devices, "
+               "then click Connect")
+STILL_REFUSED = "The Di2 still refuses access after pairing · trying again"
 SIDE_LABELS = {"left": "Left", "right": "Right"}
 SWITCH_LABELS = {"outer": "outer paddle", "inner": "inner paddle", "hood": "hood button"}
 
@@ -90,10 +94,12 @@ class Di2Link:
         self.firmware = None
         self.battery = None
         self.problem = None
+        self.trouble = None  # Why no link is possible for now, while it keeps trying.
         self.last_input = None
         self.last_pressed = ()
         self.connected_at = None
         self.paired_this_run = False
+        self.old_pairing = False  # Windows already had the pairing when this run asked for it.
         self.frames_logged = 0
 
     @property
@@ -108,7 +114,8 @@ class Di2Link:
         self.owner.event("Di2 · " + text)
 
     async def scan(self, timeout=5):
-        found = await BleakScanner.discover(timeout=timeout, return_adv=True)
+        with radio.in_words():
+            found = await BleakScanner.discover(timeout=timeout, return_adv=True)
         return [{"address": device.address,
                  "name": (advertisement.local_name or device.name or "Di2").strip()}
                 for device, advertisement in found.values() if is_di2(device, advertisement)]
@@ -169,17 +176,23 @@ class Di2Link:
                     self.event(str(exc))
                     return
                 except Exception as exc:
-                    message = ("The Di2 did not respond in time" if isinstance(exc, TimeoutError)
-                               else str(exc) or type(exc).__name__)
-                    self.event(message)
+                    trouble = radio.problem(exc) or (STILL_REFUSED if self.paired_this_run and is_auth_error(exc)
+                                                     else None)
+                    if trouble is None or trouble != self.trouble:  # Said once, not at every try.
+                        self.event(trouble or ("The Di2 did not respond in time" if isinstance(exc, TimeoutError)
+                                               else str(exc) or type(exc).__name__))
+                    self.trouble = trouble
+                    if trouble:
+                        delay = radio.RETRY_S
                 finally:
                     self.connected = False
                     self.release_all()
                 if self.problem is None:
-                    self.state = "Searching for the Di2 · press a shifter to wake it"
+                    self.state = self.trouble or "Searching for the Di2 · press a shifter to wake it"
                 await asyncio.sleep(delay)
         finally:
             self.connected = False
+            self.trouble = None
             self.release_all()
 
     def release_all(self):
@@ -189,9 +202,14 @@ class Di2Link:
         self.dfly_held.clear()
 
     async def connect_once(self):
-        self.state = "Connecting to the Di2…"
+        self.state = self.trouble or "Connecting to the Di2…"
         address = self.settings["address"].upper()
-        device = await BleakScanner.find_device_by_filter(lambda d, _a: d.address.upper() == address, timeout=8)
+
+        def selected(device, _advertisement):
+            if self.trouble != STILL_REFUSED:
+                self.trouble = None  # A device was heard: Bluetooth is on.
+            return device.address.upper() == address
+        device = await BleakScanner.find_device_by_filter(selected, timeout=8)
         if device is None:
             raise RuntimeError("Di2 not found · press a shifter to wake it")
         disconnected = asyncio.Event()
@@ -215,11 +233,17 @@ class Di2Link:
             except (etube.LoginError, asyncio.CancelledError):
                 raise
             except Exception as exc:
+                if is_auth_error(exc) and self.old_pairing:
+                    raise PairingError(OLD_PAIRING) from exc
                 if is_auth_error(exc) and not self.paired_this_run:
                     await self.pair(device.address)
                     raise Reconnect() from exc
                 raise
+            if self.old_pairing:
+                # That pairing works after all: a refusal later on starts again from here.
+                self.paired_this_run = self.old_pairing = False
             self.connected = True
+            self.trouble = None
             self.connected_at = time.time()
             self.state = "Di2 connected · waiting for button input"
             if mode == "buttons":
@@ -240,6 +264,7 @@ class Di2Link:
         result = await pair(address, self.settings["passkey"])
         if result == "system":
             raise PairingError(system_pairing_hint())
+        self.old_pairing = result == "already"
         self.event("paired" if result == "paired" else "already paired")
 
     async def read_text(self, client, characteristic):
@@ -277,9 +302,6 @@ class Di2Link:
                 LOG.info("Di2 login step %d write answered with %s; waiting for the verdict", step, exc)
                 nak = exc
             await self.login_reply(replies, step, disconnected, nak)
-        await self.write(client, *etube.COMMAND_MODE)
-        for characteristic in etube.RESPONSES:
-            await client.start_notify(characteristic, self.notification(characteristic))
         opener = asyncio.ensure_future(self.send_opener(client))
         try:
             await asyncio.shield(opener)
@@ -293,8 +315,14 @@ class Di2Link:
             if not disconnected.is_set():
                 await self.close_button_mode(client)
             raise
+        # Paddle presses made meanwhile would all arrive now, late and at once.
+        while not self.queue.empty():
+            self.queue.get_nowait()
 
     async def send_opener(self, client):
+        await self.write(client, *etube.COMMAND_MODE)
+        for characteristic in etube.RESPONSES:
+            await client.start_notify(characteristic, self.notification(characteristic))
         for characteristic, data in etube.SESSION_OPENER:
             await self.write(client, characteristic, data)
             # E-TUBE leaves each command time to answer before the next one.
@@ -426,7 +454,7 @@ class Di2Link:
     def status(self):
         return {"connected": self.connected, "state": self.state, "running": self.running,
                 "mode": self.mode, "input": self.settings["input"], "firmware": self.firmware,
-                "battery": self.battery, "problem": self.problem, "name": self.settings["name"],
+                "battery": self.battery, "problem": self.problem, "trouble": self.trouble, "name": self.settings["name"],
                 "address": self.settings["address"], "last_input": self.last_input,
                 "pressed": list(self.router.held), "last_pressed": list(self.last_pressed),
                 "seen": sorted(self.buttons.seen)}

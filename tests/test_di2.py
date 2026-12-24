@@ -179,6 +179,55 @@ class ButtonModeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(client.writes[-len(etube.SESSION_OPENER) - 1:],
                          [*etube.SESSION_OPENER, *etube.SESSION_CLOSER])
 
+    async def test_stopping_right_after_the_login_still_closes(self):
+        link = Di2Link(owner()[0], Mock())
+        client = FakeDi2()
+        subscribe = client.start_notify
+        entered = asyncio.Event()
+
+        async def start_notify(characteristic, callback):
+            await subscribe(characteristic, callback)
+            if etube.COMMAND_MODE in client.writes:
+                entered.set()
+                await asyncio.sleep(.02)
+        client.start_notify = start_notify
+        opening = asyncio.create_task(link.open_button_mode(client, asyncio.Event()))
+        await entered.wait()
+        opening.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await opening
+        self.assertEqual(client.writes[-1:], [*etube.SESSION_CLOSER])
+        self.assertGreater(client.writes.index(etube.SESSION_CLOSER[0]), client.writes.index(etube.COMMAND_MODE))
+
+    async def test_presses_made_while_the_buttons_open_are_dropped(self):
+        press, release = (bytes.fromhex(f"33411801{state}e4e4f501ff") for state in ("05", "25"))
+        config = copy.deepcopy(DEFAULT)
+        config["buttons"]["di2_right_outer"]["short"] = "shift_down"
+        shared, _events, emitted = owner(config)
+        link = Di2Link(shared, PressRouter(shared.emit, shared.config))
+        client = FakeDi2()
+        send = client.write_gatt_char
+
+        def paddle():
+            for frame in (press, release):
+                client.callbacks[etube.PCE_RESPONSE](None, bytearray(frame))
+
+        async def write(characteristic, data, response=True):
+            await send(characteristic, data, response)
+            if client.writes[-1] == etube.SESSION_OPENER[18]:  # just after switch reports are on
+                paddle()
+        client.write_gatt_char = write
+        await link.open_button_mode(client, asyncio.Event())
+        link.mode = "buttons"
+        receiving = asyncio.create_task(link.receive())
+        await asyncio.sleep(.01)
+        self.assertEqual(emitted, [])
+        paddle()
+        await asyncio.sleep(.01)
+        self.assertEqual(emitted, [("di2_right_outer", "short")])
+        receiving.cancel()
+        await asyncio.gather(receiving, return_exceptions=True)
+
     async def test_refused_opener_write_still_closes(self):
         link = Di2Link(owner()[0], Mock())
         client = FakeDi2()
@@ -307,6 +356,58 @@ class ButtonModeTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(RuntimeError):
                 await link.connect_once()
             paired.assert_awaited_once()
+
+    async def refused_run(self, pairing, tries):
+        """run() against a Di2 that always refuses access, until it stops or has tried `tries` times."""
+        config = copy.deepcopy(DEFAULT)
+        config["di2"].update(address="AA:BB:CC:DD:EE:FF", name="RDR8150 1")
+        shared, events, _emitted = owner(config)
+        link = Di2Link(shared, PressRouter(AsyncMock(), shared.config))
+        client = FakeDi2()
+        client.start_notify = AsyncMock(side_effect=OSError("Protocol Error 0x05: Insufficient Authentication"))
+        links = []
+
+        async def search(selected, **_kwargs):
+            device = types.SimpleNamespace(address="AA:BB:CC:DD:EE:FF")
+            return device if selected(device, None) else None
+
+        class Session:
+            def __init__(self, *_args, **_kwargs):
+                links.append(self)
+
+            async def __aenter__(self):
+                return client
+
+            async def __aexit__(self, *exc):
+                return False
+        pause = asyncio.sleep
+        with patch.object(di2_module.BleakScanner, "find_device_by_filter", search), \
+             patch.object(di2_module, "BleakClient", Session), \
+             patch.object(di2_module, "pair", AsyncMock(return_value=pairing)) as paired, \
+             patch.object(di2_module.asyncio, "sleep", lambda _delay: pause(0)):
+            task = asyncio.create_task(link.run())
+            while not task.done() and len(links) <= tries:
+                await pause(0)
+            trouble, stopped = link.trouble, task.done()
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+        paired.assert_awaited_once()
+        return link, events, links, trouble, stopped
+
+    async def test_an_old_windows_pairing_stops_the_search_and_says_what_to_do(self):
+        link, events, links, _trouble, stopped = await self.refused_run("already", 5)
+        self.assertTrue(stopped)
+        self.assertEqual((len(links), link.problem), (2, "pairing"))
+        self.assertEqual(link.state, di2_module.OLD_PAIRING)
+        self.assertEqual(events[-1], "Di2 · " + di2_module.OLD_PAIRING)
+
+    async def test_access_refused_after_a_new_pairing_is_said_once_while_it_tries_again(self):
+        link, events, links, trouble, stopped = await self.refused_run("paired", 5)
+        self.assertFalse(stopped)
+        self.assertGreater(len(links), 5)
+        self.assertIsNone(link.problem)
+        self.assertEqual(trouble, di2_module.STILL_REFUSED)
+        self.assertEqual(events, ["Di2 · paired", "Di2 · " + di2_module.STILL_REFUSED])
 
     async def test_wired_unit_falls_back_to_dfly(self):
         config = copy.deepcopy(DEFAULT)

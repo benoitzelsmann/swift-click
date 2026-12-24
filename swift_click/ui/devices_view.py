@@ -195,6 +195,8 @@ def refresh_devices(w, status):
             details.append(tr("firmware {version}").format(version=link["firmware"]))
     elif link["problem"]:
         details.append(link["state"])
+    elif link["trouble"]:
+        details.append(link["trouble"])
     w.di2_details.setText("   ·   ".join(tr(text) for text in details))
     w.di2_details.setVisible(bool(details))
     buttons_mode = (link["mode"] or config["di2"]["input"]) == "buttons"
