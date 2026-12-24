@@ -1735,7 +1735,7 @@ def build_buttons_page(w):
     content.addWidget(w.buttons_note)
     w.bindings = {}
     w.editor = ControllerEditor(w.bindings, w)
-    w.editor.restore.clicked.connect(w.restore_assignments)
+    w.editor.restore.clicked.connect(w.ask_restore_assignments)
     content.addWidget(w.editor, 1)
     # The timings that tell a double press or a long press from a simple one: a button beside
     # Manage presses opens them in a window of their own.

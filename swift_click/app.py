@@ -431,6 +431,12 @@ class MainWindow(QMainWindow):
             self.opening_game = False
             self.refresh()
 
+    def ask_restore_assignments(self):
+        if confirm_dialog(self, "Reset button assignments",
+                "The buttons shown here go back to their original actions. Your own choices for them will be lost.",
+                accept="Reset"):
+            self.restore_assignments()
+
     def restore_assignments(self):
         from swift_click.core import profiles, riding_app
         config = copy.deepcopy(self.controller.config)

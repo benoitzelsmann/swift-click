@@ -765,7 +765,11 @@ class DesktopTests(unittest.TestCase):
         window = self.window
         window.bindings["a", "long"].set_action("none")
         window.save_bindings()
-        window.editor.restore.click()
+        with patch("swift_click.app.confirm_dialog", side_effect=(False, True)) as asked:
+            window.editor.restore.click()
+            self.assertEqual(Controller(Shifter()).config["buttons"]["a"]["long"], "none")
+            window.editor.restore.click()
+        self.assertEqual(asked.call_count, 2)
         self.assertEqual(Controller(Shifter()).config["buttons"]["a"]["long"], "media_next")
 
     def test_unavailable_connections_and_unverified_actions(self):
