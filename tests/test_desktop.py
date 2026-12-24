@@ -972,6 +972,8 @@ class DesktopTests(unittest.TestCase):
             self.qt.processEvents()
             self.assertTrue(self.window.mask().isEmpty())
 
+    # A Mac hides the menu actions: every choice is measured here, on any system.
+    @patch("swift_click.core.riding_app.MENUS", True)
     def test_action_choices_keep_readable_height_at_minimum_size(self):
         self.window.resize(760, 620)
         show_page(self.window, PAGE_BUTTONS)
