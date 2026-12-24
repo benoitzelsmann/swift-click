@@ -38,7 +38,8 @@ def glyph(pixels, width, height, stride, box):
         base = y * stride
         for x in range(max(0, x0 + mx), min(width, x1 - mx)):
             i = base + x * 4
-            if pixels[i] >= 200 and pixels[i + 1] >= 200 and pixels[i + 2] >= 200:
+            # Softer than white: in a small window the thin strokes blend with the button.
+            if pixels[i] >= 160 and pixels[i + 1] >= 160 and pixels[i + 2] >= 160:
                 xs.append(x)
                 ys.append(y)
     if len(xs) < 3:
