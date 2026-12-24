@@ -23,7 +23,7 @@ def read_backup(path):
                 raise ValueError("Unsupported backup version.")
             data = data.get("configuration")
         return validate(data)
-    except (UnicodeError, RecursionError) as exc:
+    except (UnicodeError, RecursionError, json.JSONDecodeError) as exc:
         raise ValueError("This file is not a valid Swift Click backup.") from exc
 
 
