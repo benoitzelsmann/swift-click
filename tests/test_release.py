@@ -59,6 +59,15 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(notices_dir("darwin", "/Applications/Swift Click.app/Contents/MacOS/SwiftClick", True),
                          Path("/Applications/Swift Click.app/Contents/Resources/notices"))
 
+    def test_installer_closes_the_main_window_and_not_the_badge(self):
+        # Windows without a title of their own, such as the capture badge, are named "Swift Click".
+        script = (ROOT / "release/windows/SwiftClick.iss").read_text(encoding="utf8")
+        prefix = re.search(r"Pos\('([^']+)', WindowTitle\)", script).group(1)
+        self.assertIn('self.setWindowTitle(f"Swift Click {VERSION}")',
+                      (ROOT / "swift_click/app.py").read_text(encoding="utf8"))
+        self.assertTrue("Swift Click 5.0.0".startswith(prefix))
+        self.assertFalse("Swift Click".startswith(prefix))
+
     def test_incomplete_payload_cannot_be_published(self):
         with tempfile.TemporaryDirectory() as temporary:
             with self.assertRaisesRegex(ValueError, "Paquet incomplet"):

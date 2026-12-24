@@ -133,7 +133,8 @@ begin
     if Wnd = 0 then exit;
     WindowTitle := StringOfChar(#0, 512);
     SetLength(WindowTitle, GetWindowText(Wnd, WindowTitle, 512));
-    if Pos('Swift Click', WindowTitle) <> 1 then continue;
+    { With the space: the main window is named "Swift Click 5.0.0", the capture badge only "Swift Click". }
+    if Pos('Swift Click ', WindowTitle) <> 1 then continue;
     GetWindowThreadProcessId(Wnd, ProcessId);
     Process := OpenProcess($00101000, False, ProcessId);
     if Process <> 0 then begin
