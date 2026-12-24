@@ -167,12 +167,14 @@ class Shifter:
         sock = writer.get_extra_info("socket")
         if sock is not None:
             try:
+                # asyncio leaves this off on Windows: quick presses would wait for the app's acknowledgements.
+                sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
                 sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
                 if hasattr(socket, "SIO_KEEPALIVE_VALS"):
                     with sock.dup() as native_socket:
                         native_socket.ioctl(socket.SIO_KEEPALIVE_VALS, (1, 30000, 10000))
             except (OSError, AttributeError):
-                LOG.warning("TCP keepalive configuration unavailable")
+                LOG.warning("TCP options unavailable")
         if not self.admit(writer):
             return
         identify_by = time.monotonic() + self.identify_timeout
