@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest import mock
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QImage
+from PySide6.QtGui import QColor, QImage, QPainter
 
 from swift_click.mywhoosh import junction_vision, ride_bar
 from tests.test_window_actions import WindowTests
@@ -25,6 +25,50 @@ def screen(name, size=None):
         raw = bytes(image.constBits())[: image.bytesPerLine() * image.height()]
         SCREENS[name, size] = ride_bar.Screen(raw, image.width(), image.height(), image.bytesPerLine())
     return SCREENS[name, size]
+
+
+# Left and right of the bar's dark plates on the 1917 pixel wide captures.
+PLATES = {"ride-bar-full": ((511, 802), (813, 1106), (1117, 1409)),
+          "workout-bar": ((511, 633), (644, 768), (779, 937), (948, 1106), (1117, 1275), (1286, 1409))}
+
+
+def capture(name):
+    return QImage(str(FIXTURES / f"{name}.png")).convertToFormat(QImage.Format.Format_ARGB32)
+
+
+def read(image, size=None):
+    if size:
+        image = image.scaled(*size, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+    return ride_bar.Screen(bytes(image.constBits()), image.width(), image.height(), image.bytesPerLine())
+
+
+def daylight(name, left, right):
+    """The bar with a white scene behind it from left to right: it shows whole around the plates."""
+    image = capture(name)
+    painter = QPainter(image)
+    white = QColor("white")
+    painter.fillRect(left, 991, right - left, 6, white)
+    painter.fillRect(left, 1058, right - left, 20, white)
+    for x in range(left, right):
+        if not any(start <= x < end for start, end in PLATES[name]):
+            painter.fillRect(x, 997, 1, 61, white)
+    painter.end()
+    return image
+
+
+def ultrawide(name, width, height):
+    """The bar on a wider screen: squares on the left, buttons in the middle, sizes by the height."""
+    scale, source = height / 1078, capture(name)
+    image = QImage(width, height, QImage.Format.Format_ARGB32)
+    image.fill(QColor(60, 70, 90))
+    painter = QPainter(image)
+    for start, end, left in ((0, 370, 0), (500, 1420, round(width / 2 - 458.5 * scale))):
+        part = source.copy(start, 870, end - start, 208).scaled(
+            round((end - start) * scale), round(208 * scale),
+            Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        painter.drawImage(left, height - part.height(), part)
+    painter.end()
+    return image
 
 
 class RideScreenTests(unittest.TestCase):
@@ -66,6 +110,24 @@ class RideScreenTests(unittest.TestCase):
                         x, y = bar.button(button)
                         self.assertLessEqual(abs(x - middle * size[0] / 1917), 5)
                         self.assertLessEqual(abs(y - 1031 * size[1] / 1078), 3)
+
+    def test_a_white_scene_around_the_buttons_changes_nothing(self):
+        # A snowy or cloudy day, a road's centre line, a line between two buttons.
+        for name in PLATES:
+            for left, right in ((360, 1494), (948, 972), (768, 779)):
+                image = daylight(name, left, right)
+                for size in (None, *SIZES):
+                    with self.subTest(name=name, scene=(left, right), size=size):
+                        self.assertEqual(read(image, size).buttons(), read(capture(name), size).buttons())
+
+    def test_the_bar_is_found_on_the_widest_screens(self):
+        for width, height in ((3440, 1440), (3840, 1080), (5120, 1440)):
+            with self.subTest(size=(width, height)):
+                bar = read(ultrawide("workout-bar", width, height))
+                self.assertIsNotNone(bar.menu)
+                self.assertEqual(bar.more_state(), "open")
+                for button, middle in {"u_turn": 705, "pause": 1026}.items():
+                    self.assertLessEqual(abs(bar.button(button)[0] - width / 2 - (middle - 958.5) * height / 1078), 5)
 
     def test_buttons_out_of_place_are_not_pressed(self):
         """White scenery between the buttons, or a button missed, changes how many are seen."""

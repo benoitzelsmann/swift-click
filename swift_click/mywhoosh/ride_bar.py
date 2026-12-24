@@ -83,7 +83,8 @@ class Screen:
         rows = {}
         for y in range(top, self.height, step):
             xs = [x for x in range(0, right, step) if blue(*self.colour(x, y))]
-            if len(xs) * step >= self.width * .025:
+            # The word Menu parts the blue of its rows: on a 32:9 screen, count from the height.
+            if len(xs) * step >= min(self.width * .025, self.height * .06):
                 rows[y] = (xs[0], xs[-1] + step)
         if not rows:
             return None
@@ -144,13 +145,16 @@ class Screen:
         in white, on the Menu button's row."""
         x0, y0, x1, y1 = self.menu
         unit = self.unit
-        top, bottom = max(0, round(y0 - unit * .2)), min(self.height, round(y1 + unit * .2))
+        # Only the rows of the buttons' dark plates: the scene, white at times, shows whole around them.
+        top, bottom = max(0, round(y0 - unit * .08)), y1 - max(1, round(unit * .04))
         left, right = round(x1 + unit * 4), round(self.width * .78)
         lit = {}
         for y in range(top, bottom):
             for x in range(left, right):
                 if white(self.pixels, y * self.stride + x * 4):
                     lit.setdefault(x, []).append(y)
+        # A column white from top to bottom is the scene between two plates, not a letter or an icon.
+        lit = {x: ys for x, ys in lit.items() if len(ys) < (bottom - top) * .7}
         found = []
         for columns in groups(sorted(lit), unit * .8):
             span = columns[-1] - columns[0] + 1
