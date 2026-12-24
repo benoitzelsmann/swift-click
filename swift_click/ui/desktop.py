@@ -1903,7 +1903,7 @@ def refresh_ui(w):
         "Connected"
         if status["connected"]
         else "Searching…"
-        if w.controller.task and not w.controller.task.done()
+        if w.connecting_ble or w.controller.task and not w.controller.task.done()
         else "Not connected"
     )
     w.ble_status.setText(ble)
@@ -1912,7 +1912,7 @@ def refresh_ui(w):
     w.ble_details.setText(
         "   ·   ".join(tr(text) for text in (w.controller.oad_status, battery) if text)
         if status["connected"]
-        else w.controller.trouble or ""
+        else w.controller.trouble or ("Press a button on the Click to wake it." if w.connecting_ble else "")
     )
     w.ble_details.setVisible(bool(w.ble_details.text()))
     busy = status["running"] or status["connected"]

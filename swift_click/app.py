@@ -591,7 +591,7 @@ class MainWindow(QMainWindow):
                     if self.controller.left_pod_seen:
                         raise ValueError(LEFT_POD_MESSAGE)
                     raise ValueError(
-                        "Controller not found. Press a button to wake it, then try again."
+                        "Controller not found. Press a button to wake it, then click Connect on the Controller page."
                     )
                 if len(results) > 1:
                     raise ValueError(

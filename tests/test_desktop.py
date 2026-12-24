@@ -940,6 +940,22 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(reloaded.config["buttons"], expected)
         self.assertEqual(reloaded.config["preferred_model"], "auto")
 
+    def test_the_first_search_asks_to_wake_the_click(self):
+        window = self.window
+        shown = []
+
+        async def scan():
+            window.refresh()
+            shown.append((window.ble_status.text(), window.ble_details.text(), window.ble_details.isHidden()))
+            return []
+        with patch.object(window.controller, "scan", scan):
+            # The session button now says Stop: the message names the one that searches again.
+            with self.assertRaisesRegex(ValueError, "click Connect on the Controller page"):
+                asyncio.run(window.connect_ble())
+        self.assertEqual(shown, [("Searching…", "Press a button on the Click to wake it.", False)])
+        self.assertEqual(window.ble_status.text(), "Not connected")
+        self.assertTrue(window.ble_details.isHidden())
+
     def test_left_pod_only_explains_unlock(self):
         controller = self.window.controller
         async def scan():
