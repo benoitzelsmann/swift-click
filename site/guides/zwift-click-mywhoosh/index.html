@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How to use a Zwift Click with MyWhoosh (free) · Swift Click</title>
-<meta name="description" content="MyWhoosh doesn&#x27;t pair with a Zwift Click on its own. The free Swift Click app connects them on a Windows PC, a Mac or an Android phone: how it works, setup in 5 steps.">
+<title>How to connect a Zwift Click to MyWhoosh (free) · Swift Click</title>
+<meta name="description" content="Yes, a Zwift Click works with MyWhoosh, but not on its own. What you need and a five-step setup with the free Swift Click app for PC, Mac and Android.">
 <link rel="canonical" href="https://swiftclick.org/guides/zwift-click-mywhoosh/">
 <link rel="alternate" hreflang="en" href="https://swiftclick.org/guides/zwift-click-mywhoosh/">
 <link rel="alternate" hreflang="fr" href="https://swiftclick.org/fr/guides/zwift-click-mywhoosh/">
@@ -14,8 +14,8 @@
 <meta name="theme-color" content="#fbf7f1">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Swift Click">
-<meta property="og:title" content="How to use a Zwift Click with MyWhoosh">
-<meta property="og:description" content="MyWhoosh doesn&#x27;t pair with a Zwift Click on its own. The free Swift Click app connects them on a Windows PC, a Mac or an Android phone: how it works, setup in 5 steps.">
+<meta property="og:title" content="How to connect a Zwift Click to MyWhoosh">
+<meta property="og:description" content="Yes, a Zwift Click works with MyWhoosh, but not on its own. What you need and a five-step setup with the free Swift Click app for PC, Mac and Android.">
 <meta property="og:url" content="https://swiftclick.org/guides/zwift-click-mywhoosh/">
 <meta property="og:image" content="https://swiftclick.org/images/og.png">
 <meta property="og:image:width" content="1640">
@@ -27,8 +27,8 @@
 {
  "@context": "https://schema.org",
  "@type": "TechArticle",
- "headline": "How to use a Zwift Click with MyWhoosh",
- "description": "MyWhoosh doesn't pair with a Zwift Click on its own. The free Swift Click app connects them on a Windows PC, a Mac or an Android phone: how it works, setup in 5 steps.",
+ "headline": "How to connect a Zwift Click to MyWhoosh",
+ "description": "Yes, a Zwift Click works with MyWhoosh, but not on its own. What you need and a five-step setup with the free Swift Click app for PC, Mac and Android.",
  "inLanguage": "en",
  "url": "https://swiftclick.org/guides/zwift-click-mywhoosh/",
  "dateModified": "2026-12-24",
@@ -72,7 +72,7 @@
   {
    "@type": "ListItem",
    "position": 3,
-   "name": "How to use a Zwift Click with MyWhoosh",
+   "name": "How to connect a Zwift Click to MyWhoosh",
    "item": "https://swiftclick.org/guides/zwift-click-mywhoosh/"
   }
  ]
@@ -88,7 +88,7 @@
    "name": "Does a Zwift Click work with MyWhoosh?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Not on its own: MyWhoosh doesn't pair with a Zwift Click for shifting. With the free Swift Click app running on a Windows PC, a Mac or an Android phone, it does: gears, steering, junctions and ERG intensity."
+    "text": "Yes, but not on its own: MyWhoosh doesn't pair with the Click directly. With the free Swift Click app on a Windows PC, a Mac or an Android phone, it changes gears and steers. With MyWhoosh on the same device, it also chooses junctions and changes the ERG intensity."
    }
   },
   {
@@ -120,7 +120,7 @@
    "name": "Is Swift Click free?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Yes, and open source under the GNU GPL v3. No account, no subscription and no telemetry. Settings and logs stay on your computer."
+    "text": "Yes, and open source under the GNU GPL v3. No account, no subscription and no telemetry. Settings and logs stay on your device."
    }
   }
  ]
@@ -147,23 +147,20 @@
 
 <main>
 <article class="in doc">
-  <nav class="crumbs" aria-label="Breadcrumb"><a href="https://swiftclick.org/">Home</a> <span aria-hidden="true">/</span> <a href="https://swiftclick.org/guides/">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">How to use a Zwift Click with MyWhoosh</span></nav>
-  <h1>How to use a Zwift Click with MyWhoosh</h1>
-  <p class="lead">MyWhoosh doesn't support the Zwift Click on its own: out of the box, you can't shift gears with it. The free Swift Click app makes the link, on a Windows PC, a Mac or an Android phone. Here is how it works, then the setup in five steps.</p>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="https://swiftclick.org/">Home</a> <span aria-hidden="true">/</span> <a href="https://swiftclick.org/guides/">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">How to connect a Zwift Click to MyWhoosh</span></nav>
+  <h1>How to connect a Zwift Click to MyWhoosh</h1>
+  <p class="lead">Yes, a Zwift Click works with MyWhoosh, but not on its own: MyWhoosh doesn't pair with it directly. You need a Windows PC, a Mac or an Android phone near the bike, with the free Swift Click app to make the link. The setup takes five steps.</p>
   <p class="stamp">Updated 24 December 2026</p>
-
-<h2>Why the Click doesn't pair with MyWhoosh</h2>
-<p>The Zwift Click is a Bluetooth controller made for Zwift, and MyWhoosh doesn't read it directly. MyWhoosh does accept remote controls through <strong>OpenBikeControl</strong>, an open protocol that works over your home network. Swift Click sits in between: it reads the Click over Bluetooth and talks OpenBikeControl to MyWhoosh.</p>
-<p>Your smart trainer stays paired with MyWhoosh as usual, so MyWhoosh's own <a href="../mywhoosh-virtual-shifting/">virtual shifting (MyShift)</a> changes the resistance when you press a gear button. MyWhoosh says that also works with a single sprocket: see <a href="../zwift-cog-mywhoosh/">Zwift Cog and Click with MyWhoosh</a>.</p>
 
 <section class="need"><h2>What you need</h2><ul>
 <li>A <strong>Windows 10 22H2 or Windows 11</strong> PC (64-bit), or a <strong>Mac with Apple Silicon</strong> (M1 or later, macOS 13 or newer), or a phone or tablet with <strong>Android 12</strong> or newer (see the <a href="../zwift-click-mywhoosh-android/">Android guide</a>). Intel Macs, iPhone, iPad and Apple TV can't run Swift Click.</li>
 <li><strong>Bluetooth</strong>, built in or with a USB adapter.</li>
-<li>A <strong>right-hand Zwift Click V2</strong> (buttons Y, A, B, Z, +) or a <strong>Zwift Click V1</strong> (+ and −). The left-hand Click V2, Zwift Play and Zwift Ride are not supported.</li>
+<li>A <strong>right-hand Zwift Click V2</strong> (buttons Y, A, B, Z, +) or a <a href="../zwift-click-v1-mywhoosh/">Zwift Click V1</a> (+ and − only). The left-hand Click V2, Zwift Play and Zwift Ride are not supported.</li>
 <li><strong>MyWhoosh</strong> on the same device, or on another device on the same home network: Apple TV, iPad, Android or another PC.</li>
 </ul><p>No Zwift account or subscription is needed: Swift Click talks to the Click directly.</p></section>
 
 <h2>Step by step</h2>
+<p>These steps are for a computer. With Swift Click on a phone, the <a href="../zwift-click-mywhoosh-android/">Android guide</a> gives its own steps for the Click.</p>
 <ol class="steps">
 <li><h3>Install Swift Click</h3>
 <p><strong>On Windows</strong>, install it from the <a href="https://apps.microsoft.com/detail/9P98HKQ8D164">Microsoft Store</a>, or download the installer from the <a href="../../#install">download section</a>. <strong>On a Mac</strong>, download the disk image, drag Swift Click to Applications, then allow its first launch and the macOS permissions it asks for: Bluetooth, Local Network, Accessibility and Screen Recording.</p>
@@ -185,6 +182,15 @@
 <p>Open <strong>Buttons</strong> and put <strong>Gear up</strong> and <strong>Gear down</strong> on two presses. Start a ride in MyWhoosh and press them: the gear shown in MyWhoosh changes. Gears go over the network, so MyWhoosh doesn't need to be the window in front.</p></li>
 </ol>
 
+<h2 id="not-connecting">Zwift Click not connecting to MyWhoosh?</h2>
+<p>There are two links to check: from the Click to Swift Click over Bluetooth, then from Swift Click to MyWhoosh over your home network.</p>
+<ul>
+<li><strong>Swift Click doesn't find the Click</strong>: press a button to wake it, and close the Zwift app and Zwift Companion. The left-hand Click V2 isn't supported.</li>
+<li><strong>Swift Click stays on “Waiting for an app”</strong>: on the MyWhoosh pairing screen, click the handlebar icon and answer <strong>YES</strong>. No message? Check that <strong>Direct Connect</strong> is on and that both devices are on the same network.</li>
+<li><strong>Both are connected, but the gears don't change</strong>: turn on <strong>Virtual Shifting</strong> in MyWhoosh, check <strong>Gear up</strong> and <strong>Gear down</strong> under <strong>Buttons</strong>, and start a ride.</li>
+</ul>
+<p>The <a href="../mywhoosh-zwift-click-troubleshooting/">Zwift Click and MyWhoosh troubleshooting guide</a> goes through each case.</p>
+
 <h2>What else the Click can do in MyWhoosh</h2>
 <ul>
 <li><strong>Steer</strong>: move left and right on the road.</li>
@@ -193,12 +199,16 @@
 <li><strong>Control music and video</strong>: play / pause, tracks, volume.</li>
 <li><strong>Take screenshots and record</strong> your ride (<a href="../record-mywhoosh-rides-zwift-click/">recording guide</a>).</li>
 </ul>
-<p>Each button takes up to four actions: simple, double, long and hold. With a Click V1, see the <a href="../zwift-click-v1-mywhoosh/">Click V1 guide</a>. Something not working? The <a href="../mywhoosh-zwift-click-troubleshooting/">troubleshooting guide</a> has the fixes.</p>
+<p>Each button takes up to four actions: simple, double, long and hold.</p>
 
-  <section class="faq" id="questions"><h2>Questions</h2><details><summary>Does a Zwift Click work with MyWhoosh?</summary><p>Not on its own: MyWhoosh doesn't pair with a Zwift Click for shifting. With the free Swift Click app running on a Windows PC, a Mac or an Android phone, it does: gears, steering, junctions and ERG intensity.</p></details><details><summary>Do I need a Zwift subscription or account?</summary><p>No. Swift Click connects to the right-hand Click V2 or the Click V1 directly over Bluetooth. Neither needs the Zwift app or a Zwift account.</p></details><details><summary>Can MyWhoosh run on an Apple TV, an iPad or a phone?</summary><p>Yes. Swift Click itself runs on a Windows PC, an Apple Silicon Mac or an Android phone near the bike, and MyWhoosh can run on any device on the same local network.</p></details><details><summary>Does the left Click V2 work?</summary><p>No. It stays locked until the Zwift app has it unlocked by Zwift's servers, about once a day. Swift Click uses the right-hand side, which is never locked and has the Y, A, B, Z and + buttons.</p></details><details><summary>Is Swift Click free?</summary><p>Yes, and open source under the GNU GPL v3. No account, no subscription and no telemetry. Settings and logs stay on your computer.</p></details></section>
+<h2>Why the Click doesn't pair with MyWhoosh</h2>
+<p>The Zwift Click is a Bluetooth controller made for Zwift, and MyWhoosh doesn't read it directly. MyWhoosh does accept remote controls through <strong>OpenBikeControl</strong>, an open protocol that works over your home network. Swift Click sits in between: it reads the Click over Bluetooth and talks OpenBikeControl to MyWhoosh.</p>
+<p>Your smart trainer stays paired with MyWhoosh as usual, so MyWhoosh's own <a href="../mywhoosh-virtual-shifting/">virtual shifting (MyShift)</a> changes the resistance when you press a gear button. MyWhoosh says that also works with a single sprocket: see <a href="../zwift-cog-mywhoosh/">Zwift Cog and Click with MyWhoosh</a>.</p>
+
+  <section class="faq" id="questions"><h2>Questions</h2><details><summary>Does a Zwift Click work with MyWhoosh?</summary><p>Yes, but not on its own: MyWhoosh doesn't pair with the Click directly. With the free Swift Click app on a Windows PC, a Mac or an Android phone, it changes gears and steers. With MyWhoosh on the same device, it also chooses junctions and changes the ERG intensity.</p></details><details><summary>Do I need a Zwift subscription or account?</summary><p>No. Swift Click connects to the right-hand Click V2 or the Click V1 directly over Bluetooth. Neither needs the Zwift app or a Zwift account.</p></details><details><summary>Can MyWhoosh run on an Apple TV, an iPad or a phone?</summary><p>Yes. Swift Click itself runs on a Windows PC, an Apple Silicon Mac or an Android phone near the bike, and MyWhoosh can run on any device on the same local network.</p></details><details><summary>Does the left Click V2 work?</summary><p>No. It stays locked until the Zwift app has it unlocked by Zwift's servers, about once a day. Swift Click uses the right-hand side, which is never locked and has the Y, A, B, Z and + buttons.</p></details><details><summary>Is Swift Click free?</summary><p>Yes, and open source under the GNU GPL v3. No account, no subscription and no telemetry. Settings and logs stay on your device.</p></details></section>
   <aside class="help"><h2>Still stuck?</h2><p>Ask in the <a href="https://www.facebook.com/groups/1113287361465366/">Swift Click community</a> or <a href="https://github.com/benoitzelsmann/swift-click/issues">open an issue on GitHub</a>. In the app, <strong>Help → Feedback and support → Copy technical details</strong> gives the versions and connection states, with no personal data.</p></aside>
   <aside class="cta"><div><h2>Get Swift Click</h2><p>Free for Windows, Mac and Android, no account, no subscription, no telemetry. Open source under the GNU GPL v3.</p></div><div class="actions"><a class="btn btn-solid" href="../../#install"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>Download for Windows, Mac and Android</a><a class="btn btn-line" href="https://github.com/benoitzelsmann/swift-click/releases/latest">All downloads on GitHub</a></div></aside>
-  <section class="related"><h2>More guides</h2><div class="cards"><a class="card" href="../zwift-click-mywhoosh-windows/"><h3>How to use a Zwift Click with MyWhoosh on Windows</h3><p>Install Swift Click, connect the Click and MyWhoosh, assign your buttons. About ten minutes.</p></a><a class="card" href="../zwift-click-mywhoosh-mac/"><h3>How to use a Zwift Click with MyWhoosh on a Mac</h3><p>Install on an Apple Silicon Mac, allow the right permissions, then connect and ride.</p></a><a class="card" href="../zwift-click-v1-mywhoosh/"><h3>Use a Zwift Click V1 with MyWhoosh</h3><p>The two-button Click V1: connect it, then fit up to eight actions on + and −.</p></a><a class="card" href="../mywhoosh-zwift-click-troubleshooting/"><h3>Zwift Click and MyWhoosh not connecting: fixes</h3><p>Waiting for an app, Click not found, gears not changing: the fixes.</p></a><a class="card" href="../zwift-cog-mywhoosh/"><h3>Use a Zwift Cog and Click with MyWhoosh</h3><p>One sprocket on the trainer, 30 virtual gears in MyWhoosh, and the Click to change them.</p></a><a class="card" href="../mywhoosh-virtual-shifting/"><h3>Virtual shifting in MyWhoosh: how to change gears</h3><p>Every way to shift: keyboard, touch screen, Link app, Zwift Click or Shimano Di2.</p></a></div><p class="more"><a href="../">All guides →</a></p></section>
+  <section class="related"><h2>More guides</h2><div class="cards"><a class="card" href="../zwift-click-mywhoosh-windows/"><h3>How to use a Zwift Click with MyWhoosh on Windows</h3><p>Install Swift Click, connect the Click and MyWhoosh, assign your buttons. About ten minutes.</p></a><a class="card" href="../zwift-click-mywhoosh-mac/"><h3>How to use a Zwift Click with MyWhoosh on a Mac</h3><p>Install on an Apple Silicon Mac, allow the right permissions, then connect and ride.</p></a><a class="card" href="../zwift-click-v1-mywhoosh/"><h3>Zwift Click V1 with MyWhoosh: setup for the two-button Click</h3><p>The first Click, with only + and −: connect it, then fit up to eight actions on two buttons.</p></a><a class="card" href="../mywhoosh-zwift-click-troubleshooting/"><h3>Zwift Click and MyWhoosh not connecting: fixes</h3><p>Waiting for an app, Click not found, gears not changing: the fixes.</p></a><a class="card" href="../zwift-cog-mywhoosh/"><h3>Use a Zwift Cog and Click with MyWhoosh</h3><p>One sprocket on the trainer, 30 virtual gears in MyWhoosh, and the Click to change them.</p></a><a class="card" href="../mywhoosh-virtual-shifting/"><h3>Virtual shifting in MyWhoosh: how to change gears</h3><p>Every way to shift: keyboard, touch screen, Link app, Zwift Click or Shimano Di2.</p></a></div><p class="more"><a href="../">All guides →</a></p></section>
 </article>
 </main>
 

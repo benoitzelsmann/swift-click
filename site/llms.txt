@@ -24,18 +24,18 @@ Swift Click is completely free, with no limit: every feature, every button and e
 - [Accueil en français](https://swiftclick.org/fr/): the same page in French
 - [Compatibility](https://swiftclick.org/compatibility/): controllers and their buttons, Di2 groupsets, riding apps, computers (French: /fr/compatibilite/)
 - [Guides](https://swiftclick.org/guides/): all step-by-step guides (also in French under /fr/guides/)
-- [How to use a Zwift Click with MyWhoosh](https://swiftclick.org/guides/zwift-click-mywhoosh/): why the Click doesn't pair with MyWhoosh on its own, and the setup in five steps on Windows, Mac or Android
+- [How to connect a Zwift Click to MyWhoosh](https://swiftclick.org/guides/zwift-click-mywhoosh/): the main guide. It works, but not on its own: what you need, the setup in five steps on Windows, Mac or Android, and what to check when the Click is not connecting
 - [Zwift Click with MyWhoosh on Windows](https://swiftclick.org/guides/zwift-click-mywhoosh-windows/): install, connect the Click and MyWhoosh, shift and steer
 - [Zwift Click with MyWhoosh on a Mac](https://swiftclick.org/guides/zwift-click-mywhoosh-mac/): install on Apple Silicon, allow the macOS permissions, connect
-- [Zwift Click and Di2 with MyWhoosh on Android](https://swiftclick.org/guides/zwift-click-mywhoosh-android/): install the APK, connect, ride with the riding app on the phone or on another screen
+- [Zwift Click with MyWhoosh on Android](https://swiftclick.org/guides/zwift-click-mywhoosh-android/): which phones work, how to install the APK outside the Play Store, and the phone as a bridge to MyWhoosh on an Apple TV, an iPad or a PC. Also for Di2 levers
 - [Zwift Cog and Click with MyWhoosh](https://swiftclick.org/guides/zwift-cog-mywhoosh/): MyWhoosh says its virtual gears work with single-sprocket trainers; how to check yours, and how Swift Click adds the Click
 - [Virtual shifting in MyWhoosh](https://swiftclick.org/guides/mywhoosh-virtual-shifting/): every way to change gears (keyboard, touch screen, Link app, Zwift Click, Shimano Di2), and what to check when the effort doesn't change
-- [Zwift Click V1 with MyWhoosh](https://swiftclick.org/guides/zwift-click-v1-mywhoosh/): the original two-button Click
+- [Zwift Click V1 with MyWhoosh](https://swiftclick.org/guides/zwift-click-v1-mywhoosh/): only for the first Click, one round pod with + and −; how to tell it from a V2, and eight actions on two buttons
 - [Zwift Click with TrainingPeaks Virtual](https://swiftclick.org/guides/zwift-click-trainingpeaks-virtual/): pair through Direct Connect and choose TPV actions
 - [Shimano Di2 levers as a remote](https://swiftclick.org/guides/shimano-di2-remote-mywhoosh-tpv/): Buttons mode or D-Fly channels, for MyWhoosh, TPV and Incyclist
 - [Which riding apps work](https://swiftclick.org/guides/riding-apps-zwift-click-openbikecontrol/): MyWhoosh, TPV, Incyclist and others
 - [MyWhoosh junctions](https://swiftclick.org/guides/mywhoosh-junctions-zwift-click/): choose left, straight or right from the Click
-- [MyWhoosh ERG intensity](https://swiftclick.org/guides/mywhoosh-erg-intensity-zwift-click/): raise or lower a workout's intensity from the Click
+- [ERG in MyWhoosh](https://swiftclick.org/guides/mywhoosh-erg-intensity-zwift-click/): what the Intensity bar does, and how to raise or lower a workout's intensity from the Click or the Di2
 - [Record MyWhoosh, TPV and Incyclist rides](https://swiftclick.org/guides/record-mywhoosh-rides-zwift-click/): screenshots, recordings and the last 30 seconds
 - [Zwift Click with Incyclist](https://swiftclick.org/guides/zwift-click-incyclist/): pairing under Controller, gears, workout intensity (5 W per press outside a workout) and intervals
 - [MyWhoosh on Apple TV, iPad or Android](https://swiftclick.org/guides/zwift-click-mywhoosh-apple-tv/): Swift Click on an Android phone, a PC or a Mac near the bike sends gears over the home network; what works and what doesn't
@@ -43,7 +43,7 @@ Swift Click is completely free, with no limit: every feature, every button and e
 - [Music and video controls](https://swiftclick.org/guides/zwift-click-music-video-controls/): play / pause, tracks, volume, mute and video seeking for Spotify, YouTube or Netflix
 - [Double, long and hold presses](https://swiftclick.org/guides/zwift-click-double-long-press/): four actions per button, gesture timings, keeping gears instant
 - [Keyboard shortcuts and mouse clicks](https://swiftclick.org/guides/zwift-click-keyboard-shortcuts/): send any shortcut to the window in front, click where the pointer is or on a saved position
-- [Troubleshooting](https://swiftclick.org/guides/mywhoosh-zwift-click-troubleshooting/): Waiting for MyWhoosh, Click not found, gears not changing, Windows and Mac warnings
+- [Troubleshooting](https://swiftclick.org/guides/mywhoosh-zwift-click-troubleshooting/): Zwift Click and MyWhoosh not connecting, waiting for MyWhoosh, Click not found, gears not changing, Windows and Mac warnings
 
 ## Source and support
 
