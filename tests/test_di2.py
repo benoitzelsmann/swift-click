@@ -357,6 +357,58 @@ class ButtonModeTests(unittest.IsolatedAsyncioTestCase):
                 await link.connect_once()
             paired.assert_awaited_once()
 
+    async def refused_run(self, pairing, tries):
+        """run() against a Di2 that always refuses access, until it stops or has tried `tries` times."""
+        config = copy.deepcopy(DEFAULT)
+        config["di2"].update(address="AA:BB:CC:DD:EE:FF", name="RDR8150 1")
+        shared, events, _emitted = owner(config)
+        link = Di2Link(shared, PressRouter(AsyncMock(), shared.config))
+        client = FakeDi2()
+        client.start_notify = AsyncMock(side_effect=OSError("Protocol Error 0x05: Insufficient Authentication"))
+        links = []
+
+        async def search(selected, **_kwargs):
+            device = types.SimpleNamespace(address="AA:BB:CC:DD:EE:FF")
+            return device if selected(device, None) else None
+
+        class Session:
+            def __init__(self, *_args, **_kwargs):
+                links.append(self)
+
+            async def __aenter__(self):
+                return client
+
+            async def __aexit__(self, *exc):
+                return False
+        pause = asyncio.sleep
+        with patch.object(di2_module.BleakScanner, "find_device_by_filter", search), \
+             patch.object(di2_module, "BleakClient", Session), \
+             patch.object(di2_module, "pair", AsyncMock(return_value=pairing)) as paired, \
+             patch.object(di2_module.asyncio, "sleep", lambda _delay: pause(0)):
+            task = asyncio.create_task(link.run())
+            while not task.done() and len(links) <= tries:
+                await pause(0)
+            trouble, stopped = link.trouble, task.done()
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+        paired.assert_awaited_once()
+        return link, events, links, trouble, stopped
+
+    async def test_an_old_windows_pairing_stops_the_search_and_says_what_to_do(self):
+        link, events, links, _trouble, stopped = await self.refused_run("already", 5)
+        self.assertTrue(stopped)
+        self.assertEqual((len(links), link.problem), (2, "pairing"))
+        self.assertEqual(link.state, di2_module.OLD_PAIRING)
+        self.assertEqual(events[-1], "Di2 · " + di2_module.OLD_PAIRING)
+
+    async def test_access_refused_after_a_new_pairing_is_said_once_while_it_tries_again(self):
+        link, events, links, trouble, stopped = await self.refused_run("paired", 5)
+        self.assertFalse(stopped)
+        self.assertGreater(len(links), 5)
+        self.assertIsNone(link.problem)
+        self.assertEqual(trouble, di2_module.STILL_REFUSED)
+        self.assertEqual(events, ["Di2 · paired", "Di2 · " + di2_module.STILL_REFUSED])
+
     async def test_wired_unit_falls_back_to_dfly(self):
         config = copy.deepcopy(DEFAULT)
         config["di2"].update(address="AA:BB:CC:DD:EE:FF", name="EWWU111 1")

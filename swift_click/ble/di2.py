@@ -40,6 +40,10 @@ FRAME_LOG_LIMIT = 400
 MAX_LOGIN_REFUSALS = 3
 LOGIN_REFUSED = ("The Di2 refused the login · press the button on the rear derailleur, "
                  "check the passkey set in E-TUBE PROJECT, then click Connect")
+# Only the rider can remove a pairing Windows already has: asking again changes nothing.
+OLD_PAIRING = ("Windows kept an old pairing · remove the Di2 in Windows Settings › Bluetooth & devices, "
+               "then click Connect")
+STILL_REFUSED = "The Di2 still refuses access after pairing · trying again"
 SIDE_LABELS = {"left": "Left", "right": "Right"}
 SWITCH_LABELS = {"outer": "outer paddle", "inner": "inner paddle", "hood": "hood button"}
 
@@ -95,6 +99,7 @@ class Di2Link:
         self.last_pressed = ()
         self.connected_at = None
         self.paired_this_run = False
+        self.old_pairing = False  # Windows already had the pairing when this run asked for it.
         self.frames_logged = 0
 
     @property
@@ -171,7 +176,8 @@ class Di2Link:
                     self.event(str(exc))
                     return
                 except Exception as exc:
-                    trouble = radio.problem(exc)
+                    trouble = radio.problem(exc) or (STILL_REFUSED if self.paired_this_run and is_auth_error(exc)
+                                                     else None)
                     if trouble is None or trouble != self.trouble:  # Said once, not at every try.
                         self.event(trouble or ("The Di2 did not respond in time" if isinstance(exc, TimeoutError)
                                                else str(exc) or type(exc).__name__))
@@ -200,7 +206,8 @@ class Di2Link:
         address = self.settings["address"].upper()
 
         def selected(device, _advertisement):
-            self.trouble = None  # A device was heard: Bluetooth is on.
+            if self.trouble != STILL_REFUSED:
+                self.trouble = None  # A device was heard: Bluetooth is on.
             return device.address.upper() == address
         device = await BleakScanner.find_device_by_filter(selected, timeout=8)
         if device is None:
@@ -226,11 +233,17 @@ class Di2Link:
             except (etube.LoginError, asyncio.CancelledError):
                 raise
             except Exception as exc:
+                if is_auth_error(exc) and self.old_pairing:
+                    raise PairingError(OLD_PAIRING) from exc
                 if is_auth_error(exc) and not self.paired_this_run:
                     await self.pair(device.address)
                     raise Reconnect() from exc
                 raise
+            if self.old_pairing:
+                # That pairing works after all: a refusal later on starts again from here.
+                self.paired_this_run = self.old_pairing = False
             self.connected = True
+            self.trouble = None
             self.connected_at = time.time()
             self.state = "Di2 connected · waiting for button input"
             if mode == "buttons":
@@ -251,6 +264,7 @@ class Di2Link:
         result = await pair(address, self.settings["passkey"])
         if result == "system":
             raise PairingError(system_pairing_hint())
+        self.old_pairing = result == "already"
         self.event("paired" if result == "paired" else "already paired")
 
     async def read_text(self, client, characteristic):
