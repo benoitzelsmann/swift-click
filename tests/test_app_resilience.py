@@ -230,6 +230,20 @@ class ResilienceTests(unittest.TestCase):
                 start.assert_not_called()
         asyncio.run(scenario())
 
+    def test_a_second_start_speaks_the_language_chosen(self):
+        self.window.preferences.setValue("ui/language", "fr")
+        self.window.preferences.sync()
+        self.addCleanup(app.set_language, "en")
+        said = []
+        with patch("swift_click.system.mouse_controls.configure_dpi"), patch("swift_click.app.sys.platform", "linux"), \
+                patch("swift_click.app.RotatingFileHandler"), patch("swift_click.app.logging.basicConfig"), \
+                patch("swift_click.app.install_crash_logging"), patch("swift_click.app.QGuiApplication"), \
+                patch("swift_click.app.QApplication"), patch("swift_click.app.QLockFile") as lock, \
+                patch("swift_click.app.show_message", side_effect=lambda *texts: said.append(app.tr(texts[2]))):
+            lock.return_value.tryLock.return_value = False
+            app.run()
+        self.assertEqual(said, ["Swift Click est déjà ouvert. Retrouvez sa fenêtre ou son icône près de l’horloge."])
+
     def test_the_tray_icon_brings_the_window_forward(self):
         from PySide6.QtWidgets import QSystemTrayIcon
         with patch.object(QSystemTrayIcon, "isSystemTrayAvailable", return_value=True):

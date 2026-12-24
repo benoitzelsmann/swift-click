@@ -759,6 +759,8 @@ def run():
     qt.setStyleSheet(STYLE)
     instance_lock = QLockFile(str(config_dir() / "desktop.lock"))
     if not instance_lock.tryLock(100):
+        saved = QSettings(str(config_dir() / "interface.ini"), QSettings.Format.IniFormat).value("ui/language", "en")
+        set_language(saved if saved in ("en", "fr") else "en")
         show_message(
             None,
             "Swift Click",
