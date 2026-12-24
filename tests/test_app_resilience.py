@@ -163,6 +163,28 @@ class ResilienceTests(unittest.TestCase):
             window.load_networks()
             self.assertEqual(window.network.currentData(), "10.8.0.2")
 
+    def test_a_new_click_v1_shifts_up_and_down_at_once(self):
+        window = self.window
+        found = AsyncMock(return_value=[{"address": "E0:11:22:33:44:55", "model": "click_v1"}])
+        with patch.object(window.controller, "scan", found), patch.object(window.controller, "start"):
+            asyncio.run(window.connect_ble())
+        self.assertEqual((window.bindings["plus", "short"].action, window.bindings["minus", "short"].action),
+                         ("shift_up", "shift_down"))
+        # The page shows what is saved: the next change on it does not bring the old + back.
+        self.assertTrue(window.save_bindings())
+        self.assertEqual(window.controller.config["buttons"]["plus"]["short"], "shift_up")
+
+    def test_a_click_v1_saved_without_a_gear_up_is_repaired_at_the_next_start(self):
+        from swift_click.ui.profiles_view import ensure_profiles
+        window = self.window
+        window.controller.save(dict(window.controller.config, model="click_v1"))
+        ensure_profiles(window)
+        # Chosen by hand, never connected: nothing to repair yet.
+        self.assertEqual(window.controller.config["buttons"]["plus"]["short"], "media_play_pause")
+        window.controller.save(dict(window.controller.config, address="E0:11:22:33:44:55"))
+        ensure_profiles(window)
+        self.assertEqual(window.controller.config["buttons"]["plus"]["short"], "shift_up")
+
     def test_the_link_waits_for_its_network_rather_than_take_a_virtual_adapter(self):
         from types import SimpleNamespace as Adapter
         window = self.window

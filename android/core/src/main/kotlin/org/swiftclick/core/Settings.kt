@@ -63,7 +63,8 @@ class Settings private constructor(val json: JsonObject) {
                 if (root["version"]?.int() != 1) throw SettingsError("Unsupported backup version.")
                 root["configuration"] as? JsonObject ?: throw SettingsError("This file is not a valid Swift Click backup.")
             } else root
-            return validate(config)
+            val settings = validate(config)
+            return if (settings.address.isEmpty()) settings else settings.forModel(settings.model)
         }
 
         private fun JsonElement.str() = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
@@ -224,7 +225,25 @@ class Settings private constructor(val json: JsonObject) {
 
     fun withClick(address: String, model: String): Settings {
         require(model in Keys.MODELS)
-        return with("address" to JsonPrimitive(address), "model" to JsonPrimitive(model))
+        return with("address" to JsonPrimitive(address)).forModel(model)
+    }
+
+    /** profiles.py for_model: an untouched + shifts up on a Click V1, which has no other button for it. */
+    private fun forModel(model: String): Settings {
+        val result = with("model" to JsonPrimitive(model))
+        if (model != "click_v1" || (this.model == model && usesDi2)) return result
+        fun plus(place: Map<String, JsonElement>) = listOf("buttons", "enabled").associateWith { place.getValue(it).jsonObject.getValue("plus") }
+        val phone = defaults().let { it.with(*it.defaultsFor(RidingApp.MYWHOOSH).toList().toTypedArray()) }
+        // The computer's + also takes screenshots and saves the last 30 seconds.
+        val computer = phone.assign("plus", Gesture.DOUBLE, "capture_screenshot").assign("plus", Gesture.LONG, "capture_replay")
+        val untouched = listOf(plus(phone.json), plus(computer.json))
+        val shifting = plus(phone.with("model" to JsonPrimitive(model)).defaultsFor(RidingApp.MYWHOOSH))
+        fun repaired(place: JsonObject): JsonObject {
+            val down = bindingOf(place.getValue("buttons").jsonObject.getValue("minus").jsonObject[Gesture.SHORT.id])
+            if (down.action != "shift_down" || plus(place) !in untouched) return place
+            return JsonObject(place + shifting.mapValues { (part, value) -> JsonObject(place.getValue(part).jsonObject + ("plus" to value)) })
+        }
+        return Settings(repaired(result.json)).with("profiles" to JsonObject(result.obj("profiles").mapValues { repaired(it.value.jsonObject) }))
     }
 
     /** app.py choose_preferred_model: a fixed model is also the one shown; a saved controller of the other model is dropped. */

@@ -584,8 +584,10 @@ class MainWindow(QMainWindow):
                     raise ValueError(
                         "Multiple controllers found. Turn off the other controllers and try again."
                     )
-                config = dict(self.controller.config, address=results[0]["address"], model=results[0]["model"])
+                from swift_click.core import profiles
+                config = profiles.for_model(dict(self.controller.config, address=results[0]["address"]), results[0]["model"])
                 self.controller.save(config)
+                self.load_bindings()
             # The search can last: the rider may have put the Click aside since.
             if not uses_click(self.controller.config):
                 return

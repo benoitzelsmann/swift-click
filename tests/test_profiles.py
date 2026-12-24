@@ -47,6 +47,34 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual((start["buttons"]["plus"]["short"], start["buttons"]["minus"]["short"]), ("shift_up", "shift_down"))
         self.assertFalse(any(start["enabled"]["plus"][kind] for kind in ("double", "long", "hold")))
 
+    def test_a_click_v1_found_after_the_first_start_shifts_up_with_plus(self):
+        # The first configuration is made for a V2, before any controller is met.
+        config = validate(fresh())
+        config = profiles.create(config, "Rides", "mywhoosh")[0]
+        found = profiles.for_model(config, "click_v1")
+        self.assertEqual(found["model"], "click_v1")
+        for place in (found, *found["profiles"].values()):
+            self.assertEqual((place["buttons"]["plus"]["short"], place["buttons"]["plus"]["double"]), ("shift_up", "none"))
+            self.assertFalse(place["enabled"]["plus"]["double"])
+        self.assertEqual(config["buttons"]["plus"]["short"], "media_play_pause")  # The original is not changed.
+        self.assertEqual(validate(found), found)
+        # A V2 has Y and B to shift: its + keeps the music.
+        self.assertEqual(profiles.for_model(config, "click_v2_right"), config)
+
+    def test_plus_changed_by_the_rider_is_kept_on_a_click_v1(self):
+        config = validate(fresh())
+        music = copy.deepcopy(config)
+        music["buttons"]["minus"]["short"] = "media_next"
+        shortcut = copy.deepcopy(config)
+        shortcut["buttons"]["plus"]["double"] = "volume_mute"
+        switched_off = copy.deepcopy(config)
+        switched_off["enabled"]["plus"]["long"] = False
+        # Already riding with a V1 and a Di2, which shifts too: + may be left to the music on purpose.
+        both = dict(copy.deepcopy(config), model="click_v1", devices="both")
+        for case in (music, shortcut, switched_off, both):
+            self.assertEqual(profiles.for_model(case, "click_v1")["buttons"], case["buttons"])
+            self.assertEqual(profiles.for_model(case, "click_v1")["enabled"], case["enabled"])
+
     def test_di2_small_paddles_make_it_harder(self):
         # Right paddles shift; left ones set the app's intensity or difficulty (bike test, 2026-12-16).
         expected = {"mywhoosh": ("intensity_up", "intensity_down"),

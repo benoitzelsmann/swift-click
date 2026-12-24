@@ -268,5 +268,12 @@ def ensure_profiles(w):
             w.controller.save(profiles.activate(config, profiles.latest(config, riding_app.current())))
         except (OSError, ValueError):
             return
+    config = w.controller.config
+    # A Click V1 connected with 4.3 kept a + that does not shift up.
+    if config["address"] and (repaired := profiles.for_model(config, config["model"])) != config:
+        try:
+            w.controller.save(repaired)
+        except (OSError, ValueError):
+            return
     offer_navigation(w)
     w.profile_bar.reload()

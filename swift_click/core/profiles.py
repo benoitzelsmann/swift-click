@@ -13,7 +13,7 @@ import copy
 import uuid
 
 from swift_click.core import riding_app
-from swift_click.core.settings import action_id, active_keys, uses_click
+from swift_click.core.settings import action_id, active_keys, uses_click, uses_di2
 
 # English source of a built-in configuration's name, translated where it is shown.
 DEFAULT_LABEL = "Default"
@@ -85,6 +85,22 @@ def defaults(app, model="click_v2_right"):
         # The Click V1 only has + and −: both shift, on a single press.
         result["buttons"]["plus"] = copy.deepcopy(DEFAULT["buttons"]["plus"]) | {"short": "shift_up"}
         result["enabled"]["plus"] = copy.deepcopy(DEFAULT["enabled"]["plus"])
+    return result
+
+
+def for_model(config, model):
+    """config for the Click model just found. The first configuration is made for a V2, before any
+    controller is met: on a V1, an untouched + would play music, with no button left to shift up."""
+    result = dict(copy.deepcopy(config), model=model)
+    # A rider who already has a V1 and a Di2, which shifts too, may have left + to the music on purpose.
+    if model != "click_v1" or (config.get("model") == model and uses_di2(config)):
+        return result
+    old, new = defaults(riding_app.MYWHOOSH), defaults(riding_app.MYWHOOSH, model)  # + is the same for every app.
+    for place in (result, *result["profiles"].values()):
+        if (all(place[part]["plus"] == old[part]["plus"] for part in old)
+                and action_id(place["buttons"]["minus"]["short"]) == "shift_down"):
+            for part in new:
+                place[part]["plus"] = copy.deepcopy(new[part]["plus"])
     return result
 
 
