@@ -1,5 +1,6 @@
 package org.swiftclick.android.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -98,6 +99,7 @@ fun SwiftClickApp(session: RideSession, appearance: Appearance) {
             return@CompositionLocalProvider
         }
         var page by rememberSaveable { mutableIntStateOf(0) }
+        BackHandler(enabled = page != 0) { page = 0 }
         // While typing, the keyboard takes the place of the dock and the page bar.
         val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
         Column(Modifier.fillMaxSize().background(palette.canvas).imePadding()
