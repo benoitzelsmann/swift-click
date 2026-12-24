@@ -86,6 +86,13 @@ class SettingsTest {
         assertEquals("", settings.forgetClick().address)
     }
 
+    @Test fun aWiredDi2ShowsItsChannelsInButtonModeToo() {
+        val settings = Settings.defaults().withDevices("di2")
+        assertEquals(Keys.DI2_BUTTONS, settings.activeKeys())
+        assertEquals(Keys.DI2_CHANNELS, settings.activeKeys(wired = true))
+        assertEquals(Keys.DI2_CHANNELS, settings.withDi2(input = "dfly").activeKeys(wired = false))
+    }
+
     @Test fun eachAppGetsAReadyToRideConfiguration() {
         var settings = Settings.defaults().forApp(RidingApp.TPV)
         assertEquals("obc_camera", settings.binding("z", Gesture.SHORT).action)

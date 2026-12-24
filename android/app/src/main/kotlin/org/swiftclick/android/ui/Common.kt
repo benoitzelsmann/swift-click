@@ -212,7 +212,7 @@ private fun BaseButton(
         modifier.heightIn(min = 44.dp).clip(ButtonShape)
             .background(if (enabled) fill else p.disabledSurface)
             .border(1.dp, if (enabled) line else p.border, ButtonShape)
-            .clickable(enabled = enabled && !busy, onClick = onClick)
+            .clickable(enabled = enabled && !busy, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -341,7 +341,7 @@ fun Assignment(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
                dimmed: Boolean = false, warning: Boolean = false) {
     val p = palette
     Row(
-        modifier.heightIn(min = 38.dp).clip(RoundedCornerShape(9.dp)).background(p.subtle).clickable(onClick = onClick)
+        modifier.heightIn(min = 38.dp).clip(RoundedCornerShape(9.dp)).background(p.subtle).clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp),

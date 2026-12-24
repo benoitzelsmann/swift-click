@@ -88,6 +88,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
+import org.swiftclick.android.ble.Di2Link
 import org.swiftclick.android.ride.RideSession
 import org.swiftclick.core.Actions
 import org.swiftclick.core.Gesture
@@ -192,6 +193,7 @@ fun ButtonsPage() {
         chosen++
     }
 
+    val di2 by session.di2.status.collectAsStateWithLifecycle()
     val shown = when {
         settings.usesClick && settings.usesDi2 -> device
         settings.usesDi2 -> "di2"
@@ -206,7 +208,7 @@ fun ButtonsPage() {
                 leading = { Picture(if (it == "click") (if (settings.model == "click_v1") "click-v1.png" else "click-right.png") else if (palette.dark) "di2-lever-dark.png" else "di2-lever.png", Modifier.size(24.dp)) }) { device = it }
         }
 
-        val keys = settings.activeKeys()
+        val keys = settings.activeKeys(wired = Di2Link.wiredUnit(di2.firmware, settings.di2Name))
         if (keys.isEmpty()) {
             Muted(tr("Choose a controller on the Controller page."))
             return@Page
@@ -316,7 +318,7 @@ private const val DI2_H = 610f
 private fun Di2Map(side: String?, part: String?, lit: Set<String>, choose: (String, String) -> Unit) {
     val p = palette
     Card(padding = androidx.compose.foundation.layout.PaddingValues(vertical = 14.dp, horizontal = 12.dp), spacing = 10.dp) {
-        BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(DI2_W / DI2_H)) {
+        BoxWithConstraints(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 460.dp).fillMaxWidth().aspectRatio(DI2_W / DI2_H)) {
             val w = maxWidth
             val h = maxHeight
             Picture(if (p.dark) "di2-levers-dark.png" else "di2-levers.png", Modifier.fillMaxSize())

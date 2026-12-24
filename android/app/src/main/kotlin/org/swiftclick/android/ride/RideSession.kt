@@ -224,9 +224,10 @@ class RideSession(context: Context) {
         val withClick = current.usesClick && current.address.isNotEmpty()
         val withDi2 = current.usesDi2 && current.di2Address.isNotEmpty()
         if (!withClick && !withDi2) {
-            throw IllegalStateException(if (current.usesClick) "Find and select the right controller before connecting"
+            throw IllegalStateException(if (current.usesClick) "Find your controller first, on the Controller page"
                 else "Find the Di2 before connecting")
         }
+        lastCommand.value = Command()
         active.value = true
         server.start(app)
         if (withClick) click.start()

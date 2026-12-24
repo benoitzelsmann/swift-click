@@ -62,7 +62,8 @@ class Di2Link(private val session: RideSession, val router: PressRouter) {
         job?.cancelAndJoin()
         job = null
         releaseAll()
-        status.update { it.copy(running = false, connected = false, state = "Disconnected") }
+        // Why it gave up stays on the card: the passkey can only be changed once the session has stopped.
+        status.update { it.copy(running = false, connected = false, state = if (it.problem == null) "Disconnected" else it.state) }
     }
 
     private suspend fun run() {

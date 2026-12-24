@@ -65,7 +65,9 @@ fun RidingAppPage() {
         Choices(listOf("phone" to tr("On this phone"), "other" to tr("On another device")), host,
             leading = { Icon(if (it == "phone") Icons.Outlined.PhoneAndroid else Icons.Outlined.Devices, null,
                 Modifier.size(20.dp), tint = if (it == host) p.accent else p.muted) }) { session.appHost = it }
-        Muted(named(tr(if (host == "phone") "Taps, junctions and ERG then work on this phone's screen."
+        // Junctions and ERG are MyWhoosh's only.
+        if (host != "phone" || app == RidingApp.MYWHOOSH) Muted(named(tr(
+            if (host == "phone") "Taps, junctions and ERG then work on this phone's screen."
             else "Same Wi-Fi as this phone: no need for Swift Click on the computer.")), small = true)
 
         Card(live = connected) {

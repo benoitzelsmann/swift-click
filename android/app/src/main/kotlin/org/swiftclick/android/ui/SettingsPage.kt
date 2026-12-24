@@ -270,6 +270,7 @@ private fun ScreenActionsCard() {
         Granted(tr("Video seek"), media, tr("Allow")) {
             open(Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
+        if (!media) Muted(tr("Video seek needs what Android calls notification access. Swift Click uses it only to find the video being played; it does not read your notifications."), small = true)
         if (!touch || !media) Muted(tr("If Android says the setting is restricted: App info › ⋮ › Allow restricted settings, then try again."), small = true)
         val positions = settings.positions().filter { it.device == Settings.ANDROID_SCREEN }
         if (positions.isNotEmpty()) {

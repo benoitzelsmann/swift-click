@@ -45,6 +45,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import org.swiftclick.android.ble.Di2Link
 import org.swiftclick.android.ble.Found
 import org.swiftclick.android.ble.LinkStatus
 import org.swiftclick.android.ride.RideSession
@@ -92,8 +93,10 @@ fun ControllerPage() {
     val di2 by session.di2.status.collectAsStateWithLifecycle()
     val events by session.events.collectAsStateWithLifecycle()
     var refused by remember { mutableStateOf<String?>(null) }
-    val refusedText = tr("Swift Click needs the Nearby devices permission to find and connect controllers")
-    val withBluetooth = rememberWithBluetooth { refused = refusedText }
+    val refusedText = tr("Swift Click needs the Nearby devices permission to find controllers. " +
+        "If Android no longer asks, allow it in App info › Permissions.")
+    val askBluetooth = rememberWithBluetooth { refused = refusedText }
+    val withBluetooth: (() -> Unit) -> Unit = { action -> askBluetooth { refused = null; action() } }
 
     Page(tr("Controller")) {
         Question(tr("Which controller do you use?"))
@@ -130,6 +133,7 @@ fun ControllerPage() {
 
         if (settings.usesDi2) {
             val saved = settings.di2Address.isNotEmpty()
+            val channels = settings.di2Channels(wired = Di2Link.wiredUnit(di2.firmware, settings.di2Name))
             DeviceCard(
                 picture = if (p.dark) "di2-levers-dark.png" else "di2-levers.png",
                 title = "Shimano Di2",
@@ -143,8 +147,8 @@ fun ControllerPage() {
                 withBluetooth = withBluetooth,
                 wide = true,
                 forgetLabel = tr("Forget this Di2"),
-                guide = if (settings.di2Input == "dfly") DFLY_GUIDE else DI2_GUIDE,
-                note = tr(if (settings.di2Input == "buttons") "Button mode" else "D-Fly channels"),
+                guide = if (channels) DFLY_GUIDE else DI2_GUIDE,
+                note = tr(if (channels) "D-Fly channels" else "Button mode"),
             ) {
                 SettingRow(tr("How the Di2 sends its buttons")) {
                     Choices(listOf("buttons" to tr("Button mode"), "dfly" to tr("D-Fly channels")), settings.di2Input,
@@ -156,7 +160,7 @@ fun ControllerPage() {
                 if (settings.di2Input == "buttons") {
                     var passkey by remember(settings.di2Passkey) { mutableStateOf(settings.di2Passkey) }
                     OutlinedTextField(
-                        value = passkey, enabled = !active, singleLine = true,
+                        value = passkey, enabled = !active, singleLine = true, isError = !Etube.validPasskey(passkey),
                         onValueChange = { text ->
                             passkey = text.filter(Char::isDigit).take(6)
                             if (Etube.validPasskey(passkey)) session.save { it.withDi2(passkey = passkey) }
@@ -225,7 +229,7 @@ private fun DeviceCard(
                 Text(title, style = MaterialTheme.typography.titleLarge, color = p.text)
                 StateText(
                     tr(when {
-                        status.connected || active || status.running -> status.state
+                        status.connected || status.running || (saved && (active || status.problem != null)) -> status.state
                         saved -> "Not connected"
                         else -> "No controller chosen yet"
                     }),
@@ -257,7 +261,7 @@ private fun DeviceCard(
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             options()
             if (saved) SecondaryButton(forgetLabel, { forget(); tray = false }, enabled = !active, danger = true)
-            if (active) Muted(tr("Disconnect to change these settings."), small = true)
+            if (active) Muted(tr("Stop the session to change these settings."), small = true)
         }
         if (showGuide) GuideDialog(guide) { showGuide = false }
 
