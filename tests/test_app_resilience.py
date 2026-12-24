@@ -130,6 +130,22 @@ class ResilienceTests(unittest.TestCase):
             window.tick()
             refresh.assert_called_once()
 
+    def test_the_cards_say_that_bluetooth_is_off(self):
+        window = self.window
+        config = dict(window.controller.config, devices="both")
+        window.controller.save(config)
+        for link, details in ((window.controller, window.ble_details), (window.controller.di2, window.di2_details)):
+            link.trouble = "Bluetooth is off · turn it on"
+            window.refresh()
+            self.assertEqual(details.text(), "Bluetooth is off · turn it on")
+            self.assertTrue(details.isVisibleTo(window))
+            window.change_language("fr")
+            self.assertEqual(details.text(), "Bluetooth désactivé · activez-le")
+            window.change_language("en")
+            link.trouble = None
+            window.refresh()
+            self.assertEqual(details.text(), "")
+
     def test_the_chosen_adapter_survives_a_refresh(self):
         from types import SimpleNamespace as Adapter
         window = self.window

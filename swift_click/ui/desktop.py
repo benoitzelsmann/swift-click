@@ -1912,7 +1912,7 @@ def refresh_ui(w):
     w.ble_details.setText(
         "   ·   ".join(filter(None, (w.controller.oad_status, battery)))
         if status["connected"]
-        else ""
+        else w.controller.trouble or ""
     )
     w.ble_details.setVisible(bool(w.ble_details.text()))
     busy = status["running"] or status["connected"]

@@ -1,10 +1,54 @@
 import asyncio
 import copy
 import time
+import types
 import unittest
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
+
+from bleak.exc import BleakBluetoothNotAvailableError, BleakBluetoothNotAvailableReason
 
 from swift_click.ble.controller import BATTERY_CHAR, DEFAULT, WRITE_CHAR, Controller, validate
+
+
+def bluetooth_off(*_args, **_kwargs):
+    raise BleakBluetoothNotAvailableError("Bluetooth radio is not powered on. Turn on Bluetooth and try again.",
+                                          BleakBluetoothNotAvailableReason.POWERED_OFF)
+
+
+class BluetoothOffTests(unittest.IsolatedAsyncioTestCase):
+    async def test_the_search_says_so_in_words(self):
+        controller = Controller(AsyncMock())
+        with patch("swift_click.ble.controller.BleakScanner.discover", bluetooth_off):
+            for scan in (controller.scan, controller.di2.scan):
+                with self.assertRaises(RuntimeError) as raised:
+                    await scan()
+                self.assertEqual(str(raised.exception), "Bluetooth is off · turn it on")
+
+    async def test_both_links_say_it_once_and_search_again_once_it_is_on(self):
+        controller = Controller(AsyncMock())
+        controller.config["address"] = controller.config["di2"]["address"] = "AA:BB:CC:DD:EE:FF"
+        for link in (controller, controller.di2):
+            tries = []
+
+            async def search(selected, **_kwargs):
+                tries.append(selected)
+                if len(tries) < 4:
+                    bluetooth_off()
+                # On again, and some other device is heard.
+                selected(types.SimpleNamespace(address="11:22:33:44:55:66"), types.SimpleNamespace(manufacturer_data={}))
+                await asyncio.Event().wait()
+            controller.events.clear()
+            with patch("swift_click.ble.controller.BleakScanner.find_device_by_filter", search), \
+                    patch("swift_click.ble.radio.RETRY_S", .001):
+                link.start()
+                while len(tries) < 3:
+                    await asyncio.sleep(0)
+                self.assertEqual((link.state, link.trouble), ("Bluetooth is off · turn it on",) * 2)
+                while len(tries) < 4:
+                    await asyncio.sleep(0)
+                self.assertIsNone(link.trouble)
+                await controller.stop()
+            self.assertEqual([text.endswith("Bluetooth is off · turn it on") for text in controller.events], [True])
 
 
 class BleSessionTests(unittest.IsolatedAsyncioTestCase):

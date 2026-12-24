@@ -32,6 +32,7 @@ from swift_click.core import riding_app
 from swift_click.core.paths import config_dir, install_root
 from swift_click.mywhoosh.ride_bar import ACTIONS as RIDE_BUTTONS
 from swift_click.system.media_controls import MEDIA_KEYS, send_media_key
+from swift_click.ble import radio
 from swift_click.ble.oad import cancel_session, image_status, open_session
 from swift_click.core.settings import (
     ACTIONS,
@@ -312,6 +313,7 @@ class Controller:
             self.config["di2"]["address"] = ""
             self.event("Di2 saved on another system: find it again")
         self.state = "Ready · click Connect"
+        self.trouble = None  # Why no link is possible for now, shown on the card.
         self.connected = False
         self.model = self.config.get("model", "click_v2_right")
         self.left_pod_seen = False
@@ -479,7 +481,8 @@ class Controller:
 
         self.left_pod_seen records a locked Click V2 left pod so the caller can
         explain why it was not offered."""
-        found = await BleakScanner.discover(timeout=5, return_adv=True)
+        with radio.in_words():
+            found = await BleakScanner.discover(timeout=5, return_adv=True)
         preferred = self.config.get("preferred_model", "auto")
         results = []
         self.left_pod_seen = False
@@ -548,10 +551,11 @@ class Controller:
         try:
             while True:
                 try:
-                    self.state = "Connecting Bluetooth…"
+                    self.state = self.trouble or "Connecting Bluetooth…"
                     # A fresh scan avoids stale Windows GATT device handles.
                     found = {}
                     def selected(device, advertisement):
+                        self.trouble = None  # A device was heard: Bluetooth is on.
                         if device.address.upper() != self.config["address"].upper():
                             return False
                         found["kind"] = (advertisement.manufacturer_data.get(ZWIFT_COMPANY, b"")[:1] or b"\0")[0]
@@ -615,16 +619,20 @@ class Controller:
                 except asyncio.CancelledError:
                     raise
                 except Exception as exc:
-                    self.event("Bluetooth did not respond in time" if isinstance(exc, TimeoutError)
-                               else str(exc) or type(exc).__name__)
+                    trouble = radio.problem(exc)
+                    if trouble is None or trouble != self.trouble:  # Said once, not at every try.
+                        self.event(trouble or ("Bluetooth did not respond in time" if isinstance(exc, TimeoutError)
+                                               else str(exc) or type(exc).__name__))
+                    self.trouble = trouble
                 finally:
                     self.connected = False
                     self.oad_status = ""
                     self.router.reset()
-                self.state = "Searching for the controller · press a button if it is asleep"
-                await asyncio.sleep(.5)
+                self.state = self.trouble or "Searching for the controller · press a button if it is asleep"
+                await asyncio.sleep(radio.RETRY_S if self.trouble else .5)
         finally:
             self.connected = False
+            self.trouble = None
             self.router.reset()
 
     def set_maintenance(self, enabled):

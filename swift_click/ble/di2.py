@@ -21,7 +21,7 @@ from collections import deque
 
 from bleak import BleakClient, BleakScanner
 
-from swift_click.ble import etube
+from swift_click.ble import etube, radio
 from swift_click.ble.pairing import PairingError, is_auth_error, pair, system_pairing_hint
 from swift_click.core.settings import enabled_gestures
 
@@ -90,6 +90,7 @@ class Di2Link:
         self.firmware = None
         self.battery = None
         self.problem = None
+        self.trouble = None  # Why no link is possible for now, while it keeps trying.
         self.last_input = None
         self.last_pressed = ()
         self.connected_at = None
@@ -108,7 +109,8 @@ class Di2Link:
         self.owner.event("Di2 · " + text)
 
     async def scan(self, timeout=5):
-        found = await BleakScanner.discover(timeout=timeout, return_adv=True)
+        with radio.in_words():
+            found = await BleakScanner.discover(timeout=timeout, return_adv=True)
         return [{"address": device.address,
                  "name": (advertisement.local_name or device.name or "Di2").strip()}
                 for device, advertisement in found.values() if is_di2(device, advertisement)]
@@ -169,17 +171,22 @@ class Di2Link:
                     self.event(str(exc))
                     return
                 except Exception as exc:
-                    message = ("The Di2 did not respond in time" if isinstance(exc, TimeoutError)
-                               else str(exc) or type(exc).__name__)
-                    self.event(message)
+                    trouble = radio.problem(exc)
+                    if trouble is None or trouble != self.trouble:  # Said once, not at every try.
+                        self.event(trouble or ("The Di2 did not respond in time" if isinstance(exc, TimeoutError)
+                                               else str(exc) or type(exc).__name__))
+                    self.trouble = trouble
+                    if trouble:
+                        delay = radio.RETRY_S
                 finally:
                     self.connected = False
                     self.release_all()
                 if self.problem is None:
-                    self.state = "Searching for the Di2 · press a shifter to wake it"
+                    self.state = self.trouble or "Searching for the Di2 · press a shifter to wake it"
                 await asyncio.sleep(delay)
         finally:
             self.connected = False
+            self.trouble = None
             self.release_all()
 
     def release_all(self):
@@ -189,9 +196,13 @@ class Di2Link:
         self.dfly_held.clear()
 
     async def connect_once(self):
-        self.state = "Connecting to the Di2…"
+        self.state = self.trouble or "Connecting to the Di2…"
         address = self.settings["address"].upper()
-        device = await BleakScanner.find_device_by_filter(lambda d, _a: d.address.upper() == address, timeout=8)
+
+        def selected(device, _advertisement):
+            self.trouble = None  # A device was heard: Bluetooth is on.
+            return device.address.upper() == address
+        device = await BleakScanner.find_device_by_filter(selected, timeout=8)
         if device is None:
             raise RuntimeError("Di2 not found · press a shifter to wake it")
         disconnected = asyncio.Event()
@@ -426,7 +437,7 @@ class Di2Link:
     def status(self):
         return {"connected": self.connected, "state": self.state, "running": self.running,
                 "mode": self.mode, "input": self.settings["input"], "firmware": self.firmware,
-                "battery": self.battery, "problem": self.problem, "name": self.settings["name"],
+                "battery": self.battery, "problem": self.problem, "trouble": self.trouble, "name": self.settings["name"],
                 "address": self.settings["address"], "last_input": self.last_input,
                 "pressed": list(self.router.held), "last_pressed": list(self.last_pressed),
                 "seen": sorted(self.buttons.seen)}

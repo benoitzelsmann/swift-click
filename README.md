@@ -240,6 +240,7 @@ swift_click/                    the application · run it with  python -m swift_
 │   ├── di2.py                  Shimano Di2 link: finds the derailleur, button mode or D-Fly, routes presses
 │   ├── etube.py                Di2 protocol: E-TUBE login, button and D-Fly frames, write guard (no Bleak)
 │   ├── pairing.py              Bluetooth pairing with the Di2 passkey (Windows)
+│   ├── radio.py                Bluetooth off, missing or not allowed, said in words
 │   └── oad.py                  optional keep-awake session for the right Click V2 1.2.0
 ├── obc/                        the riding app link (OpenBikeControl)
 │   ├── server.py               network service announced by mDNS; sends each app the buttons it takes
