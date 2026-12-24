@@ -6,6 +6,8 @@
   "Ready · tap Connect": "Prêt · touchez Démarrer",
   "Pairing with the Di2 could not start · pair it in Android's Bluetooth settings with its passkey": "L’appairage du Di2 n’a pas démarré · appairez-le dans les réglages Bluetooth d’Android avec son code",
   "Pairing with the Di2 failed · check its passkey (000000 unless you changed it in E-TUBE) and try again": "L’appairage du Di2 a échoué · vérifiez son code (000000 sauf si vous l’avez changé dans E-TUBE) et réessayez",
+  "Android kept an old pairing": "Android a gardé un ancien appairage",
+  "remove the Di2 in Android's Bluetooth settings, then stop and start the session": "supprimez le Di2 dans les réglages Bluetooth d’Android, puis arrêtez et redémarrez la séance",
   "Turn Bluetooth on": "Activez le Bluetooth",
   "Bluetooth is off": "Le Bluetooth est désactivé",
   "Bluetooth scan failed (error {code})": "La recherche Bluetooth a échoué (erreur {code})",

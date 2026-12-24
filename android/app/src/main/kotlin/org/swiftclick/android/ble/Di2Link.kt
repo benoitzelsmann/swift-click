@@ -36,6 +36,7 @@ class Di2Link(private val session: RideSession, val router: PressRouter) {
     private val dfly = Etube.DflyDecoder()
     private val dflyHeld = mutableSetOf<String>()
     private var pairedThisRun = false
+    private var oldPairing = false  // Android already had the pairing when this run asked for it.
     private var framesLogged = 0
 
     val running get() = job?.isActive == true
@@ -52,6 +53,7 @@ class Di2Link(private val session: RideSession, val router: PressRouter) {
         if (settings.di2Address.isEmpty()) throw IllegalStateException("Find the Di2 before connecting")
         if (running) return
         pairedThisRun = false
+        oldPairing = false
         status.value = LinkStatus(running = true, state = "Connecting to the Di2…")
         job = session.scope.launch { run() }
     }
@@ -140,14 +142,21 @@ class Di2Link(private val session: RideSession, val router: PressRouter) {
             try {
                 if (mode == "buttons") openButtonMode(gatt) else gatt.subscribe(Etube.DFLY_SWITCH)
             } catch (e: GattError) {
+                if (e.isAuthError && oldPairing) throw PairingError(OLD_PAIRING)
                 if (e.isAuthError && !pairedThisRun) {
                     pairedThisRun = true
                     status.update { it.copy(state = "Pairing with the Di2…") }
                     val result = pair(session.context, seen.device, settings.di2Passkey)
                     event(if (result == "paired") "paired" else "already paired")
+                    oldPairing = result != "paired"
                     throw Reconnect()
                 }
                 throw e
+            }
+            if (oldPairing) {
+                // That pairing works after all: a refusal later on starts again from here.
+                pairedThisRun = false
+                oldPairing = false
             }
             status.update { it.copy(connected = true, connectedAt = System.currentTimeMillis(), state = "Di2 connected · waiting for button input") }
             event(if (mode == "buttons") "button mode on, firmware ${firmware ?: "unknown"} · shifting resumes when Swift Click disconnects"
@@ -338,6 +347,10 @@ class Di2Link(private val session: RideSession, val router: PressRouter) {
         private const val MAX_LOGIN_REFUSALS = 3
         const val LOGIN_REFUSED = "The Di2 refused the login · press the button on the rear derailleur, " +
             "check the passkey set in E-TUBE PROJECT, then stop and start the session"
+
+        /** Only the rider can remove it: asking again changes nothing. */
+        const val OLD_PAIRING = "Android kept an old pairing · remove the Di2 in Android's Bluetooth settings, " +
+            "then stop and start the session"
 
         fun isDi2(seen: Seen): Boolean {
             val name = (seen.name ?: "").trim().uppercase()

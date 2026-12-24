@@ -22,8 +22,10 @@ import org.junit.Test
 import org.mockito.Mockito.mock
 import org.swiftclick.android.ride.RideSession
 import org.swiftclick.core.Etube
+import org.swiftclick.core.I18n
 import org.swiftclick.core.PressRouter
 import org.swiftclick.core.Settings
+import java.io.File
 import java.util.UUID
 
 /** Pairing with the Di2, whose E-TUBE service only answers a paired phone. */
@@ -119,6 +121,22 @@ class Di2PairingTest {
         di2.start()
         advanceTimeBy(8_000)
         assertEquals(2, connections)
+    }
+
+    @Test fun aDi2ThatForgotThePhoneStopsWithAdvice() = runTest {
+        bond = BluetoothDevice.BOND_BONDED
+        val di2 = di2 { answer -> answer(0x05) }
+        di2.start()
+        advanceTimeBy(60_000)
+        assertEquals(2, nonceReads)
+        assertEquals("pairing", di2.status.value.problem)
+        assertEquals("Android kept an old pairing · remove the Di2 in Android's Bluetooth settings, then stop and start the session",
+            di2.status.value.state)
+        val french = I18n(File("../../swift_click/resources/locales/fr.json").readText(), File("src/main/assets/android-fr.json").readText())
+        french.enabled = true
+        assertEquals("Android a gardé un ancien appairage · supprimez le Di2 dans les réglages Bluetooth d’Android, " +
+            "puis arrêtez et redémarrez la séance", french.tr(di2.status.value.state))
+        assertFalse(di2.status.value.running)
     }
 
     private companion object {
