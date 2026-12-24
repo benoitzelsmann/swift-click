@@ -168,7 +168,8 @@ class Di2Link(private val session: RideSession, val router: PressRouter) {
 
     private suspend fun openButtonMode(gatt: Gatt) {
         // E-TUBE PROJECT's order: read the challenge, subscribe to the verdicts, then write.
-        val nonce = gatt.read(Etube.AUTH_NONCE)
+        // Not paired yet, Android pairs during this first protected read: the rider needs time to type the passkey.
+        val nonce = gatt.read(Etube.AUTH_NONCE, timeoutMs = if (gatt.paired) 5000 else PAIRING_TIMEOUT_MS)
         gatt.subscribe(Etube.AUTH_CONTROL)
         val (first, second) = Etube.loginFrames(nonce, settings.di2Passkey)
         status.update { it.copy(state = "Logging in to the Di2…") }
@@ -328,6 +329,7 @@ class Di2Link(private val session: RideSession, val router: PressRouter) {
         private const val TAG = "SwiftClick"
         private val NAME_PREFIXES = listOf("RDR", "EWWU")
         private val EXCLUDED_PREFIXES = listOf("FCR")
+        private const val PAIRING_TIMEOUT_MS = 60_000L
         private const val REPLY_TIMEOUT_MS = 3000L
         private const val CLOSE_TIMEOUT_MS = 3000L  // The operation under way may take one of them to end.
         private const val OPENER_TIMEOUT_MS = 12_000L  // Its pauses add up to about 6 s.

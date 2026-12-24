@@ -131,6 +131,7 @@ class Gatt private constructor(val device: BluetoothDevice) {
         }
     }
 
+    val paired get() = device.bondState == BluetoothDevice.BOND_BONDED
     val isConnected get() = connected.isCompleted && !disconnected.isCompleted
 
     fun has(uuid: String) = find(uuid) != null
