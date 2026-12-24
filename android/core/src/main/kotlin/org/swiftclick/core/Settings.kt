@@ -211,11 +211,14 @@ class Settings private constructor(val json: JsonObject) {
     /** How long a direction (Move left / right) is pressed on a single press. */
     val pressMs get() = obj("navigation")["press_ms"]?.jsonPrimitive?.intOrNull ?: 500
 
-    fun di2Keys() = if (di2Input == "dfly") Keys.DI2_CHANNELS else Keys.DI2_BUTTONS
+    /** Whether the Di2 sends D-Fly channels: a [wired] unit does whatever the setting says. */
+    fun di2Channels(wired: Boolean) = wired || di2Input == "dfly"
+    fun di2Keys(wired: Boolean = false) = if (di2Channels(wired)) Keys.DI2_CHANNELS else Keys.DI2_BUTTONS
     fun modelKeys() = Keys.MODELS[model] ?: Keys.RIGHT
 
     /** Every key whose presses Swift Click currently listens to. */
-    fun activeKeys() = (if (usesClick) modelKeys() else emptyList()) + (if (usesDi2) di2Keys() else emptyList())
+    fun activeKeys(wired: Boolean = false) =
+        (if (usesClick) modelKeys() else emptyList()) + (if (usesDi2) di2Keys(wired) else emptyList())
 
     fun withDevices(devices: String): Settings {
         require(devices in DEVICES)

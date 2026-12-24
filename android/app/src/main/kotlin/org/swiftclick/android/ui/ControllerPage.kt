@@ -45,6 +45,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import org.swiftclick.android.ble.Di2Link
 import org.swiftclick.android.ble.Found
 import org.swiftclick.android.ble.LinkStatus
 import org.swiftclick.android.ride.RideSession
@@ -130,6 +131,7 @@ fun ControllerPage() {
 
         if (settings.usesDi2) {
             val saved = settings.di2Address.isNotEmpty()
+            val channels = settings.di2Channels(wired = Di2Link.wiredUnit(di2.firmware, settings.di2Name))
             DeviceCard(
                 picture = if (p.dark) "di2-levers-dark.png" else "di2-levers.png",
                 title = "Shimano Di2",
@@ -143,8 +145,8 @@ fun ControllerPage() {
                 withBluetooth = withBluetooth,
                 wide = true,
                 forgetLabel = tr("Forget this Di2"),
-                guide = if (settings.di2Input == "dfly") DFLY_GUIDE else DI2_GUIDE,
-                note = tr(if (settings.di2Input == "buttons") "Button mode" else "D-Fly channels"),
+                guide = if (channels) DFLY_GUIDE else DI2_GUIDE,
+                note = tr(if (channels) "D-Fly channels" else "Button mode"),
             ) {
                 SettingRow(tr("How the Di2 sends its buttons")) {
                     Choices(listOf("buttons" to tr("Button mode"), "dfly" to tr("D-Fly channels")), settings.di2Input,
