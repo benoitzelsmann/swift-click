@@ -23,7 +23,12 @@ the Google Play Store: download the APK from the
    and download **SwiftClick-&lt;version&gt;-Android.apk**.
 2. Open the downloaded file. Android asks to allow your browser (or the Files app) to install
    unknown apps: allow it, go back and choose **Install**.
-3. If Google Play Protect warns that the app is unknown, choose **More details → Install anyway**.
+3. If Google Play Protect warns that the app is unknown, choose **More details → Install anyway**
+   when it is offered. In some countries, Play Protect refuses apps downloaded with a browser that
+   ask for accessibility access, which Swift Click uses for its screen actions: the installation
+   then stops there.
+   On a Samsung phone, **Auto Blocker** may stop the installation: turn it off in **Settings →
+   Security and privacy → Auto Blocker**, install Swift Click, then turn it on again.
    The APK is signed by the project; you can compare its SHA-256 with the
    `SwiftClick-<version>-Android-SHA256SUMS.txt` file of the same release.
 4. Open Swift Click and choose your language and the app you ride with. The first time you tap
@@ -31,7 +36,8 @@ the Google Play Store: download the APK from the
    session).
 
 **Updates.** **Help → Check for updates** tells you when a new version is out. Download the new
-APK and install it over the old one: your settings are kept.
+APK and install it over the old one: your settings are kept. On a Samsung phone, Auto Blocker may
+stop an update too: turn it off for the time of the installation.
 
 ## Two ways to ride
 
