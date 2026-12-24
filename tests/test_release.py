@@ -139,6 +139,13 @@ class PublicConsistencyTests(unittest.TestCase):
             text = re.sub(r"^```.*?^```|`[^`\n]*`", "", page.read_text(encoding="utf8"), flags=re.DOTALL | re.MULTILINE)
             self.assertNotIn("<version>", text, page.name)
 
+    def test_site_names_the_timings_button_and_the_checksum_file(self):
+        for page in sorted((ROOT / "site").glob("**/*.html")):
+            text = page.read_text(encoding="utf8")
+            for old in ("Gesture timings", "Durées des gestes", "checksum is listed in the release notes",
+                        "SHA-256 figure dans les notes de version"):
+                self.assertNotIn(old, text, page)
+
     def test_faq_markup_only_asks_visible_questions(self):
         for page in sorted((ROOT / "site").glob("**/*.html")):
             text = page.read_text(encoding="utf8")
