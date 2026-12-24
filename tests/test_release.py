@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from release import artifacts
 from release.artifacts import verify_payload
 from release.prepare import version_tuple
 
@@ -58,6 +59,20 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(notices_dir("win32", "C:/App/SwiftClick.exe", True), Path("C:/App/notices"))
         self.assertEqual(notices_dir("darwin", "/Applications/Swift Click.app/Contents/MacOS/SwiftClick", True),
                          Path("/Applications/Swift Click.app/Contents/Resources/notices"))
+
+    def test_checksum_file_has_unix_line_endings(self):
+        # With a carriage return, sha256sum -c looks for a file whose name ends with it.
+        version = (ROOT / "VERSION").read_text().strip()
+        with tempfile.TemporaryDirectory() as temporary, \
+             patch.object(artifacts, "ROOT", Path(temporary)), patch.object(artifacts, "verify_payload"), \
+             patch("builtins.print"):
+            (Path(temporary) / "VERSION").write_text(version)
+            dist = Path(temporary) / "dist"
+            dist.mkdir()
+            (dist / f"SwiftClick-{version}-Setup.exe").write_bytes(b"installer")
+            artifacts.record()
+            sums = (dist / f"SwiftClick-{version}-SHA256SUMS.txt").read_bytes()
+        self.assertTrue(sums.endswith(f"  SwiftClick-{version}-Setup.exe\n".encode()), sums)
 
     def test_installer_closes_the_main_window_and_not_the_badge(self):
         # Windows without a title of their own, such as the capture badge, are named "Swift Click".
