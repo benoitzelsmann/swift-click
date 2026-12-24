@@ -61,6 +61,19 @@ class IntensityVisionTests(unittest.TestCase):
             self.assertAlmostEqual(found["down"][0], 100 + 37 * scale, delta=4 * scale)
             self.assertAlmostEqual(found["up"][0], 100 + 399 * scale, delta=4 * scale)
 
+    def test_finds_the_bar_in_a_small_window(self):
+        # The thin strokes of the signs lose their full white there.
+        from PySide6.QtCore import Qt
+        for width, height in ((1280, 720), (1366, 768)):
+            for x, y in ((1400, 500), (1407, 505), (1413, 561), (1450, 560)):
+                view = view_with_bar(x, y).scaled(width, height, Qt.AspectRatioMode.IgnoreAspectRatio,
+                                                  Qt.TransformationMode.SmoothTransformation)
+                with self.subTest(size=(width, height), at=(x, y)):
+                    found = buttons(view, height)
+                    self.assertEqual(set(found), {"down", "up"})
+                    self.assertAlmostEqual(found["down"][0], (x + 37) * width / 1920, delta=4)
+                    self.assertAlmostEqual(found["up"][0], (x + 399) * width / 1920, delta=4)
+
     def test_plus_joined_to_the_bar_over_a_bright_sky_is_found(self):
         # Cut from a rider's 1920 × 1080 capture: the see-through bar takes the buttons'
         # purple over the sky, joins the + into one wide shape, and the sky touches its edge.

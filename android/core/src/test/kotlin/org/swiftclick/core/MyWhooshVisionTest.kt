@@ -143,6 +143,17 @@ class MyWhooshVisionTest {
         }
     }
 
+    @Test fun findsTheBarInASmallWindow() {
+        // The thin strokes of the signs lose their full white there.
+        for (height in listOf(720, 768)) for ((x, y) in listOf(1400 to 500, 1407 to 505, 1413 to 561, 1450 to 560)) {
+            val scale = height / 1080.0
+            val found = Intensity.findButtons(pixels(scaled(viewWithBar(x, y), scale)), height)
+            assertEquals("$height $x $y", setOf("down", "up"), found.keys)
+            assertTrue(abs(found.getValue("down").first - (x + 37) * scale) <= 4)
+            assertTrue(abs(found.getValue("up").first - (x + 399) * scale) <= 4)
+        }
+    }
+
     @Test fun noBarNoButtons() {
         assertEquals(emptyMap<String, Any>(), Intensity.findButtons(pixels(image("junction-two.png")), 1080))
         assertEquals(emptyMap<String, Any>(), Intensity.findButtons(pixels(filled(1920, 1080, 0xFF443862.toInt())), 1080))

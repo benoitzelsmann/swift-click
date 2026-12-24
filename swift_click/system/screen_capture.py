@@ -24,6 +24,8 @@ REPLAY_FPS = 30
 # The replay is kept at 720p: about 120 MB of memory for 30 seconds.
 REPLAY_SIZE = (1280, 720)
 REPLAY_QUALITY = 82
+# Full-size frames waiting for the worker, at most: a PC too slow to keep up loses some of them.
+REPLAY_WAITING = 4
 RECORD_FPS = 30
 KINDS = {"screenshot": "Screenshot", "recording": "Recording", "replay": "Replay"}
 KEEPING = "Keeping the last 30 seconds"
@@ -579,6 +581,9 @@ class CaptureService:
         now = time.monotonic()
         self.latest = frame
         if not self.replay.wants(now) or not frame.isValid():
+            return
+        kept = self.replay.frames
+        if len(kept) >= REPLAY_WAITING and not kept[-REPLAY_WAITING][1].done():
             return
         try:
             image = frame_image(frame)

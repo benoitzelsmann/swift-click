@@ -23,6 +23,8 @@ PAGE_BACKGROUND = .2
 # A region reaching the window's edge and covering this share of it is ground the page is built
 # on (a side panel), like the background.
 GROUND = .03
+# Every channel of the background of MyWhoosh's own pages is above this (229 and more on captures).
+PALE = 215
 # Sizes in interface units: pixels of a 1920-wide MyWhoosh window.
 SMALLEST = (40, 34)
 # Letters of a title read as boxes are no taller than this (interface pixels).
@@ -65,8 +67,8 @@ class Page:
     def __getattr__(self, name):
         # The page is read the first time what is on it is asked for: comparing two pictures
         # (has the list stopped?) needs only the pixels, and reading takes far longer.
-        if name in ("is_menu", "elements", "ride") and "is_menu" not in self.__dict__:
-            self.is_menu, self.elements, self.ride = False, [], False
+        if name in ("is_menu", "elements", "ride", "background") and "is_menu" not in self.__dict__:
+            self.is_menu, self.elements, self.ride, self.background = False, [], False, (0, 0, 0)
             read_page(self)
             return getattr(self, name)
         raise AttributeError(name)
@@ -200,6 +202,7 @@ def read_page(page):
     behind = row_colours(page, regions, background)
     colours = region_colours(page, regions, edge)
     base = [sum(c[k] for c in behind.values()) / max(1, len(behind)) for k in range(3)]
+    page.background = tuple(base)
     # Pale shapes drawn on the background from the window's edge are background too.
     grounds = {label for label in sizes if label == background or label in edge and (
         sizes[label] >= GROUND * gw * gh or min(colours[label]) >= 170 and all(abs(colours[label][k] - base[k]) <= 50 for k in range(3)))}
@@ -286,6 +289,12 @@ def read_page(page):
     kept += [box for box in corner if not any(overlap(other, box) > .8 for other in kept)]
     page.elements = sorted((Element(*page.to_screen(*box[:4]), colour=mean_colour(page, box[:4])) for box in kept),
                            key=lambda e: (e.top, e.left))
+
+
+def pale(page):
+    """Whether the page has the pale background of MyWhoosh's menus. A clear sky is as plain as a
+    page: without the Menu button to tell a ride, its gears and junctions would go to a menu."""
+    return page.is_menu and min(page.background) >= PALE
 
 
 def lettering(box, boxes, unit):

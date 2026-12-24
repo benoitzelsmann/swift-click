@@ -213,7 +213,8 @@ object Intensity {
         val mx = (x1 - x0) / 8
         val my = (y1 - y0) / 8
         for (y in max(0, y0 + my) until min(p.height, y1 - my)) for (x in max(0, x0 + mx) until min(p.width, x1 - mx)) {
-            if (p.b(x, y) >= 200 && p.g(x, y) >= 200 && p.r(x, y) >= 200) {
+            // Softer than white: in a small window the thin strokes blend with the button.
+            if (p.b(x, y) >= 160 && p.g(x, y) >= 160 && p.r(x, y) >= 160) {
                 count++
                 minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
             }
