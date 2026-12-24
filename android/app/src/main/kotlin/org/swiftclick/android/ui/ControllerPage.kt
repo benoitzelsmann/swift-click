@@ -160,7 +160,7 @@ fun ControllerPage() {
                 if (settings.di2Input == "buttons") {
                     var passkey by remember(settings.di2Passkey) { mutableStateOf(settings.di2Passkey) }
                     OutlinedTextField(
-                        value = passkey, enabled = !active, singleLine = true,
+                        value = passkey, enabled = !active, singleLine = true, isError = !Etube.validPasskey(passkey),
                         onValueChange = { text ->
                             passkey = text.filter(Char::isDigit).take(6)
                             if (Etube.validPasskey(passkey)) session.save { it.withDi2(passkey = passkey) }
