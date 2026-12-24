@@ -62,12 +62,14 @@ class Announcer(private val context: Context, private val log: (String) -> Unit)
             Log.i(TAG, "NsdManager refused $type: ${e.message}")
             return false
         }
+        // Known before Android confirms, so a stop in the meantime withdraws it too.
+        listener = registration
         val registered = withTimeoutOrNull(5000) { result.await() }
         if (registered == null) {
+            listener = null
             runCatching { nsd.unregisterService(registration) }
             return false
         }
-        listener = registration
         this.name = registered
         log("Advertising $registered ($type) on port $port")
         return true
