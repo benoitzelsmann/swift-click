@@ -117,6 +117,22 @@ class PublicConsistencyTests(unittest.TestCase):
             for found in re.findall(r'"softwareVersion": "([^"]+)"', text):
                 self.assertEqual(found, version, page)
 
+    def test_release_notes_link_what_is_online_with_the_tag(self):
+        # The website is deployed last: during the beta its new pages answer 404.
+        version = (ROOT / "VERSION").read_text().strip()
+        blob = "https://github.com/benoitzelsmann/swift-click/blob/main/"
+        for name in (f"{version}.md", f"{version}-beta.md"):
+            text = (ROOT / "docs/release-notes" / name).read_text(encoding="utf8")
+            links = re.findall(r"\]\((https?://[^)]+)\)", text)
+            self.assertEqual([link for link in links if "swiftclick.org/" in link], [], name)
+            for link in links:
+                if link.startswith(blob):
+                    path, _, anchor = link.removeprefix(blob).partition("#")
+                    headings = re.findall(r"^#+ (.+)$", (ROOT / path).read_text(encoding="utf8"), re.MULTILINE)
+                    slugs = {re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-") for title in headings}
+                    self.assertTrue(not anchor or anchor in slugs, link)
+            self.assertRegex(text, r"Before going back to 4\.3 [^\n]*#going-back-to-an-earlier-version\)", name)
+
     def test_faq_markup_only_asks_visible_questions(self):
         for page in sorted((ROOT / "site").glob("**/*.html")):
             text = page.read_text(encoding="utf8")
