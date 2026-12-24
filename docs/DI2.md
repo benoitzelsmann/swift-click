@@ -86,8 +86,8 @@ Bluetooth & devices, choose the Di2 and **Remove device** (on a Mac, forget it i
   sends a different message. Try D-Fly, and run the diagnostic below.
 - **The derailleur does not shift**: expected in button mode while connected. Click **Disconnect**, or
   switch to D-Fly. Closing Swift Click also ends it: it sends E-TUBE PROJECT's closing command first.
-  If Swift Click could not send it (a crash, the PC switched off, Bluetooth lost), connect to the bike
-  once with E-TUBE PROJECT and leave it: the derailleur shifts again.
+  If Swift Click could not send it (a crash, the PC switched off or gone to sleep, Bluetooth lost),
+  connect to the bike once with E-TUBE PROJECT and leave it: the derailleur shifts again.
 
 ## Help check the buttons: the diagnostic tool
 
