@@ -106,7 +106,13 @@ class ScreenRecorder(private val context: Context, private val problem: (String)
         val surface = codec.createInputSurface()
         codec.start()
         granted.registerCallback(object : MediaProjection.Callback() {
-            override fun onStop() { if (projection === granted) release() }
+            // Android ended it: the screen was locked, or the rider stopped it from the status bar.
+            override fun onStop() {
+                if (projection !== granted) return
+                val cut = _recording.value
+                release()
+                if (cut) problem("The screen video stopped: allow it again")
+            }
         }, Handler(worker.looper))
         display = granted.createVirtualDisplay("Swift Click", width, height, context.resources.displayMetrics.densityDpi,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, surface, null, null)
