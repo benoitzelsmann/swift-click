@@ -19,8 +19,13 @@ of a public repository shows its author email.
 1. Set `VERSION` (three integers) and write `docs/release-notes/<VERSION>-beta.md`; its text must
    contain "Swift Click <VERSION>".
 2. Update the documentation and screenshots (`tools/render_public.py` writes `docs/images`).
-3. Commit, push `main` and wait for **Verify Swift Click** to pass.
-4. Tag and push: `git tag v<VERSION> && git push origin v<VERSION>`.
+3. Commit, then push the release branch, not `main` yet: `main` carries the README that announces the
+   version. Run **Actions → Release → Run workflow** on that branch: it builds and tests everything
+   without publishing. In its **SwiftClick-Android** artifact, the APK must not be named
+   `-unsigned.apk`: that means the signing secrets are missing.
+4. Push `main`, wait for **Verify Swift Click** to pass, and check that every link in the notes opens.
+   The website is deployed last, so link the pages of `docs/` on GitHub instead of new website pages.
+5. Tag and push: `git tag v<VERSION> && git push origin v<VERSION>`.
 
 The **Release** workflow checks that the tag matches `VERSION`, builds the three platforms, installs,
 upgrades and uninstalls an isolated Windows copy, verifies every checksum and publishes
@@ -30,7 +35,9 @@ An unsigned Windows build gets a line saying so in the notes. A tag push fails i
 signing secrets are missing (see [Android signing key](#android-signing-key)).
 
 A prerelease is never marked latest, so the app's **Check for updates** (which reads
-`releases/latest`) does not offer it.
+`releases/latest`) does not offer it. The README and the Android guide link to the latest release
+too: until the promotion they lead to the previous version, which for 5.0.0 has no APK. Try the
+files, then promote the same day.
 
 ## Make it stable
 
@@ -54,7 +61,9 @@ in Partner Center (see [MICROSOFT_STORE.md](MICROSOFT_STORE.md)). Each submissio
 
 ## Replace a release that nobody should keep
 
-A published version is not rebuilt in place. If a release must be redone, delete it and its tag
+A published version is not rebuilt in place. As soon as someone may have downloaded it, publish the
+next patch version instead (5.0.1 after 5.0.0): the update check compares version numbers only, so a
+second 5.0.0 would never be offered to them. If nobody has downloaded it, delete the release and its tag
 on GitHub (Releases → the release → Delete, then `git push origin :refs/tags/v<VERSION>`), then tag
 the corrected commit again.
 
