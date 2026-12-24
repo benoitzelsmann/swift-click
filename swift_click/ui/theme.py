@@ -148,7 +148,7 @@ QPushButton#danger:hover { border-color:@danger; background:@surface; }
 QPushButton#danger:disabled { color:@disabled; background:@disabled_surface; border-color:@border; }
 QPushButton#quiet { border:1px solid transparent; background:transparent; color:@muted; padding:4px 8px; }
 QPushButton#quiet:hover { background:@hover; color:@text; }
-QPushButton#assignment { background:@subtle; border:1px solid transparent; border-radius:9px; padding:5px 9px; font-weight:500; min-height:16px; }
+QPushButton#assignment { background:@subtle; border:1px solid transparent; border-radius:9px; padding:3px 9px; font-weight:500; min-height:16px; }
 QPushButton#assignment:hover { border-color:@accent; background:@surface; }
 QPushButton#choice, QPushButton#chip { background:@subtle; border:1px solid transparent; border-radius:10px; padding:8px 16px; }
 QPushButton#choice:hover, QPushButton#chip:hover { border-color:@strong_border; background:@subtle; }

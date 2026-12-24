@@ -12,7 +12,7 @@ from unittest.mock import AsyncMock, patch
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor, QFontDatabase, QPalette
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QScrollArea
+from PySide6.QtWidgets import QApplication, QScrollArea, QStyle, QStyleOptionButton
 
 from swift_click.app import STYLE, MainWindow
 from swift_click.ble.controller import ASSIGNABLE, Controller
@@ -979,6 +979,21 @@ class DesktopTests(unittest.TestCase):
             self.assertLessEqual(card.mapTo(self.window, card.rect().bottomRight()).x(), self.window.width())
         bar = self.window.pages.widget(PAGE_BUTTONS).horizontalScrollBar()
         self.assertEqual(bar.maximum(), 0)
+
+    def test_action_names_are_not_cut_below_the_line(self):
+        # A name is drawn inside the padding: with less room than its line, the g lost its tail.
+        for width, height in ((1040, 740), (760, 620)):
+            self.window.resize(width, height)
+            show_page(self.window, PAGE_BUTTONS)
+            self.qt.processEvents()
+            for _, field in self.window.editor.gesture_rows.values():
+                if not field.isVisible():
+                    continue
+                option = QStyleOptionButton()
+                field.initStyleOption(option)
+                room = field.style().subElementRect(QStyle.SubElement.SE_PushButtonContents, option, field)
+                lines = field.text().count("\n") + 1
+                self.assertGreaterEqual(room.height(), lines * field.fontMetrics().height(), field.text())
 
     def test_standard_window_frame_and_controls_survive_resizing(self):
         flags = self.window.windowFlags()
