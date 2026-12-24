@@ -8,7 +8,7 @@ Click V1 (+ and −, firmware 1.1.0 or later) and Shimano Di2 levers (see [Shima
 
 ## Windows
 
-**SwiftClick-<version>-Setup.exe** includes the app, Python and its libraries, Qt
+**SwiftClick-&lt;version&gt;-Setup.exe** includes the app, Python and its libraries, Qt
 Multimedia included for screenshots and recordings: nothing else is needed. It
 installs offline on Windows 10 22H2 or Windows 11 x64 with an Intel or AMD processor.
 Windows ARM is not supported.
@@ -37,7 +37,7 @@ settings** (**Settings → Settings backup**).
 
 ## Android
 
-**SwiftClick-<version>-Android.apk** runs on phones and tablets with Android 12 or newer.
+**SwiftClick-&lt;version&gt;-Android.apk** runs on phones and tablets with Android 12 or newer.
 Download it on the phone, open it and allow your browser to install unknown apps when Android
 asks; if Google Play Protect warns about an unknown app, choose **More details → Install
 anyway** when it is offered. In some countries, Play Protect refuses apps downloaded with a
@@ -50,7 +50,7 @@ device), screen actions and long rides with the screen off.
 
 ## Mac (Apple Silicon)
 
-**SwiftClick-<version>-macOS-arm64.dmg** runs on Macs with M1 or later and macOS 13
+**SwiftClick-&lt;version&gt;-macOS-arm64.dmg** runs on Macs with M1 or later and macOS 13
 or newer. Intel Macs are not supported.
 
 1. Open the .dmg and drag Swift Click to Applications.

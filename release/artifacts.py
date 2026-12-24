@@ -84,7 +84,7 @@ def record(signed=False):
     (directory / f"SwiftClick-{version}-release.json").write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf8")
     (directory / f"SwiftClick-{version}-SHA256SUMS.txt").write_text(
-        f"{digest}  {installer.name}\n", encoding="utf8")
+        f"{digest}  {installer.name}\n", encoding="utf8", newline="\n")
     print(f"Paquet vérifié : {installer.name} ({installer.stat().st_size:,} octets)")
 
 
