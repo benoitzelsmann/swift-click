@@ -137,12 +137,12 @@ class MainWindow(QMainWindow):
             self.tray = QSystemTrayIcon(self.windowIcon(), self)
             self.tray.setToolTip("Swift Click")
             menu = QMenu(self)
-            menu.addAction(tr("Show"), self.showNormal)
+            menu.addAction(tr("Show"), self.bring_forward)
             menu.addAction(tr("Quit"), self.close)
             self.tray.setContextMenu(menu)
             self.tray.activated.connect(
                 lambda reason: (
-                    self.showNormal()
+                    self.bring_forward()
                     if reason == QSystemTrayIcon.ActivationReason.DoubleClick
                     else None
                 )
@@ -161,6 +161,13 @@ class MainWindow(QMainWindow):
             QTimer.singleShot(0, lambda: self.launch(self.start_link()))
         elif self.controller.config.get("auto_connect"):
             QTimer.singleShot(0, lambda: self.connect_devices(saved_only=True))
+
+    def bring_forward(self):
+        """In front of the other windows, at the size it had: showNormal() alone does neither."""
+        self.setWindowState(self.windowState() & ~Qt.WindowState.WindowMinimized)
+        self.show()
+        self.raise_()
+        self.activateWindow()
 
     def capture_changed(self):
         """Recording started or stopped: red dot on the tray icon, Stop button in the header."""

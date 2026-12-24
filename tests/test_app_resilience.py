@@ -230,6 +230,30 @@ class ResilienceTests(unittest.TestCase):
                 start.assert_not_called()
         asyncio.run(scenario())
 
+    def test_the_tray_icon_brings_the_window_forward(self):
+        from PySide6.QtWidgets import QSystemTrayIcon
+        with patch.object(QSystemTrayIcon, "isSystemTrayAvailable", return_value=True):
+            window = MainWindow(auto_start=False)
+        try:
+            window.timer.stop()
+            window.link_timer.stop()
+            for show in (window.tray.contextMenu().actions()[0].trigger,
+                         lambda: window.tray.activated.emit(QSystemTrayIcon.ActivationReason.DoubleClick)):
+                for hide in (window.showMaximized, window.showMinimized):
+                    window.showMaximized()
+                    hide()
+                    with patch.object(window, "raise_") as raised, patch.object(window, "activateWindow") as activated:
+                        show()
+                    self.assertTrue(window.isMaximized())
+                    self.assertFalse(window.isMinimized())
+                    raised.assert_called_once()
+                    activated.assert_called_once()
+        finally:
+            window.closing = True
+            window.tray.hide()
+            window.hide()
+            window.deleteLater()
+
     def test_unhandled_errors_reach_the_log(self):
         hooks = sys.excepthook, threading.excepthook
         try:
