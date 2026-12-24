@@ -110,6 +110,25 @@ class EtubeTest {
         assertEquals(false, Etube.decodeButtonFrame(hex("33411801e5e4e43501ff"))!!.second["hood"])
     }
 
+    @Test fun leversOnHigherNumbers() {
+        // The presses captured above, from levers the derailleur numbers 2 or more.
+        for (number in listOf(2, 3, 7)) {
+            assertEquals("right" to mapOf("outer" to true, "inner" to false, "hood" to false),
+                Etube.decodeButtonFrame(frame(number, 0x05, 0xE4, 0xE4, 0xF5)))
+            assertEquals("left" to mapOf("outer" to false, "inner" to false, "hood" to true),
+                Etube.decodeButtonFrame(frame(number, 0xE2, 0xE3, 0xE5, 0x14)))
+            // Functions that tell nothing: no guess between left and right.
+            assertNull(Etube.decodeButtonFrame(frame(number, 0x01, 0xE1, 0xE0, 0xE0)))
+        }
+        // 0 and 1 stay left and right whatever the functions.
+        assertEquals("left", Etube.decodeButtonFrame(frame(0, 0x05, 0xE4, 0xE4, 0xF5))!!.first)
+        assertEquals("right", Etube.decodeButtonFrame(frame(1, 0x02, 0xE3, 0xE5, 0xF4))!!.first)
+        val state = Etube.ButtonState()
+        assertEquals(setOf("di2_right_outer"), state.feed(frame(2, 0x05, 0xE4, 0xE4, 0xF5)))
+        assertEquals(setOf("di2_right_outer", "di2_left_inner"), state.feed(frame(3, 0xE2, 0x03, 0xE5, 0xF4)))
+        assertEquals(setOf("di2_left_inner"), state.feed(frame(2, 0x25, 0xE4, 0xE4, 0xF5)))
+    }
+
     @Test fun otherFramesIgnored() {
         for (other in listOf(ByteArray(0), hex("3341"), hex("33412201031100"), hex("250005"),
             frame(2, 0xE0, 0xE0, 0xE0, 0xE0).let { it.copyOf(it.size - 2) }, frame(2, 0, 0, 0, 0))) {

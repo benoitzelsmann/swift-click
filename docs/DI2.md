@@ -82,8 +82,11 @@ Bluetooth & devices, choose the Di2 and **Remove device** (on a Mac, forget it i
   the rear derailleur to wake it, check the passkey set in E-TUBE PROJECT, then click **Connect**. If it
   keeps happening, use D-Fly, which needs no login.
 - **Pairing needed**: pair the Di2 in the system's Bluetooth settings with its passkey, then connect again.
-- **Connected but no button input**: you are probably on a wired 11-speed system, or your firmware
-  sends a different message. Try D-Fly, and run the diagnostic below.
+- **Connected but no button input**: you are probably on a wired 11-speed system, or on a 12-speed one
+  whose levers are connected by cable, or your firmware sends a different message. Try D-Fly, and run
+  the diagnostic below.
+- **Left and right are swapped** in button mode: some bikes number their levers the other way round.
+  Assign the actions the other way round on **Buttons**.
 - **The derailleur does not shift**: expected in button mode while connected. Click **Disconnect**, or
   switch to D-Fly. Closing Swift Click also ends it: it sends E-TUBE PROJECT's closing command first.
   If Swift Click could not send it (a crash, the PC switched off or gone to sleep, Bluetooth lost),

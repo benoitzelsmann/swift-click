@@ -143,6 +143,23 @@ class ButtonFrameTests(unittest.TestCase):
         self.assertTrue(decode_button_frame(bytes.fromhex("33411801e5e4e45501ff"))[1]["hood"])
         self.assertFalse(decode_button_frame(bytes.fromhex("33411801e5e4e43501ff"))[1]["hood"])
 
+    def test_levers_on_higher_numbers(self):
+        # The presses captured above, from levers the derailleur numbers 2 or more.
+        for number in (2, 3, 7):
+            self.assertEqual(decode_button_frame(frame(number, 0x05, 0xE4, 0xE4, 0xF5)),
+                             ("right", {"outer": True, "inner": False, "hood": False}))
+            self.assertEqual(decode_button_frame(frame(number, 0xE2, 0xE3, 0xE5, 0x14)),
+                             ("left", {"outer": False, "inner": False, "hood": True}))
+            # Functions that tell nothing: no guess between left and right.
+            self.assertIsNone(decode_button_frame(frame(number, 0x01, 0xE1, 0xE0, 0xE0)))
+        # 0 and 1 stay left and right whatever the functions.
+        self.assertEqual(decode_button_frame(frame(0, 0x05, 0xE4, 0xE4, 0xF5))[0], "left")
+        self.assertEqual(decode_button_frame(frame(1, 0x02, 0xE3, 0xE5, 0xF4))[0], "right")
+        state = ButtonState()
+        self.assertEqual(state.feed(frame(2, 0x05, 0xE4, 0xE4, 0xF5)), {"di2_right_outer"})
+        self.assertEqual(state.feed(frame(3, 0xE2, 0x03, 0xE5, 0xF4)), {"di2_right_outer", "di2_left_inner"})
+        self.assertEqual(state.feed(frame(2, 0x25, 0xE4, 0xE4, 0xF5)), {"di2_left_inner"})
+
     def test_other_frames_ignored(self):
         for other in (b"", bytes.fromhex("3341"), bytes.fromhex("33412201031100"),
                       bytes.fromhex("250005"), frame(2, 0xE0, 0xE0, 0xE0, 0xE0)[:-2], frame(2, 0, 0, 0, 0)):

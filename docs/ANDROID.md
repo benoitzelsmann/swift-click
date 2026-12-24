@@ -40,8 +40,12 @@ On the **Riding app** page, *Where does the app run?*
 ### On another device
 
 MyWhoosh, TPV or Incyclist runs on a computer, a tablet or a TV on the same Wi-Fi as the phone.
-The phone takes the place of Swift Click on the computer: there is nothing to install on the
+The phone takes the place of Swift Click on the computer: there is no Swift Click to install on the
 other device. This is the way to use a Zwift Click with MyWhoosh on an Apple TV or an iPad.
+
+On a Windows PC, MyWhoosh itself may ask to install its connection service or Bonjour: accept, then
+close and restart MyWhoosh. Use your home Wi-Fi: guest networks and phone hotspots often keep the two
+devices from seeing each other.
 
 Gears, steering and the riding app's other buttons go over the network; music and video
 actions work on the phone. Taps, junctions, ERG intensity and captures need the riding app on
@@ -112,7 +116,8 @@ configuration from the controller are computer actions. A backup restored from a
 The ride runs as a session with a notification (**Stop the session** ends it). In
 **Settings → Battery**, tap **Allow** to turn battery optimisation off for Swift Click, so Android
 doesn't stop a ride with the screen off; on Samsung phones, also leave Swift Click out of
-*Sleeping apps*. If Android closes Swift Click anyway, a **Session ended** notification says so: open it
+*Sleeping apps*. On Xiaomi, Redmi and similar phones, also let it start by itself (*Autostart* or
+*Background autostart* in the phone's settings). If Android closes Swift Click anyway, a **Session ended** notification says so: open it
 and start riding again.
 
 When you stop, the session shows *Disconnecting…* until the controllers are let go (a few seconds, up

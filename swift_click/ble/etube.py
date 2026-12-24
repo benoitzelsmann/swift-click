@@ -107,6 +107,8 @@ SWITCH_SETTING_PREFIX = bytes.fromhex("00134120")
 SIDES = DI2_SIDES
 SWITCHES = ("outer", "inner", None, "hood")
 assert set(SWITCHES) - {None} == set(DI2_SWITCHES)
+# The functions of a lever's two paddles in those captures (low five bits of their switch bytes).
+PADDLE_FUNCTIONS = {frozenset((2, 3)): "left", frozenset((4, 5)): "right"}
 CHANNEL_KEYS = DI2_CHANNEL_KEYS
 BUTTON_FRAME = bytes.fromhex("334118")
 SWITCH_IDLE, SWITCH_RELEASED, SWITCH_ABSENT = 0xE0, 0x20, 0xFF
@@ -242,6 +244,14 @@ def guard_write(characteristic, data):
 
 # --- Button mode ---
 
+def lever_side(frame):
+    """The lever of a button frame, else None. The derailleur can number a lever 2 or more:
+    its paddles then tell the side, as long as they keep Shimano's usual functions."""
+    if frame[3] < len(SIDES):
+        return SIDES[frame[3]]
+    return PADDLE_FUNCTIONS.get(frozenset(value & 0x1F for value in frame[4:6]))
+
+
 def decode_button_frame(frame):
     """(side, {switch: pressed}) for a 33 41 18 frame on PCE_RESPONSE, else None.
 
@@ -252,7 +262,8 @@ def decode_button_frame(frame):
     frame = bytes(frame)
     if len(frame) < 4 + len(SWITCHES) or not frame.startswith(BUTTON_FRAME):
         return None
-    if frame[3] >= len(SIDES):
+    side = lever_side(frame)
+    if side is None:
         return None
     states = {}
     for switch, value in zip(SWITCHES, frame[4:4 + len(SWITCHES)]):
@@ -260,7 +271,7 @@ def decode_button_frame(frame):
             continue
         state = value & 0xE0
         states[switch] = state not in (SWITCH_IDLE, SWITCH_RELEASED)
-    return SIDES[frame[3]], states
+    return side, states
 
 
 class ButtonState:

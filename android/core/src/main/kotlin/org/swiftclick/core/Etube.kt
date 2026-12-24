@@ -71,6 +71,8 @@ object Etube {
     /** Switch bytes in a button frame; the third byte (satellite switches) is not used. */
     val SWITCHES = listOf("outer", "inner", null, "hood")
     val BUTTON_FRAME = hex("334118")
+    /** The functions of a lever's two paddles (low five bits of their switch bytes). */
+    private val PADDLE_FUNCTIONS = mapOf(setOf(2, 3) to "left", setOf(4, 5) to "right")
     private const val SWITCH_IDLE = 0xE0
     private const val SWITCH_RELEASED = 0x20
     private const val SWITCH_ABSENT = 0xFF
@@ -131,8 +133,7 @@ object Etube {
      */
     fun decodeButtonFrame(frame: ByteArray): Pair<String, Map<String, Boolean>>? {
         if (frame.size < 4 + SWITCHES.size || !frame.startsWith(BUTTON_FRAME)) return null
-        val side = frame[3].toInt() and 0xFF
-        if (side >= Keys.DI2_SIDES.size) return null
+        val side = leverSide(frame) ?: return null
         val states = linkedMapOf<String, Boolean>()
         SWITCHES.forEachIndexed { index, switch ->
             val value = frame[4 + index].toInt() and 0xFF
@@ -140,8 +141,16 @@ object Etube {
             val state = value and 0xE0
             states[switch] = state != SWITCH_IDLE && state != SWITCH_RELEASED
         }
-        return Keys.DI2_SIDES[side] to states
+        return side to states
     }
+
+    /**
+     * The lever of a button frame, else null. The derailleur can number a lever 2 or more: its paddles
+     * then tell the side, as long as they keep Shimano's usual functions.
+     */
+    private fun leverSide(frame: ByteArray): String? =
+        Keys.DI2_SIDES.getOrNull(frame[3].toInt() and 0xFF)
+            ?: PADDLE_FUNCTIONS[setOf(frame[4].toInt() and 0x1F, frame[5].toInt() and 0x1F)]
 
     /** Pressed Di2 keys across both levers, updated one button frame at a time. */
     class ButtonState {
