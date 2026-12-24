@@ -19,6 +19,11 @@ Installed apps. The installer is not code-signed: if Windows SmartScreen warns,
 choose **More info → Run anyway**. Compare the installer's SHA-256 with the
 SHA256SUMS.txt file of the same release if you want to check it.
 
+If Windows Firewall asks about Swift Click, allow it on **private networks**: a riding app
+on another device connects to it. If you refused, allow it in Windows Security → Firewall
+& network protection → **Allow an app through firewall**. Your home network must also be
+set to *Private* in Windows Settings → Network & internet.
+
 The installation is per user and does not require administrator rights. Its default
 folder is `%LOCALAPPDATA%\Programs\Swift Click`. Settings, backups and logs are
 stored separately in `%LOCALAPPDATA%\SwiftClick`. Each Windows account has its own
@@ -74,6 +79,8 @@ To uninstall, quit Swift Click and move it from Applications to the Trash.
    handlebar icon and accept with **YES**. If MyWhoosh reports *Dircon Service
    Unavailable*, accept the service installation, restart MyWhoosh and connect again.
    In TrainingPeaks Virtual, open the pairing screen and choose **Swift Click**.
+   With the app on another device, use your home Wi-Fi: guest networks and phone hotspots
+   often keep devices from seeing each other.
 4. Assign your buttons on **Buttons**.
 
 The left-hand Click V2 is not supported: it stays locked until the Zwift app has it
