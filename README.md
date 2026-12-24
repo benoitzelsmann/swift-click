@@ -55,7 +55,7 @@ Each button recognises four gestures — five buttons on the Click V2, two on th
 | **Long** | Press held past 650 ms | Next / previous track |
 | **Hold** (*Continuous hold* in the app) | Held past 1.5 s, repeats while held | Volume, lateral move, video seek |
 
-Only **Simple** is active by default, so each press reacts instantly. Choose **Manage presses** on the Buttons page: a check box appears next to every gesture, tick the ones you want, then choose **Done**. Timings are adjustable under **Gesture timings**, below the button editor.
+Only **Simple** is active by default, so each press reacts instantly. Choose **Manage presses** on the Buttons page: a check box appears next to every gesture, tick the ones you want, then choose **Done**. Timings are adjustable under **Timings**, beside **Manage presses**.
 
 To assign an action, click the gesture's slot on the diagram and pick a category (the riding app's, named **MyWhoosh** or **TPV**; **Media**, **Mouse**, **Routines**, **Keyboard** or **Capture**), then the action. With a Click V1 the diagram shows its photo with **+** above and **−** below. Switching between Click V1 and Click V2 keeps every assignment; **+** is shared by both.
 
