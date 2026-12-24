@@ -137,12 +137,12 @@ class MainWindow(QMainWindow):
             self.tray = QSystemTrayIcon(self.windowIcon(), self)
             self.tray.setToolTip("Swift Click")
             menu = QMenu(self)
-            menu.addAction(tr("Show"), self.showNormal)
+            menu.addAction(tr("Show"), self.bring_forward)
             menu.addAction(tr("Quit"), self.close)
             self.tray.setContextMenu(menu)
             self.tray.activated.connect(
                 lambda reason: (
-                    self.showNormal()
+                    self.bring_forward()
                     if reason == QSystemTrayIcon.ActivationReason.DoubleClick
                     else None
                 )
@@ -161,6 +161,13 @@ class MainWindow(QMainWindow):
             QTimer.singleShot(0, lambda: self.launch(self.start_link()))
         elif self.controller.config.get("auto_connect"):
             QTimer.singleShot(0, lambda: self.connect_devices(saved_only=True))
+
+    def bring_forward(self):
+        """In front of the other windows, at the size it had: showNormal() alone does neither."""
+        self.setWindowState(self.windowState() & ~Qt.WindowState.WindowMinimized)
+        self.show()
+        self.raise_()
+        self.activateWindow()
 
     def capture_changed(self):
         """Recording started or stopped: red dot on the tray icon, Stop button in the header."""
@@ -431,6 +438,12 @@ class MainWindow(QMainWindow):
             self.opening_game = False
             self.refresh()
 
+    def ask_restore_assignments(self):
+        if confirm_dialog(self, "Reset button assignments",
+                "The buttons shown here go back to their original actions. Your own choices for them will be lost.",
+                accept="Reset"):
+            self.restore_assignments()
+
     def restore_assignments(self):
         from swift_click.core import profiles, riding_app
         config = copy.deepcopy(self.controller.config)
@@ -578,14 +591,16 @@ class MainWindow(QMainWindow):
                     if self.controller.left_pod_seen:
                         raise ValueError(LEFT_POD_MESSAGE)
                     raise ValueError(
-                        "Controller not found. Press a button to wake it, then try again."
+                        "Controller not found. Press a button to wake it, then click Connect on the Controller page."
                     )
                 if len(results) > 1:
                     raise ValueError(
                         "Multiple controllers found. Turn off the other controllers and try again."
                     )
-                config = dict(self.controller.config, address=results[0]["address"], model=results[0]["model"])
+                from swift_click.core import profiles
+                config = profiles.for_model(dict(self.controller.config, address=results[0]["address"]), results[0]["model"])
                 self.controller.save(config)
+                self.load_bindings()
             # The search can last: the rider may have put the Click aside since.
             if not uses_click(self.controller.config):
                 return
@@ -744,6 +759,8 @@ def run():
     qt.setStyleSheet(STYLE)
     instance_lock = QLockFile(str(config_dir() / "desktop.lock"))
     if not instance_lock.tryLock(100):
+        saved = QSettings(str(config_dir() / "interface.ini"), QSettings.Format.IniFormat).value("ui/language", "en")
+        set_language(saved if saved in ("en", "fr") else "en")
         show_message(
             None,
             "Swift Click",

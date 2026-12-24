@@ -1735,7 +1735,7 @@ def build_buttons_page(w):
     content.addWidget(w.buttons_note)
     w.bindings = {}
     w.editor = ControllerEditor(w.bindings, w)
-    w.editor.restore.clicked.connect(w.restore_assignments)
+    w.editor.restore.clicked.connect(w.ask_restore_assignments)
     content.addWidget(w.editor, 1)
     # The timings that tell a double press or a long press from a simple one: a button beside
     # Manage presses opens them in a window of their own.
@@ -1903,16 +1903,16 @@ def refresh_ui(w):
         "Connected"
         if status["connected"]
         else "Searching…"
-        if w.controller.task and not w.controller.task.done()
+        if w.connecting_ble or w.controller.task and not w.controller.task.done()
         else "Not connected"
     )
     w.ble_status.setText(ble)
     w.ble_status.setToolTip(status["state"])
     battery = f"Battery {status['battery']}%" if status["battery"] is not None else ""
     w.ble_details.setText(
-        "   ·   ".join(filter(None, (w.controller.oad_status, battery)))
+        "   ·   ".join(tr(text) for text in (w.controller.oad_status, battery) if text)
         if status["connected"]
-        else w.controller.trouble or ""
+        else w.controller.trouble or ("Press a button on the Click to wake it." if w.connecting_ble else "")
     )
     w.ble_details.setVisible(bool(w.ble_details.text()))
     busy = status["running"] or status["connected"]

@@ -19,7 +19,8 @@ DEVICE_CHOICES = (("Zwift Click", "click"), ("Shimano Di2", "di2"), ("Both", "bo
 DI2_INPUT_CHOICES = (("Buttons", "buttons"), ("D-Fly channels", "dfly"))
 DI2_GUIDE = (
     "<b>1. Close E-TUBE PROJECT</b> on your phone: the Di2 accepts one app at a time.",
-    "<b>2. Press a shifter</b> to wake the Di2, then click <b>Connect</b> on the Di2 card.",
+    "<b>2. Press a shifter</b> to wake the Di2, then click <b>Connect</b> on the Di2 card. "
+    "Close this guide if it hides the button.",
     "<b>3. Pair</b> when Windows asks, with the Di2 passkey: <b>000000</b> unless you changed it in E-TUBE.",
     "<b>4. Press each paddle:</b> Button input shows what Swift Click receives. "
     "In <b>Buttons</b> mode the derailleur stops shifting while Swift Click is connected, "
@@ -37,7 +38,8 @@ DFLY_GUIDE = (
     "<b>2. Go to Customize, then Switch function</b>, and pick a switch that does not shift: "
     "the hood buttons are the usual choice.",
     "<b>3. Set it to D-FLY Ch.1</b> (then the next switch to Ch.2, and so on up to Ch.4), and tap <b>Apply</b>.",
-    "<b>4. Close E-TUBE PROJECT</b>, choose <b>D-Fly channels</b> on the Di2 card, and click <b>Connect</b>.",
+    "<b>4. Close E-TUBE PROJECT</b>, choose <b>D-Fly channels</b> on the Di2 card, and click <b>Connect</b>. "
+    "Close this guide if it hides the button.",
     "<b>5. Press each switch:</b> Button input shows Ch1 to Ch4. Assign them on the Buttons page.",
     "A wired 11-speed system with the EW-WU111 unit is set up the same way in E-TUBE PROJECT.",
 )

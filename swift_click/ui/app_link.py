@@ -21,12 +21,12 @@ HINTS = {riding_app.MYWHOOSH: "In MyWhoosh, click the OpenBikeControl handlebar,
          riding_app.INCYCLIST: "In Incyclist, open the pairing screen and turn on Swift Click under Controller.",
          riding_app.TPV: "In TPV, open the pairing screen and choose Swift Click."}
 TPV_GUIDE = (
-    "<b>1. Click Connect</b> on the card to start the Swift Click connection.",
+    "<b>1. Click Connect</b> on the card to start the Swift Click connection. Close this guide if it hides the button.",
     "<b>2. In TPV,</b> open the pairing screen and choose <b>Swift Click</b>.",
     "<b>3. Check</b> that Swift Click shows <b>Connected</b>, then assign gears under <b>Buttons</b>.",
 )
 INCYCLIST_GUIDE = (
-    "<b>1. Click Connect</b> on the card to start the Swift Click connection.",
+    "<b>1. Click Connect</b> on the card to start the Swift Click connection. Close this guide if it hides the button.",
     ("<b>2. In Incyclist,</b> open the pairing screen: <b>Swift Click</b> appears under <b>Controller</b>. "
      "Turn it on."),
     "<b>3. Check</b> that Swift Click shows <b>Connected</b>, then assign buttons under <b>Buttons</b>.",

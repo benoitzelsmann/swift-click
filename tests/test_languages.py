@@ -242,6 +242,14 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual(editor.choice_title.text(), "Y · Simple")
         self.assertEqual(editor.pending, "volume_up")
 
+    def test_the_connected_click_details_are_translated(self):
+        w = self.window
+        w.controller.connected, w.controller.battery, w.controller.oad_status = True, 80, "Keep awake active"
+        w.change_language("fr")
+        self.assertEqual(w.ble_details.text(), "Maintien actif   ·   Batterie 80 %")
+        w.change_language("en")
+        self.assertEqual(w.ble_details.text(), "Keep awake active   ·   Battery 80%")
+
     def test_capture_category_keeps_its_name_in_french(self):
         from swift_click.ui.desktop import PAGE_BUTTONS
         w = self.window

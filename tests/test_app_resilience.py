@@ -163,6 +163,28 @@ class ResilienceTests(unittest.TestCase):
             window.load_networks()
             self.assertEqual(window.network.currentData(), "10.8.0.2")
 
+    def test_a_new_click_v1_shifts_up_and_down_at_once(self):
+        window = self.window
+        found = AsyncMock(return_value=[{"address": "E0:11:22:33:44:55", "model": "click_v1"}])
+        with patch.object(window.controller, "scan", found), patch.object(window.controller, "start"):
+            asyncio.run(window.connect_ble())
+        self.assertEqual((window.bindings["plus", "short"].action, window.bindings["minus", "short"].action),
+                         ("shift_up", "shift_down"))
+        # The page shows what is saved: the next change on it does not bring the old + back.
+        self.assertTrue(window.save_bindings())
+        self.assertEqual(window.controller.config["buttons"]["plus"]["short"], "shift_up")
+
+    def test_a_click_v1_saved_without_a_gear_up_is_repaired_at_the_next_start(self):
+        from swift_click.ui.profiles_view import ensure_profiles
+        window = self.window
+        window.controller.save(dict(window.controller.config, model="click_v1"))
+        ensure_profiles(window)
+        # Chosen by hand, never connected: nothing to repair yet.
+        self.assertEqual(window.controller.config["buttons"]["plus"]["short"], "media_play_pause")
+        window.controller.save(dict(window.controller.config, address="E0:11:22:33:44:55"))
+        ensure_profiles(window)
+        self.assertEqual(window.controller.config["buttons"]["plus"]["short"], "shift_up")
+
     def test_the_link_waits_for_its_network_rather_than_take_a_virtual_adapter(self):
         from types import SimpleNamespace as Adapter
         window = self.window
@@ -207,6 +229,44 @@ class ResilienceTests(unittest.TestCase):
                 await window.recover_link()
                 start.assert_not_called()
         asyncio.run(scenario())
+
+    def test_a_second_start_speaks_the_language_chosen(self):
+        self.window.preferences.setValue("ui/language", "fr")
+        self.window.preferences.sync()
+        self.addCleanup(app.set_language, "en")
+        said = []
+        with patch("swift_click.system.mouse_controls.configure_dpi"), patch("swift_click.app.sys.platform", "linux"), \
+                patch("swift_click.app.RotatingFileHandler"), patch("swift_click.app.logging.basicConfig"), \
+                patch("swift_click.app.install_crash_logging"), patch("swift_click.app.QGuiApplication"), \
+                patch("swift_click.app.QApplication"), patch("swift_click.app.QLockFile") as lock, \
+                patch("swift_click.app.show_message", side_effect=lambda *texts: said.append(app.tr(texts[2]))):
+            lock.return_value.tryLock.return_value = False
+            app.run()
+        self.assertEqual(said, ["Swift Click est déjà ouvert. Retrouvez sa fenêtre ou son icône près de l’horloge."])
+
+    def test_the_tray_icon_brings_the_window_forward(self):
+        from PySide6.QtWidgets import QSystemTrayIcon
+        with patch.object(QSystemTrayIcon, "isSystemTrayAvailable", return_value=True):
+            window = MainWindow(auto_start=False)
+        try:
+            window.timer.stop()
+            window.link_timer.stop()
+            for show in (window.tray.contextMenu().actions()[0].trigger,
+                         lambda: window.tray.activated.emit(QSystemTrayIcon.ActivationReason.DoubleClick)):
+                for hide in (window.showMaximized, window.showMinimized):
+                    window.showMaximized()
+                    hide()
+                    with patch.object(window, "raise_") as raised, patch.object(window, "activateWindow") as activated:
+                        show()
+                    self.assertTrue(window.isMaximized())
+                    self.assertFalse(window.isMinimized())
+                    raised.assert_called_once()
+                    activated.assert_called_once()
+        finally:
+            window.closing = True
+            window.tray.hide()
+            window.hide()
+            window.deleteLater()
 
     def test_unhandled_errors_reach_the_log(self):
         hooks = sys.excepthook, threading.excepthook

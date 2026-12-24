@@ -49,6 +49,7 @@ MYWHOOSH_STEPS = (
     Step("Check that LAN is blue",
          "Return to the MyWhoosh pairing screen and check that <b>LAN is blue</b>. "
          "Click <b>Connect</b> on the card to start the Swift Click connection. "
+         "Close this guide if it hides the button. "
          "If using two devices, connect both to the same local network.",
          "help/mywhoosh-lan.png", "Blue LAN means networking is enabled. The handlebar icon may still be white."),
     Step("Install the connection service",
@@ -76,7 +77,8 @@ CONTROLLER_STEPS = (
          "other app that may already be connected to it.",
          "click-right.png", "Pressing a button wakes the right Click V2. The left controller is not supported."),
     Step("Connect and check button input",
-         "Click <b>Connect</b> on the card and wait for <b>Connected</b>. Press a button: "
+         "Click <b>Connect</b> on the card and wait for <b>Connected</b>. "
+         "Close this guide if it hides the button. Press a button: "
          "the Button input indicator confirms reception even if no action is assigned yet.",
          "click-right.png", "The battery level appears when the controller reports it."),
     Step("Assign actions",

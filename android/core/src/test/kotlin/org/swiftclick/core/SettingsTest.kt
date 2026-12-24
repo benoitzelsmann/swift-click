@@ -133,6 +133,35 @@ class SettingsTest {
         assertEquals("shift_down", settings.binding("minus", Gesture.SHORT).action)
     }
 
+    /** The first configuration is made for a V2, before any controller is met (profiles.py for_model). */
+    @Test fun aClickV1FoundAfterTheFirstStartShiftsUpWithPlus() {
+        val fresh = Settings.defaults().forApp(RidingApp.TPV).forApp(RidingApp.MYWHOOSH)
+        assertEquals("media_play_pause", fresh.binding("plus", Gesture.SHORT).action)
+        val found = fresh.withClick("AA:BB:CC:DD:EE:FF", "click_v1")
+        assertEquals("shift_up", found.binding("plus", Gesture.SHORT).action)
+        assertEquals("shift_up", found.forApp(RidingApp.TPV).binding("plus", Gesture.SHORT).action)
+        assertEquals(found.json, Settings.parse(found.toText()).json)
+        assertEquals("media_play_pause", fresh.withClick("AA:BB:CC:DD:EE:FF", "click_v2_right").binding("plus", Gesture.SHORT).action)
+        // Changed by the rider: kept.
+        val music = fresh.assign("minus", Gesture.SHORT, "media_next").withClick("AA:BB:CC:DD:EE:FF", "click_v1")
+        assertEquals("media_play_pause", music.binding("plus", Gesture.SHORT).action)
+        val mute = fresh.assign("plus", Gesture.LONG, "volume_mute").withClick("AA:BB:CC:DD:EE:FF", "click_v1")
+        assertEquals("media_play_pause", mute.binding("plus", Gesture.SHORT).action)
+    }
+
+    /** Saved by an earlier version, on this phone or in a backup from a computer. */
+    @Test fun aClickV1SavedWithoutAGearUpIsRepairedWhenRead() {
+        fun saved(settings: Settings, devices: String = "click") = Settings.parse(settings.withDevices(devices).toText()
+            .replace("\"click_v2_right\"", "\"click_v1\"")).binding("plus", Gesture.SHORT).action
+        val phone = Settings.defaults().forApp(RidingApp.MYWHOOSH).withClick("AA:BB:CC:DD:EE:FF", "click_v2_right")
+        val computer = Settings.parse(desktop()).withClick("AA:BB:CC:DD:EE:FF", "click_v2_right")
+        assertEquals("capture_replay", computer.binding("plus", Gesture.LONG).action)
+        assertEquals("shift_up", saved(phone))
+        assertEquals("shift_up", saved(computer))
+        // The Di2 shifts too: + may be left to the music on purpose.
+        assertEquals("media_play_pause", saved(phone, "both"))
+    }
+
     /** app.py choose_preferred_model. */
     @Test fun choosingAModelShowsItAndDropsTheOtherController() {
         val v1 = Settings.defaults().withPreferredModel("click_v1")

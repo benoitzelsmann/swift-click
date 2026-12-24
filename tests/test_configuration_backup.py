@@ -76,6 +76,13 @@ class BackupTests(unittest.TestCase):
         self.assertEqual(next(self.root.glob("controller.recovery-*.json")).read_bytes(), broken)
         self.assertEqual(read_backup(self.path), DEFAULT)
 
+    def test_any_other_file_is_refused_in_plain_words(self):
+        for content in (b"", b"hello", b'{"format": "swift-click-backup", "ver', b"\xff\xfe\x00"):
+            with self.subTest(content=content):
+                self.path.write_bytes(content)
+                with self.assertRaisesRegex(ValueError, "not a valid Swift Click backup"):
+                    read_backup(self.path)
+
     def test_connected_controller_refuses_restore(self):
         self.controller.connected = True
         before = self.path.read_bytes()
