@@ -83,6 +83,20 @@ class ReleaseTests(unittest.TestCase):
         self.assertTrue("Swift Click 5.0.0".startswith(prefix))
         self.assertFalse("Swift Click".startswith(prefix))
 
+    def test_the_apk_names_every_library_it_ships(self):
+        notices = (ROOT / "android/app/src/main/assets/notices.txt").read_text(encoding="utf8")
+        catalog = (ROOT / "android/gradle/libs.versions.toml").read_text(encoding="utf8")
+        modules = dict(re.findall(r'^([\w-]+) = \{ module = "([^"]+)"', catalog, re.MULTILINE))
+        shipped = [alias.replace(".", "-") for module in ("app", "core") for alias in re.findall(
+            r"^\s*(?:implementation|api)\(libs\.([\w.]+)\)",
+            (ROOT / f"android/{module}/build.gradle.kts").read_text(encoding="utf8"), re.MULTILINE)]
+        self.assertGreater(len(shipped), 8)
+        self.assertEqual([modules[alias] for alias in shipped if modules[alias] not in notices], [])
+        # JmDNS brings slf4j, whose MIT licence asks for its notice.
+        for text in ("org.slf4j:slf4j-api", "QOS.ch", "Apache License", "END OF TERMS AND CONDITIONS",
+                     "https://github.com/benoitzelsmann/swift-click"):
+            self.assertIn(text, notices)
+
     def test_incomplete_payload_cannot_be_published(self):
         with tempfile.TemporaryDirectory() as temporary:
             with self.assertRaisesRegex(ValueError, "Paquet incomplet"):
