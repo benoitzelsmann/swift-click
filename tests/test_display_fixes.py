@@ -213,6 +213,20 @@ class DisplayTests(unittest.TestCase):
                 asyncio.run(w.connect_ble())
             start.assert_called_once()
 
+    def test_guides_that_ask_for_connect_say_how_to_reach_it(self):
+        # In a window of the usual size, the open guide covers the right side of the card.
+        from swift_click.ui.app_link import INCYCLIST_GUIDE, TPV_GUIDE
+        from swift_click.ui.connection_help import CONTROLLER_STEPS, MYWHOOSH_STEPS
+        from swift_click.ui.devices_view import DFLY_GUIDE, DI2_GUIDE
+        texts = [step.body for step in MYWHOOSH_STEPS + CONTROLLER_STEPS]
+        texts += TPV_GUIDE + INCYCLIST_GUIDE + DI2_GUIDE + DFLY_GUIDE
+        asking = [text for text in texts if "lick <b>Connect</b>" in text or "Click Connect</b>" in text]
+        self.assertEqual(len(asking), 6)
+        set_language("fr")
+        for text in asking:
+            self.assertIn("Close this guide if it hides the button.", text)
+            self.assertIn("Fermez ce guide s’il cache le bouton.", tr(text))
+
     def test_a_live_language_switch_leaves_no_text_behind(self):
         w = self.window
         self.use("both", "fr")
