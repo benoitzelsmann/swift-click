@@ -14,8 +14,8 @@ the Google Play Store: download the APK from the
 
 - A phone or tablet with **Android 12 or newer** and Bluetooth.
 - A right-hand Zwift Click V2, a Zwift Click V1 or a Bluetooth Shimano Di2 (see [Shimano Di2](DI2.md)).
-- MyWhoosh, TrainingPeaks Virtual or Incyclist, on the same phone or on a computer, tablet or TV
-  connected to the **same Wi-Fi** as the phone.
+- MyWhoosh on the same phone, or MyWhoosh, TrainingPeaks Virtual or Incyclist on a computer,
+  tablet or TV connected to the **same Wi-Fi** as the phone.
 
 ## Install
 
@@ -49,7 +49,8 @@ the phone itself, so they are hidden in this mode.
 
 ### On this phone
 
-The riding app runs on the phone (or tablet) with Swift Click. Everything above works, and
+MyWhoosh runs on the phone (or tablet) with Swift Click; TPV and Incyclist are not checked yet
+this way. Everything above works, and
 with **Screen actions** turned on Swift Click can also:
 
 - choose MyWhoosh **junctions** (left, straight, right or the next direction),
