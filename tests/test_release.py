@@ -133,6 +133,12 @@ class PublicConsistencyTests(unittest.TestCase):
                     self.assertTrue(not anchor or anchor in slugs, link)
             self.assertRegex(text, r"Before going back to 4\.3 [^\n]*#going-back-to-an-earlier-version\)", name)
 
+    def test_guides_keep_placeholders_visible(self):
+        # GitHub drops a bare <version> as an unknown HTML tag: "SwiftClick--Setup.exe".
+        for page in sorted((ROOT / "docs").glob("*.md")):
+            text = re.sub(r"^```.*?^```|`[^`\n]*`", "", page.read_text(encoding="utf8"), flags=re.DOTALL | re.MULTILINE)
+            self.assertNotIn("<version>", text, page.name)
+
     def test_faq_markup_only_asks_visible_questions(self):
         for page in sorted((ROOT / "site").glob("**/*.html")):
             text = page.read_text(encoding="utf8")
