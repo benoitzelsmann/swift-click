@@ -1910,7 +1910,7 @@ def refresh_ui(w):
     w.ble_status.setToolTip(status["state"])
     battery = f"Battery {status['battery']}%" if status["battery"] is not None else ""
     w.ble_details.setText(
-        "   ·   ".join(filter(None, (w.controller.oad_status, battery)))
+        "   ·   ".join(tr(text) for text in (w.controller.oad_status, battery) if text)
         if status["connected"]
         else w.controller.trouble or ""
     )
