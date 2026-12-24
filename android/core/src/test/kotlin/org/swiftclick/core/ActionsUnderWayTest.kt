@@ -71,6 +71,12 @@ class ActionsUnderWayTest {
         assertEquals(listOf("Android did not answer in time"), failures)
     }
 
+    @Test fun aScreenActionThatTimesOutIsAFailure() = runTest {
+        val turns = ScreenTurns()
+        carryOut({ failures += it }) { if (turns.run(adds = false) { withTimeout(10) { delay(100) } }) true else null }
+        assertEquals(listOf("Android did not answer in time"), failures)
+    }
+
     @Test fun aPressCutWhileItIsSentIsReleased() = runTest {
         val slow = CompletableDeferred<Unit>()
         val app = object : ObcClient {

@@ -3,6 +3,7 @@ package org.swiftclick.core
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -31,7 +32,8 @@ class ScreenTurns {
             true
         } catch (e: CancellationException) {
             currentCoroutineContext().ensureActive()
-            if (!work.isCancelled) throw e
+            // An action that ran out of time was not replaced: that is a failure to report.
+            if (e is TimeoutCancellationException || !work.isCancelled) throw e
             false
         } finally {
             running -= work
