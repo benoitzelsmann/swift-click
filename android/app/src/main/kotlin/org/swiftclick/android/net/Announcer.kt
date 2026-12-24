@@ -31,6 +31,9 @@ class Announcer(private val context: Context, private val log: (String) -> Unit)
 
     suspend fun register(type: String, name: String, port: Int, txt: Map<String, String>) {
         unregister()
+        // With the screen off, Android may stop hearing the riding apps that look for Swift Click, in both cases below.
+        multicast = context.applicationContext.getSystemService(WifiManager::class.java)
+            .createMulticastLock("SwiftClick").apply { setReferenceCounted(false); acquire() }
         if (registerNsd(type, name, port, txt)) return
         registerJmdns(type, name, port, txt)
     }
@@ -77,8 +80,6 @@ class Announcer(private val context: Context, private val log: (String) -> Unit)
 
     private suspend fun registerJmdns(type: String, name: String, port: Int, txt: Map<String, String>) = withContext(Dispatchers.IO) {
         val address = wifiAddress() ?: throw IllegalStateException("Connect the phone to Wi-Fi")
-        val wifi = context.applicationContext.getSystemService(WifiManager::class.java)
-        multicast = wifi.createMulticastLock("SwiftClick").apply { setReferenceCounted(false); acquire() }
         val server = JmDNS.create(address, "swift-click")
         val info = ServiceInfo.create("$type.local.", name, port, 0, 0, txt)
         server.registerService(info)
