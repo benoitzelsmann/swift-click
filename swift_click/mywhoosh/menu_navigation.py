@@ -60,6 +60,7 @@ class MenuNavigator:
         self.page = None
         self.since = 0.
         self.arrived = -math.inf  # when the frame was put on a new page
+        self.stand_in = False  # whether a ride button makes this press
         self.notch = {}  # how far one notch of the wheel moves a list, sideways (0) or down (1)
 
     @property
@@ -75,11 +76,13 @@ class MenuNavigator:
         self.current, self.since = element, self.clock()
         self.highlight(element[:4])
 
-    def press(self, action, look, tap, wait, scroll=None):
+    def press(self, action, look, tap, wait, scroll=None, stand_in=False):
         """Carry out menu_up … menu_back. look() gives the window's Page now, tap(x, y) presses a
         screen point, wait(seconds) pauses and scroll(x, y, notches) turns the wheel over a point,
-        notches > 0 towards the end of a list (all stop when the press is cancelled)."""
+        notches > 0 towards the end of a list (all stop when the press is cancelled). stand_in: a
+        ride button makes this press, which only a page that can be no ride may take."""
         name = action[len("menu_"):]
+        self.stand_in = stand_in
         if not self.active:
             self.hide()
         try:
@@ -94,7 +97,7 @@ class MenuNavigator:
 
     def read(self, look):
         page = look()
-        if not page.is_menu:
+        if not page.is_menu or self.stand_in and not menu_vision.pale(page):
             raise NoMenu("No MyWhoosh menu on screen")
         self.page = page
         return page

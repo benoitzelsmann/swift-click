@@ -858,15 +858,17 @@ class WindowActions:
             return False
         from swift_click.mywhoosh.menu_navigation import STAND_INS, NoMenu
         try:
-            self.navigate_menu(STAND_INS[operation], target, stop)
+            self.navigate_menu(STAND_INS[operation], target, stop, stand_in=True)
         except NoMenu:
             return False
         return True
 
     def menu_showing(self):
         """Whether the menu frame is up, so the gear buttons step through the menu too: a frame that
-        ran out, or whose MyWhoosh is closed or covered, never takes a gear."""
-        return self.menu.active and self.menu_in_sight()
+        ran out, or whose MyWhoosh is closed or covered, never takes a gear. Nor does one on a page
+        without the pale background of a menu, which may be a ride under a clear sky."""
+        from swift_click.mywhoosh import menu_vision
+        return self.menu.active and menu_vision.pale(self.menu.page) and self.menu_in_sight()
 
     def press_ride_button(self, name, target, stop):
         from swift_click.mywhoosh import junction_vision, ride_bar
@@ -887,7 +889,7 @@ class WindowActions:
         # The bar is closed again even when another press cancels this one.
         ride_bar.press(name, *steps(stop), last=steps(threading.Event()))
 
-    def navigate_menu(self, operation, target, stop):
+    def navigate_menu(self, operation, target, stop, stand_in=False):
         from swift_click.mywhoosh import junction_vision, menu_vision
         client = self.native.client_rect(target.handle)
         self.menu_window = target.handle
@@ -914,7 +916,8 @@ class WindowActions:
         from swift_click.mywhoosh import menu_record
         error = None
         try:
-            self.menu.press(operation, look, tap, lambda seconds: self.pause(seconds, stop, target.handle), turn)
+            self.menu.press(operation, look, tap, lambda seconds: self.pause(seconds, stop, target.handle), turn,
+                            stand_in=stand_in)
         except Exception as problem:
             error = problem
             raise

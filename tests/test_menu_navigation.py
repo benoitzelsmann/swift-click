@@ -1,9 +1,13 @@
 """The frame, arrows, Select and Back on drawn menu pages."""
 import unittest
+from pathlib import Path
+
+from PySide6.QtGui import QColor, QImage, QPainter
 
 from swift_click.core import riding_app
 from swift_click.mywhoosh import menu_navigation
 from swift_click.mywhoosh.menu_navigation import MenuNavigator
+from swift_click.mywhoosh.menu_vision import Page
 from tests.test_menu_vision import GREY, WHITE, YELLOW, Canvas, route_page
 
 
@@ -257,6 +261,32 @@ class MenuActionTests(WindowTests):
         self.assertFalse(self.service.menu_showing())
         self.assertIsNone(self.frames[-1])
         self.mouse.assert_not_called()
+
+    @staticmethod
+    def ride_without_menu_button():
+        """A real ride under a clear sky, MyWhoosh's Menu button hidden: it reads as a page."""
+        ride = QImage(str(Path(__file__).with_name("fixtures") / "menus" / "ride.png"))
+        image = ride.convertToFormat(QImage.Format.Format_ARGB32)
+        painter = QPainter(image)
+        painter.fillRect(0, 75, 738, 221, QColor(120, 170, 220))
+        painter.drawImage(0, 486, ride.copy(192, 486, 192, 53))
+        painter.end()
+        return Page(bytes(image.constBits()), image.width(), image.height(), image.bytesPerLine())
+
+    async def test_a_ride_under_a_clear_sky_keeps_its_gears_and_junctions(self):
+        page = self.ride_without_menu_button()
+        self.assertTrue(page.is_menu)  # what makes the ride buttons need more than that
+        self.pages.append(page)
+        self.service.junction = lambda client: []
+        for press in ("junction_right", "junction_straight"):
+            with self.assertRaisesRegex(RuntimeError, "No junction buttons on screen"):
+                await self.service.run(press, self.config)
+        self.assertEqual([frame for frame in self.frames if frame], [])
+        self.mouse.assert_not_called()
+        # Even with a frame a Menu button brought up there, the gears still shift.
+        await self.service.run("menu_down", self.config)
+        self.assertTrue(self.service.menu.active)
+        self.assertFalse(self.service.menu_showing())
 
     async def test_a_frame_that_ran_out_or_is_out_of_sight_leaves_the_gears_alone(self):
         await self.service.run("menu_down", self.config)
