@@ -183,7 +183,8 @@ fun rememberConnectedApps(): List<AppInfo> {
 fun rememberStartSession(onError: (String?) -> Unit): () -> Unit {
     val session = LocalSession.current
     val context = LocalContext.current
-    val refused = tr("Swift Click needs the Nearby devices permission to find and connect controllers")
+    val refused = tr("Swift Click needs the Nearby devices permission to find controllers. " +
+        "If Android no longer asks, allow it in App info › Permissions.")
     val withBluetooth = rememberWithBluetooth { onError(refused) }
     return {
         withBluetooth {

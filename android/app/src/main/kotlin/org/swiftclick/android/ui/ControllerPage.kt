@@ -93,7 +93,8 @@ fun ControllerPage() {
     val di2 by session.di2.status.collectAsStateWithLifecycle()
     val events by session.events.collectAsStateWithLifecycle()
     var refused by remember { mutableStateOf<String?>(null) }
-    val refusedText = tr("Swift Click needs the Nearby devices permission to find and connect controllers")
+    val refusedText = tr("Swift Click needs the Nearby devices permission to find controllers. " +
+        "If Android no longer asks, allow it in App info › Permissions.")
     val askBluetooth = rememberWithBluetooth { refused = refusedText }
     val withBluetooth: (() -> Unit) -> Unit = { action -> askBluetooth { refused = null; action() } }
 

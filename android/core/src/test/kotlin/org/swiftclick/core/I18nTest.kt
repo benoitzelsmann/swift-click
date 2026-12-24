@@ -1,6 +1,7 @@
 package org.swiftclick.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -26,5 +27,14 @@ class I18nTest {
 
     @Test fun lockedSettingsNameTheStopButton() {
         assertEquals("Arrêtez la séance pour modifier ces réglages.", android.tr("Stop the session to change these settings."))
+    }
+
+    @Test fun permissionsSayWhereToFindThem() {
+        val nearby = android.tr("Swift Click needs the Nearby devices permission to find controllers. " +
+            "If Android no longer asks, allow it in App info › Permissions.")
+        assertTrue(nearby, "Infos sur l’appli › Autorisations" in nearby)
+        val seek = android.tr("Video seek needs what Android calls notification access. " +
+            "Swift Click uses it only to find the video being played; it does not read your notifications.")
+        assertTrue(seek, "l’accès aux notifications" in seek)
     }
 }
