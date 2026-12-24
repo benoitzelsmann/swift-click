@@ -209,10 +209,12 @@ class MainWindow(QMainWindow):
             )
             # Our words, not an adapter's name: shown in the interface language.
             self.network.buttons[-1].setProperty("i18nUserText", False)
-        index = self.network.findData(chosen) if chosen else -1
-        if index < 0:
-            index = self.network.findData(local_ip())
-        if index >= 0:
+        # Then the address the link last used, then the default route's.
+        found = (self.network.findData(ip) for ip in (chosen, self.bound_ip, local_ip()) if ip)
+        index = next((i for i in found if i >= 0), -1)
+        # While the link is wanted, no adapter rather than the first of the list: a virtual one (WSL, a virtual
+        # machine) that merely stayed up must not take the Wi-Fi's place until it is back.
+        if index >= 0 or self.link_requested:
             self.network.setCurrentIndex(index)
 
     def message(self, text):
