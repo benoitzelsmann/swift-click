@@ -13,7 +13,9 @@ from swift_click.app import STYLE, MainWindow
 from swift_click.core.i18n import set_language, tr
 from swift_click.core.settings import ACTIONS, ASSIGNABLE
 from swift_click.ui.desktop import PAGE_BUTTONS, show_page
+from swift_click.ui.theme import stylesheet
 
+WIDE_FONT = Path("C:/Windows/Fonts/verdana.ttf")
 VIEWS = (("click", "click_v2_right", "buttons"), ("click", "click_v1", "buttons"),
          ("di2", "click_v2_right", "buttons"), ("di2", "click_v2_right", "dfly"))
 FIXED = [action for action in ASSIGNABLE if action not in ("mouse_position", "routine", "key_shortcut", "switch_windows")]
@@ -146,6 +148,16 @@ class EditorLayoutTests(unittest.TestCase):
                     for upper, lower in zip(shown, shown[1:]):
                         if upper.x() == lower.x():
                             self.assertGreater(lower.top(), upper.bottom() + 1, view)
+
+    @unittest.skipUnless(WIDE_FONT.exists(), "the wide font comes with Windows")
+    def test_names_stay_whole_with_a_wider_font(self):
+        # The system font of a Mac is wider than Segoe UI: checked here too, before a Mac sees it.
+        QFontDatabase.addApplicationFont(str(WIDE_FONT))
+        self.addCleanup(self.qt.setStyleSheet, STYLE)
+        with patch("swift_click.ui.theme.BASE_FONT", "font-family:'Verdana'; font-size:13px;"):
+            self.qt.setStyleSheet(stylesheet())
+            self.test_default_assignments_show_cards_around_the_picture()
+            self.test_assigned_labels_are_never_elided()
 
 
 if __name__ == "__main__":

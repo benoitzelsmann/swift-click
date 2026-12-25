@@ -355,11 +355,13 @@ class AssignmentButton(KeyboardButton):
             # A long word, or a wider font than Segoe UI (macOS): a slightly smaller text before a cut one.
             font = QFont(self.font())
             # A size given in pixels may come back in points (macOS): ask what the font really is.
-            for size in range(QFontInfo(font).pixelSize() - 1, 10, -1):
+            sizes = range(QFontInfo(font).pixelSize() - 1, 10, -1)
+            # Still too long: the same sizes again, closer to the edges (4 px and the border on each side).
+            for edges, size, padding in [(20, s, "") for s in sizes] + [(10, s, "padding:3px 4px;") for s in sizes]:
                 font.setPixelSize(size)
-                lines, whole = self.wrap(max(0, self.width() - 20), QFontMetrics(font))
+                lines, whole = self.wrap(max(0, self.width() - edges), QFontMetrics(font))
                 if whole:
-                    self.setStyleSheet(f"font-size:{size}px;")
+                    self.setStyleSheet(f"font-size:{size}px;{padding}")
                     break
             else:
                 lines, whole = self.wrap(max(0, self.width() - 20))
