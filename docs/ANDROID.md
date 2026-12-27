@@ -67,8 +67,8 @@ countries Google Play Protect refuses apps downloaded with a browser that ask fo
 ## Connect
 
 1. **Controller.** Choose *Zwift Click*, *Shimano Di2* or both. Wake the controller (press a
-   button or a shifter) and tap **Find**. Close Zwift, and E-TUBE PROJECT for a Di2: a controller
-   accepts one app at a time.
+   button or a shifter) and tap **Find**: it is saved, and connects when you start riding. Close
+   Zwift, and E-TUBE PROJECT for a Di2: a controller accepts one app at a time.
 2. **Riding app.** Choose MyWhoosh, Incyclist or TrainingPeaks Virtual and where it runs.
 3. **Start riding.** Swift Click then appears in the riding app: in MyWhoosh, tap or click the
    **OpenBikeControl** icon and accept with **YES**; in TPV, pair **Swift Click** on the pairing
@@ -90,16 +90,18 @@ the switches you set to D-Fly Ch.1 to Ch.4.
 | Captures | Screenshot, start / stop recording and **Save last 30 seconds**; videos have no sound |
 
 Captures need the riding app on the phone. Once the session runs, tap **Allow screen video** on the
-**Riding app** page: Android asks again at each session. Screenshots go to *Pictures/Swift Click*, as
-the screen is turned at that moment; a recording under way holds its image for that instant. Videos go
+**Riding app** page, or on the **Buttons** page once a capture is assigned, and choose the entire
+screen, not a single app. Android asks again at each session. Screenshots go to
+*Pictures/Swift Click*, as the screen is turned at that moment; a recording under way holds its image for that instant. Videos go
 to *Movies/Swift Click*, always in landscape: a riding app on its side fills the picture, whichever
 way the phone was held when you allowed it. If the storage fills up, the recording stops and the ride
 goes on. A short message over the riding app confirms each capture, and says when the screen video has not
 been allowed yet. It can appear at the start of a video.
 
-Junctions, ERG intensity, saved positions, video seek, keyboard shortcuts, routines, mouse clicks, window or browser-tab actions, MyWhoosh's
-menus and the buttons of its ☰ bar (U-turn, pause, next interval, free ride) and changing
-configuration from the controller are computer actions. A backup restored from a computer keeps them, shown as *computer only*.
+Junctions, ERG intensity, saved positions, video seek, keyboard shortcuts, routines, mouse clicks,
+window or browser-tab actions, MyWhoosh's menus and the buttons of its ☰ bar (U-turn, pause, next
+interval, free ride) and changing configuration from the controller are computer actions. A backup
+restored from a computer keeps them, shown as *computer only*.
 
 ## Long rides with the screen off
 

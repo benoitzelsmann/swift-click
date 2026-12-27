@@ -45,11 +45,11 @@ Five editable timing controls were added in 1.4.0. Existing configurations recei
 | Riding app on another device | MyWhoosh and Incyclist through OpenBikeControl (mDNS over Wi-Fi), TPV through Wahoo Direct Connect; the computer, tablet or TV needs no Swift Click |
 | Riding app on the phone | Same link on the phone: gears, steering and the buttons the app accepts, plus captures. No accessibility service, which Google Play Protect refuses in some countries in an APK downloaded with a browser |
 | Media | Volume, mute, play / pause, previous / next track |
-| Captures | Screenshots, screen recording and last 30 seconds through MediaProjection, H.264 without sound, allowed on the Riding app page at each session; files in Pictures/Swift Click and Movies/Swift Click |
+| Captures | Screenshots, screen recording and last 30 seconds through MediaProjection, H.264 without sound, allowed at each session on the Riding app or Buttons page; files in Pictures/Swift Click and Movies/Swift Click |
 | Settings | Same `controller.json` as the desktop: backups move between phone and computer; desktop-only actions are kept and marked *computer only* |
 | Not available | Junctions, ERG intensity, saved positions, video seek, keyboard shortcuts, routines, window and browser-tab actions, MyWhoosh's menus and the buttons of its ☰ bar (U-turn, Pause / resume, Next interval, Free ride), changing configuration from the controller, the developer panel |
-| Checked | Samsung Galaxy S25 (Android 17) with a Zwift Click V2 right (firmware 1.2.0), a Di2 RD-R8150 in button mode and MyWhoosh on a PC. Keep-awake with the Click V2 checked on 2026-12-21 |
-| Not checked yet | Zwift Click V1 and D-Fly channels on Android; a ride with MyWhoosh, TPV or Incyclist on the phone itself, captures included; TPV and Incyclist on another device driven from the phone; MyWhoosh on an Apple TV or iPad; other phones and tablets |
+| Checked | Samsung Galaxy S25 (Android 17) with a Zwift Click V2 right (firmware 1.2.0), a Di2 RD-R8150 in button mode and MyWhoosh on a PC. Keep-awake with the Click V2 checked on 2026-12-21. On 2026-12-27, with the Click V2 and MyWhoosh 5.7.0 on a PC, then on the phone: gears, steering held during other presses, stop and restart, media, screenshots and recordings |
+| Not checked yet | Zwift Click V1 and D-Fly channels on Android; a whole ride with MyWhoosh on the phone; TPV and Incyclist on the phone, or on another device driven from it; MyWhoosh on an Apple TV or iPad; other phones and tablets |
 
 More in the [Android guide](ANDROID.md).
 

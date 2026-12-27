@@ -31,7 +31,7 @@
  "description": "Connect a Zwift Click or Shimano Di2 to an Android phone with the free Swift Click APK, then ride MyWhoosh on the phone, an Apple TV, an iPad or a PC.",
  "inLanguage": "en",
  "url": "https://swiftclick.org/guides/zwift-click-mywhoosh-android/",
- "dateModified": "2026-12-24",
+ "dateModified": "2026-12-27",
  "image": "https://swiftclick.org/images/og.png",
  "author": {
   "@type": "Person",
@@ -158,7 +158,7 @@
   <nav class="crumbs" aria-label="Breadcrumb"><a href="https://swiftclick.org/">Home</a> <span aria-hidden="true">/</span> <a href="https://swiftclick.org/guides/">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">Use a Zwift Click with MyWhoosh on Android</span></nav>
   <h1>Use a Zwift Click with MyWhoosh on Android</h1>
   <p class="lead">Yes, a Zwift Click works on Android, with the free Swift Click app. A phone or tablet with Android 12 or newer reads the Click, or Shimano Di2 levers, over Bluetooth. It sends gear changes, steering and the other buttons to MyWhoosh on the phone itself, or to MyWhoosh, TrainingPeaks Virtual or Incyclist on a TV, tablet or computer on the same Wi-Fi.</p>
-  <p class="stamp">Updated 24 December 2026</p>
+  <p class="stamp">Updated 27 December 2026</p>
 
 <p>Swift Click for Android is an APK file on GitHub, not an app from the Play Store. The steps below show how to install it, and the <a href="#questions">questions</a> say why.</p>
 
@@ -169,7 +169,7 @@
 <li><strong>On this phone</strong>: MyWhoosh runs on the phone or the tablet with Swift Click. On top of the above, Swift Click can take screenshots, record the screen and keep the last 30 seconds of the ride. Junctions and ERG intensity stay on the touch screen. This way is not checked yet with TPV and Incyclist.</li>
 </ul>
 
-<figure class="phones"><div class="row"><img src="../../images/android-controller.webp" alt="Controller page: Zwift Click V2 right, Bluetooth connected and waiting for button input, battery 70 %, with the recent events below" width="540" height="1095" loading="lazy"><img src="../../images/android-app.webp" alt="Riding app page: MyWhoosh chosen, running On this phone, with the steps to pair Swift Click in MyWhoosh" width="540" height="1095" loading="lazy"><img src="../../images/android-settings.webp" alt="Settings page: battery optimisation off for Swift Click" width="540" height="1095" loading="lazy"></div><figcaption>Swift Click on an Android phone: the Click connected, MyWhoosh on the phone, and the Settings that let rides go on with the screen off.</figcaption></figure>
+<figure class="phones"><div class="row"><img src="../../images/android-controller.webp" alt="Controller page: Zwift Click V2 right, Bluetooth connected and waiting for button input, battery 70 %, with the recent events below" width="540" height="1095" loading="lazy"></div><figcaption>Swift Click on an Android phone: the Click connected, with the recent events below.</figcaption></figure>
 
 <section class="need"><h2>What you need</h2><ul>
 <li>A phone or tablet with <strong>Android 12 or newer</strong> and Bluetooth.</li>
@@ -183,11 +183,11 @@
 <li><h3>Download the APK</h3>
 <p>On the phone, open the <a href="https://github.com/benoitzelsmann/swift-click/releases/latest">latest release on GitHub</a> and download <strong>SwiftClick-5.0.0-Android.apk</strong>. It's the only file you need. If you want to check it, its SHA-256 is in <em>SwiftClick-5.0.0-Android-SHA256SUMS.txt</em>, in the same release.</p></li>
 <li><h3>Install it</h3>
-<p>Open the downloaded file. Android asks to let your browser (or the Files app) install unknown apps: allow it, go back and choose <strong>Install</strong>. If Google Play Protect says the app is unknown, choose <strong>More details → Install anyway</strong>. On a Samsung phone, <strong>Auto Blocker</strong> may stop it too: turn it off in <strong>Settings → Security and privacy → Auto Blocker</strong>, install Swift Click, then turn it on again.</p></li>
+<p>Open the downloaded file. Android asks to let your browser (or the Files app) install unknown apps: allow it, go back and choose <strong>Install</strong>. If Google Play Protect says the app is unknown, choose <strong>More details → Install anyway</strong>, or let it scan the app when it offers to. On a Samsung phone, <strong>Auto Blocker</strong> may stop it too: turn it off in <strong>Settings → Security and privacy → Auto Blocker</strong>, install Swift Click, then turn it on again.</p></li>
 <li><h3>Open Swift Click</h3>
 <p>Choose your language and the app you ride with. Then, in <strong>Settings → Battery</strong>, tap <strong>Allow</strong> to turn battery optimisation off for Swift Click, so Android doesn't stop a ride with the screen off.</p></li>
 <li><h3>Connect the controller</h3>
-<p>On the <strong>Controller</strong> page, choose <em>Zwift Click</em>, <em>Shimano Di2</em> or both. Close Zwift, and E-TUBE PROJECT for a Di2: a controller accepts one app at a time. Press a button or a shifter to wake it, then tap <strong>Find</strong>. The first time, allow <strong>Nearby devices</strong>, to find the controller, and <strong>Notifications</strong>, for the ride session. A Di2 in button mode may ask to pair: the passkey is <strong>000000</strong> unless you changed it.</p></li>
+<p>On the <strong>Controller</strong> page, choose <em>Zwift Click</em>, <em>Shimano Di2</em> or both. Close Zwift, and E-TUBE PROJECT for a Di2: a controller accepts one app at a time. Press a button or a shifter to wake it, then tap <strong>Find</strong>: the controller is saved, and connects when you start riding. The first time, allow <strong>Nearby devices</strong>, to find the controller, and <strong>Notifications</strong>, for the ride session. A Di2 in button mode may ask to pair: the passkey is <strong>000000</strong> unless you changed it.</p></li>
 <li><h3>Choose the riding app and where it runs</h3>
 <p>On the <strong>Riding app</strong> page, pick MyWhoosh, TrainingPeaks Virtual or Incyclist. With MyWhoosh, choose <em>On this phone</em> or <em>On another device</em>; with TPV or Incyclist, choose <em>On another device</em>. Then tap <strong>Start riding</strong>.</p></li>
 <li><h3>Accept Swift Click in the riding app</h3>
@@ -208,7 +208,10 @@
 <tr><td>Screenshot, recording, last 30 seconds</td><td>No</td><td>Yes, videos without sound</td></tr>
 <tr><td>Junctions, ERG intensity, video seek, keyboard shortcuts, routines, mouse clicks</td><td colspan="2">No: computer actions, kept from a computer backup and shown as <em>computer only</em></td></tr>
 </tbody></table></div>
-<p>For screenshots, recordings and the last 30 seconds, once the session runs, tap <strong>Allow screen video</strong> on the <strong>Riding app</strong> page: Android asks again at each session. Screenshots go to <em>Pictures/Swift Click</em> and videos to <em>Movies/Swift Click</em> on the phone.</p>
+<p>For screenshots, recordings and the last 30 seconds, once the session runs, tap <strong>Allow screen video</strong> on the <strong>Riding app</strong> page and choose the entire screen, not a single app. Android asks again at each session. A short message over MyWhoosh confirms each capture. Screenshots go to <em>Pictures/Swift Click</em> and videos to <em>Movies/Swift Click</em> on the phone.</p>
+
+<h2>If MyWhoosh doesn't come back</h2>
+<p>After a Wi-Fi cut, or once you stop and start the session again, Swift Click is back on the network on its own, but MyWhoosh may not be: tap its <strong>OpenBikeControl</strong> icon again and answer <strong>YES</strong>. If MyWhoosh on a computer finds Swift Click but <strong>YES</strong> doesn't connect, turn off the computer's VPN. More in the <a href="../mywhoosh-zwift-click-troubleshooting/">troubleshooting guide</a>.</p>
 
 <h2>Long rides with the screen off</h2>
 <p>The ride runs as a session with a notification, and keeps going with the screen off once battery optimisation is off for Swift Click (<strong>Settings → Battery → Allow</strong>). <strong>Stop the session</strong> in the notification ends it. On Samsung phones, also leave Swift Click out of <em>Sleeping apps</em> in the battery settings. With a right-hand Click V2 on firmware 1.2.0, <strong>Settings → Keep the Click V2 awake</strong> stops it from sleeping after a minute without a press.</p>

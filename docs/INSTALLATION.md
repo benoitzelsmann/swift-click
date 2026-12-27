@@ -40,11 +40,10 @@ settings** (**Settings → Settings backup**).
 **SwiftClick-&lt;version&gt;-Android.apk** runs on phones and tablets with Android 12 or newer.
 Download it on the phone, open it and allow your browser to install unknown apps when Android
 asks; if Google Play Protect warns about an unknown app, choose **More details → Install
-anyway**. On a
-Samsung phone, Auto Blocker may stop the installation: turn it off in **Settings → Security and
-privacy → Auto Blocker**, install Swift Click, then turn it on again. Swift Click is not on the
-Play Store. New versions install over the old one and keep your settings. The
-[Android guide](ANDROID.md) covers the two ways to ride (riding app on the phone or on another
+anyway**, or let it scan the app when it offers to. On a Samsung phone, Auto Blocker may stop the
+installation: turn it off in **Settings → Security and privacy → Auto Blocker**, install Swift Click,
+then turn it on again. Swift Click is not on the Play Store. New versions install over the old one
+and keep your settings. The [Android guide](ANDROID.md) covers the two ways to ride (riding app on the phone or on another
 device), captures and long rides with the screen off.
 
 ## Mac (Apple Silicon)

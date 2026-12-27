@@ -1,13 +1,24 @@
 import asyncio
 import copy
+import tempfile
 import time
 import types
 import unittest
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 from bleak.exc import BleakBluetoothNotAvailableError, BleakBluetoothNotAvailableReason
 
 from swift_click.ble.controller import BATTERY_CHAR, DEFAULT, WRITE_CHAR, Controller, validate
+
+
+def setUpModule():
+    # Never read this computer's own settings: keep-awake may be on there.
+    folder = tempfile.TemporaryDirectory()
+    unittest.addModuleCleanup(folder.cleanup)
+    config = patch("swift_click.ble.controller.CONFIG", Path(folder.name) / "controller.json")
+    config.start()
+    unittest.addModuleCleanup(config.stop)
 
 
 def bluetooth_off(*_args, **_kwargs):

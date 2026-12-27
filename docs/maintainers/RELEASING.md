@@ -22,7 +22,9 @@ of a public repository shows its author email.
 3. Commit, then push the release branch, not `main` yet: `main` carries the README that announces the
    version. Run **Actions → Release → Run workflow** on that branch: it builds and tests everything
    without publishing. In its **SwiftClick-Android** artifact, the APK must not be named
-   `-unsigned.apk`: that means the signing secrets are missing.
+   `-unsigned.apk`: that means the signing secrets are missing. The build fails if the APK asks for
+   accessibility, notification or SMS access: Google Play Protect blocks such an APK when it is
+   downloaded with a browser.
 4. Push `main`, wait for **Verify Swift Click** to pass, and check that every link in the notes opens.
    The website is deployed last, so link the pages of `docs/` on GitHub instead of new website pages.
 5. Tag and push: `git tag v<VERSION> && git push origin v<VERSION>`.
