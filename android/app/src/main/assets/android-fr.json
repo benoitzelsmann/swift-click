@@ -167,6 +167,8 @@
   "Notifications refused": "Notifications Bluetooth refusées",
   "Subscription refused (status {status})": "Abonnement Bluetooth refusé (état {status})",
   "Allow screen video for this session first": "Autorisez d’abord la vidéo de l’écran pour cette séance",
+  "Captures work once the session has started and you have allowed the screen video. Android asks again at each session.": "Les captures marchent une fois la séance démarrée et la vidéo de l’écran autorisée. Android le redemande à chaque séance.",
+  "Controller saved: tap Start riding to connect it.": "Manette enregistrée : touchez Démarrer pour la connecter.",
   "Screenshot saved in Pictures/Swift Click": "Capture d’écran sauvegardée dans Pictures/Swift Click",
   "The screenshot could not be saved: check the free storage": "La capture d’écran n’a pas pu être enregistrée : vérifiez l’espace libre",
   "For screenshots (Pictures/Swift Click) and videos without sound (Movies/Swift Click).": "Pour les captures d’écran (Pictures/Swift Click) et les vidéos sans le son (Movies/Swift Click).",

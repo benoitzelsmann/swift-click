@@ -7,7 +7,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -74,6 +76,8 @@ class ObcServer(private val session: RideSession, private val hub: ObcHub) {
                     if (e !is TimeoutCancellationException) throw e
                     failed(e, ++failures)
                 } catch (e: Exception) {
+                    // Stopping the session closes the socket: that is not a failure to report.
+                    currentCoroutineContext().ensureActive()
                     failed(e, ++failures)
                 }
                 // Not before a while, unless the phone gets an address meanwhile.

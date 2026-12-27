@@ -94,7 +94,8 @@ Captures need the riding app on the phone. Once the session runs, tap **Allow sc
 the screen is turned at that moment; a recording under way holds its image for that instant. Videos go
 to *Movies/Swift Click*, always in landscape: a riding app on its side fills the picture, whichever
 way the phone was held when you allowed it. If the storage fills up, the recording stops and the ride
-goes on.
+goes on. A short message over the riding app confirms each capture, and says when the screen video has not
+been allowed yet. It can appear at the start of a video.
 
 Junctions, ERG intensity, saved positions, video seek, keyboard shortcuts, routines, mouse clicks, window or browser-tab actions, MyWhoosh's
 menus and the buttons of its ☰ bar (U-turn, pause, next interval, free ride) and changing
@@ -127,6 +128,10 @@ a computer's backup on the phone to get your buttons, or the phone's on a comput
   from Zwift's servers.
 - Swift Click needs Wi-Fi for the riding app link, even when the app runs on the phone. If the link
   cannot start, or the phone moves to another Wi-Fi, Swift Click tries again by itself.
+- After a Wi-Fi cut, or once you stop and start the session again, MyWhoosh may not come back on its own:
+  click its **OpenBikeControl** icon again and accept with **YES**.
+- If MyWhoosh on a computer finds Swift Click but **YES** does not connect, turn off the computer's VPN: it
+  can take the traffic meant for the phone.
 - Everything stays on the phone: settings, logs and captures are not uploaded.
 
 Report problems on [GitHub Issues](https://github.com/benoitzelsmann/swift-click/issues) (choose

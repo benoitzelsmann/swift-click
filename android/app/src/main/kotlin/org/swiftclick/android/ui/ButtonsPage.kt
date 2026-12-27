@@ -199,6 +199,7 @@ fun ButtonsPage() {
             Muted(tr("Choose a controller on the Controller page."))
             return@Page
         }
+        if (keys.any { key -> Gesture.entries.any { settings.enabled(key, it) && settings.binding(key, it).action in Actions.CAPTURE } }) CaptureHint()
         val onPick = { key: String, gesture: Gesture -> picking = key to gesture }
         if (shown == "click") {
             val spots = if (settings.model == "click_v1") CLICK_V1_SPOTS else CLICK_V2_SPOTS
@@ -238,6 +239,24 @@ fun ButtonsPage() {
         }
     }
 }
+
+/** A capture is assigned, but Android has not been asked for the screen in this session. */
+@Composable
+private fun CaptureHint() {
+    val session = LocalSession.current
+    val host by session.appHostFlow.collectAsStateWithLifecycle()
+    val active by session.active.collectAsStateWithLifecycle()
+    val ready by session.recorder.ready.collectAsStateWithLifecycle()
+    if (host != "phone" || ready) return
+    val allow = rememberAllowScreenVideo()
+    Card {
+        Text(tr("Captures"), style = MaterialTheme.typography.titleMedium, color = palette.text)
+        Muted(tr(CAPTURE_HINT), small = true)
+        if (active) SecondaryButton(tr("Allow screen video"), allow)
+    }
+}
+
+private const val CAPTURE_HINT = "Captures work once the session has started and you have allowed the screen video. Android asks again at each session."
 
 private fun keyColor(key: String) = KEY_COLORS[key] ?: Color(0xFF253246)
 
@@ -515,7 +534,10 @@ private fun ActionPicker(
             }
             // Only what the riding app takes (the buttons it announced), as on the computer.
             group(RidingApp.NAMES.getValue(app), Actions.RIDING.filter { RidingApp.supports(app, it) && offered(it, accepted) })
-            if (onPhone) group(tr("Captures"), Actions.CAPTURE)
+            if (onPhone) {
+                group(tr("Captures"), Actions.CAPTURE)
+                if (Actions.CAPTURE.any { Actions.allowed(gesture, it) }) Muted(tr(CAPTURE_HINT), Modifier.padding(horizontal = 12.dp), small = true)
+            }
             group(tr("Media"), Actions.MEDIA)
         }
     }

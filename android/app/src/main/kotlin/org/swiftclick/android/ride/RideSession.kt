@@ -2,6 +2,7 @@ package org.swiftclick.android.ride
 
 import android.content.Context
 import android.util.Log
+import android.widget.Toast
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -61,7 +62,7 @@ class RideSession(context: Context) {
     val scanner = Scanner(this.context)
     val hub = ObcHub(log = { Log.i(TAG, it) })
     private val media = MediaActions(this.context)
-    val recorder = org.swiftclick.android.screen.ScreenRecorder(this.context, ::problem)
+    val recorder = org.swiftclick.android.screen.ScreenRecorder(this.context, ::captureProblem)
     private fun now() = System.nanoTime() / 1e9
     val clickRouter = PressRouter(scope, emit = { _, _, _, _ -> null }, config = { settings.value.buttonMap() }, clock = ::now)
     val di2Router = PressRouter(scope, emit = { _, _, _, _ -> null }, config = { settings.value.buttonMap() }, clock = ::now)
@@ -113,6 +114,23 @@ class RideSession(context: Context) {
     private fun problem(text: String) {
         lastCommand.value = Command(text, true)
         event(text)
+    }
+
+    /** Shown over the riding app too: the rider does not see Swift Click's pages during a capture. */
+    private fun notice(text: String, long: Boolean = false) {
+        scope.launch(Dispatchers.Main) {
+            Toast.makeText(context, tr(text), if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun captureProblem(text: String) {
+        problem(text)
+        notice(text, long = true)
+    }
+
+    private fun captured(text: String) {
+        lastCommand.value = Command(text)
+        notice(text)
     }
 
     private fun asset(name: String) = context.assets.open(name).use { it.readBytes().decodeToString() }
@@ -245,7 +263,7 @@ class RideSession(context: Context) {
     private suspend fun emit(key: String, kind: Gesture, binding: Binding, stop: Stop): Boolean? {
         val action = binding.action
         val label = Actions.label(action, ridingApp)
-        return carryOut(::problem) {
+        return carryOut(if (action in Actions.CAPTURE) ::captureProblem else ::problem) {
             if (stop.isSet) return@carryOut null
             val button = ObcButtons.ACTIONS[action]
             if (action in Actions.MEDIA) {
@@ -256,19 +274,19 @@ class RideSession(context: Context) {
                 val held = kind == Gesture.HOLD && !stop.released
                 val sent = if (held) hub.hold(button, stop)
                     else hub.shift(button, durationMs = if (action in ObcButtons.HELD) settings.value.pressMs.coerceAtMost(2000).toLong() else 100L)
-                if (!sent) throw IllegalStateException(hub.lastError.ifEmpty { "No riding app connected" })
+                if (!sent) throw IllegalStateException(hub.lastError.ifEmpty { NO_APP })
                 val app = hub.appName(button)
                 lastCommand.value = Command(if (app.isNotEmpty()) "Sent to $app" else "Sent to the app")
             } else if (action == "capture_screenshot") {
                 withContext(NonCancellable + Dispatchers.IO) { recorder.screenshot() }
-                lastCommand.value = Command("Screenshot saved in Pictures/Swift Click")
+                captured("Screenshot saved in Pictures/Swift Click")
             } else if (action == "capture_record") {
                 // To its end, even if the press is cancelled: the rider must know whether it records.
                 val on = withContext(NonCancellable + Dispatchers.IO) { recorder.toggleRecording() }
-                lastCommand.value = Command(if (on) "Recording started" else "Recording saved in Movies/Swift Click")
+                captured(if (on) "Recording started" else "Recording saved in Movies/Swift Click")
             } else if (action == "capture_replay") {
                 withContext(NonCancellable + Dispatchers.IO) { recorder.saveReplay() }
-                lastCommand.value = Command("Last 30 seconds saved in Movies/Swift Click")
+                captured("Last 30 seconds saved in Movies/Swift Click")
             } else if (action != Binding.NONE) {
                 throw IllegalStateException("$label is not available on Android yet")
             }
@@ -279,6 +297,7 @@ class RideSession(context: Context) {
 
     companion object {
         const val TAG = "SwiftClick"
+        const val NO_APP = "No riding app connected"
 
         /** What an app announced before Swift Click ever saw it: MyWhoosh takes gears and steering only. */
         private val KNOWN_BUTTONS = mapOf(RidingApp.MYWHOOSH to setOf(0x01, 0x02, 0x18, 0x19))

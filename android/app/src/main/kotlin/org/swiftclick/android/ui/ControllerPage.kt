@@ -266,7 +266,7 @@ private fun DeviceCard(
         if (showGuide) GuideDialog(guide) { showGuide = false }
 
         if (!active) {
-            if (!saved) Muted(hint, small = true)
+            Muted(if (saved) tr("Controller saved: tap Start riding to connect it.") else hint, small = true)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 val find = {
                     withBluetooth {

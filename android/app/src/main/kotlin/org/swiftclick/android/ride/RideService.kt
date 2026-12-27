@@ -100,8 +100,9 @@ class RideService : Service() {
                     if (session.stopping.value) stopSelf()
                 }
                 val open = combine(session.active, session.stopping) { active, stopping -> if (stopping) null else active }
-                combine(open, session.click.status, session.di2.status, ticker()) { active, click, di2, _ ->
+                combine(open, session.click.status, session.di2.status, session.recorder.recording, ticker()) { active, click, di2, recording, _ ->
                     if (active == null) session.tr("Disconnecting…") else if (!active) null else listOfNotNull(
+                        if (recording) session.tr("Recording…") else null,
                         if (click.running) session.tr(if (click.connected) "Click connected" else "Click: searching") else null,
                         if (di2.running) session.tr(if (di2.connected) "Di2 connected" else "Di2: searching") else null,
                         if (session.hub.connectedApps().isNotEmpty()) session.hub.appName() else session.tr("Waiting for the riding app"),

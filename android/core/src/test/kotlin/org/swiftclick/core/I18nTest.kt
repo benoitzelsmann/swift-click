@@ -44,6 +44,13 @@ class I18nTest {
         }
     }
 
+    @Test fun theHintsBeforeTheFirstRideAreFrench() {
+        for (text in listOf("Controller saved: tap Start riding to connect it.", "Recording started", "Allow screen video for this session first",
+            "Captures work once the session has started and you have allowed the screen video. Android asks again at each session.")) {
+            assertTrue(text, android.tr(text) != text)
+        }
+    }
+
     @Test fun theDrawingAndTheFirstErrorUseTheWordsOfThePages() {
         assertEquals("Palettes gauches", android.tr("Left paddles"))
         assertEquals("Palettes droites", android.tr("Right paddles"))

@@ -103,24 +103,33 @@ fun RidingAppPage() {
 
         if (host == "phone") CaptureCard(active)
 
-        if (command.text.isNotEmpty()) {
+        // Out of date once the app is back.
+        val stale = connected && command.text == org.swiftclick.android.ride.RideSession.NO_APP
+        if (command.text.isNotEmpty() && !stale) {
             if (command.error) ErrorText(tr(command.text)) else Muted(tr(command.text), small = true)
         }
     }
+}
+
+/** Ask Android for the screen, for this session only. */
+@Composable
+fun rememberAllowScreenVideo(): () -> Unit {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val consent = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { result ->
+        val data = result.data
+        if (result.resultCode == android.app.Activity.RESULT_OK && data != null) org.swiftclick.android.ride.RideService.capture(context, result.resultCode, data)
+    }
+    return { consent.launch(context.getSystemService(android.media.projection.MediaProjectionManager::class.java).createScreenCaptureIntent()) }
 }
 
 /** Screenshots and screen video for the session: Android asks the rider each time; the encoder then runs until the session stops. */
 @Composable
 private fun CaptureCard(active: Boolean) {
     val session = LocalSession.current
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val allow = rememberAllowScreenVideo()
     val ready by session.recorder.ready.collectAsStateWithLifecycle()
     val recording by session.recorder.recording.collectAsStateWithLifecycle()
-    val consent = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { result ->
-        val data = result.data
-        if (result.resultCode == android.app.Activity.RESULT_OK && data != null) org.swiftclick.android.ride.RideService.capture(context, result.resultCode, data)
-    }
     Card {
         Text(tr("Screen video"), style = MaterialTheme.typography.titleMedium, color = palette.text)
         Muted(tr("For screenshots (Pictures/Swift Click) and videos without sound (Movies/Swift Click)."), small = true)
@@ -128,9 +137,7 @@ private fun CaptureCard(active: Boolean) {
             recording -> StateText(tr("Recording…"), on = true)
             ready -> StateText(tr("Allowed for this session"), on = true)
             !active -> Muted(tr("Start the session first, then allow it."), small = true)
-            else -> SecondaryButton(tr("Allow screen video"), {
-                consent.launch(context.getSystemService(android.media.projection.MediaProjectionManager::class.java).createScreenCaptureIntent())
-            })
+            else -> SecondaryButton(tr("Allow screen video"), allow)
         }
     }
 }
