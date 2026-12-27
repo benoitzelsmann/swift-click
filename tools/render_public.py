@@ -162,6 +162,10 @@ with tempfile.TemporaryDirectory() as data:
             _CACHE[('app',target['path'])]=QIcon(str(ROOT/'swift_click/resources/assets/mywhoosh.png'))
         elif name=='msedge.exe':
             _CACHE[('app',target['path'])]=executable_icon(installed_edge)
+    # Click, Di2 and MyWhoosh connected: the side rail shows all three in every picture.
+    from demo_session import connect_app, connect_controllers
+    connect_controllers(w)
+    connect_app(w)
     w.load_bindings()
     w.mouse_page.reload(point_id)
     output=args.output
@@ -170,7 +174,7 @@ with tempfile.TemporaryDirectory() as data:
     # Pages are captured wide enough for their French header buttons and action pickers: below
     # about 1020 px the window clips them.
     def capture(name):
-        size = (1060,800) if name == 'controller-buttons.png' else (1240,820) if name in ('mywhoosh-actions.png', 'incyclist-actions.png', 'media-actions.png', 'capture-actions.png') else (1100,720) if name in ('routines.png', 'routine-editor.png', 'windows.png', 'mouse-positions.png') else (900,560) if name == 'connections.png' else (900,700) if name == 'riding-app.png' else (900,740) if name in ('languages.png', 'dark-appearance.png') else (900,820) if name == 'contact.png' else (900,640)
+        size = (1060,800) if name == 'controller-buttons.png' else (1240,820) if name in ('mywhoosh-actions.png', 'incyclist-actions.png', 'media-actions.png', 'capture-actions.png') else (1100,720) if name in ('routines.png', 'routine-editor.png', 'windows.png', 'mouse-positions.png') else (900,760) if name == 'connections.png' else (1000,700) if name == 'riding-app.png' else (900,740) if name in ('languages.png', 'dark-appearance.png') else (900,820) if name == 'contact.png' else (900,640)
         w.resize(*size)
         w.refresh()
         # An action picker takes its height a moment after its group opens.
@@ -178,13 +182,13 @@ with tempfile.TemporaryDirectory() as data:
         if not w.grab().save(str(output/name)):
             raise RuntimeError('Could not save '+name)
     def capture_card(name):
-        w.resize(900,640)
+        w.resize(1000,640)
         w.refresh()
         qt.processEvents()
         scroll=w.pages.currentWidget()
         card=w.capture_settings
         # Just the card, with the same margin above and below it.
-        w.resize(900,640-scroll.viewport().height()+card.height()+48)
+        w.resize(1000,640-scroll.viewport().height()+card.height()+48)
         w.refresh()
         qt.processEvents()
         top=card.mapTo(scroll.widget(),card.rect().topLeft()).y()
@@ -226,11 +230,15 @@ with tempfile.TemporaryDirectory() as data:
         w.editor.show_group('Media')
         capture('media-actions.png')
         w.editor.end_edit()
+        # The Click alone on the junctions here, so that every badge names its button.
+        hoods={key:w.controller.config['buttons'][key]['short'] for key in ('di2_left_hood','di2_right_hood')}
+        for key in hoods: w.controller.config['buttons'][key]['short']='none'
         w.bindings['b','double'].click()
         w.editor.show_group('Riding app')
         w.editor.show_theme('Directions')
         capture('mywhoosh-actions.png')
         w.editor.end_edit()
+        for key,action in hoods.items(): w.controller.config['buttons'][key]['short']=action
         # Screenshot, recording and the last 30 seconds; opening the group assigns nothing.
         w.bindings['y','double'].click()
         w.editor.show_group('Capture')
@@ -239,20 +247,20 @@ with tempfile.TemporaryDirectory() as data:
         # The same picker with Incyclist chosen: its own configuration and the buttons it takes.
         from swift_click.ui.app_link import choose_app
         choose_app(w,'incyclist')
+        connect_app(w,'incyclist','Incyclist',(1,2,48,49,50,54))
         w.bindings['b','double'].click()
         w.editor.show_group('Riding app')
         capture('incyclist-actions.png')
         w.editor.end_edit()
         choose_app(w,'mywhoosh')
+        connect_app(w)
         # Settings, scrolled to the Screenshots and recordings card.
         show_page(w,PAGE_SETTINGS)
         w.capture_settings.load()
         capture_card('capture-settings.png')
         # The Controller page: which controller, the Click card and its Advanced model choice.
         show_page(w,PAGE_CONTROLLER)
-        w.controller.connected,w.controller.battery,w.controller.last_pressed=True,80,('y',)
         capture('connections.png')
-        w.controller.connected,w.controller.battery,w.controller.last_pressed=False,None,()
         # The Riding app page: MyWhoosh, TPV or Incyclist, and how to link the chosen one.
         show_page(w,PAGE_RIDING_APP)
         capture('riding-app.png')

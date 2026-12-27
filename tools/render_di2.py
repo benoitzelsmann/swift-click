@@ -63,6 +63,8 @@ with tempfile.TemporaryDirectory() as data:
     controller.last_pressed = ("y",)
     link.connected, link.mode, link.battery, link.firmware = True, "buttons", 82, "4.1.0.0"
     link.last_pressed, link.state = ("di2_right_outer",), "Button input"
+    from demo_session import connect_app, disconnect_app
+    connect_app(w)
     w.load_bindings()
     args.output.mkdir(parents=True, exist_ok=True)
     w.show()
@@ -97,9 +99,11 @@ with tempfile.TemporaryDirectory() as data:
     # Setting the Di2 up: its settings (passkey, Forget) open before connecting, then the
     # D-Fly channel guide beside the card.
     link.connected = False
+    disconnect_app(w)
     capture("controller-di2-settings", PAGE_CONTROLLER, "di2", (940, 760), opened="settings")
     capture("controller-di2-dfly-guide", PAGE_CONTROLLER, "di2", (1240, 700), di2_input="dfly", opened="guide")
     link.connected = True
+    connect_app(w)
     capture("buttons-di2", PAGE_BUTTONS, "di2", (1060, 800))
     capture("buttons-di2-dfly", PAGE_BUTTONS, "di2", (1060, 640), di2_input="dfly")
     capture("buttons-both-di2", PAGE_BUTTONS, "both", (1060, 800), shown="di2")
