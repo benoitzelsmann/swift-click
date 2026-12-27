@@ -258,6 +258,10 @@ class SiteMissing(RuntimeError):
     pass
 
 
+class AppNotOpen(RuntimeError):
+    """The riding app is not on this computer, or not started."""
+
+
 class Cancellation:
     def __init__(self, *events):
         self.events = events
@@ -508,7 +512,7 @@ class WindowActions:
                 if win.handle == cached.handle and win.path.casefold() == cached.path.casefold():
                     return win
         if not games:
-            raise RuntimeError("{app} is not open: start it, then try again".format(app=riding_app.name()))
+            raise AppNotOpen("{app} is not open: start it, then try again".format(app=riding_app.name()))
         if len(games) > 1:
             if stop is not None:
                 self.require_choice(role, None, [(win, None, win.title) for win in games])

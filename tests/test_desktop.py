@@ -1033,6 +1033,10 @@ class DesktopTests(unittest.TestCase):
                 continue
             for option in editor.options.buttons():
                 if option.property("action") in actions:
+                    for theme, behind in editor.themes:
+                        if option.property("action") in behind:
+                            editor.show_theme(theme)
+                            self.qt.processEvents()
                     self.assertTrue(option.isVisible())
                     self.assertGreaterEqual(option.height(), option.fontMetrics().height() + 12)
                     # A long list (MyWhoosh with every app button) may continue below the fold:

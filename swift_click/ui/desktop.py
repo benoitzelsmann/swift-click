@@ -46,6 +46,17 @@ ACTION_GROUPS = {
     "Capture": ("capture_screenshot", "capture_record", "capture_replay"),
     "Configuration": ("profile_next", "profile_navigation", "profile_go"),
 }
+# The riding app's actions behind tabs, in the order the tiles are placed.
+RIDING_THEMES = {
+    "Riding": ("shift_up", "shift_down", "whoosh_left", "whoosh_right", "obc_brake", "obc_cruise",
+               "obc_power_up_1", "obc_power_up_2", "obc_power_up_3"),
+    "Directions": ("junction_left", "junction_straight", "junction_right", "junction_next", "obc_u_turn"),
+    "Workout": ("intensity_down", "intensity_up", "obc_difficulty_down", "obc_difficulty_up",
+                "obc_previous_interval", "obc_skip_interval", "obc_pause", "obc_resume", "free_ride"),
+    "Navigation": ("menu_up", "menu_down", "menu_left", "menu_right", "menu_select", "menu_back"),
+    "Display": ("obc_camera", "obc_hud", "obc_map"),
+}
+SHORT_LIST = 6
 
 COLORS = {
     "y": "#00a8df",
@@ -129,6 +140,10 @@ def picker_icon(action):
     return icon(PICKER_SYMBOLS[action], role="accent") if action in PICKER_SYMBOLS else action_icon(action)
 
 
+def badge_text(key, gesture):
+    return key_name(key) + (" " + tr(GESTURE_MARKS[gesture]) if GESTURE_MARKS[gesture] else "")
+
+
 class UsageBadges(QWidget):
     """Coloured key badges on the right of an action tile: which presses already use it."""
     def __init__(self, button):
@@ -146,9 +161,8 @@ class UsageBadges(QWidget):
     def set_uses(self, uses, summary):
         self.summary = summary if uses else ""
         # Every use gets a badge; place() keeps as many as leave the label readable.
-        self.all_badges = [({"a": "#5f9a2e"}.get(key, COLORS[key]), key_name(key) +
-                            (" " + tr(GESTURE_MARKS[gesture]) if GESTURE_MARKS[gesture] else ""))
-                           for key, gesture in uses]
+        self.all_badges = [({"a": "#5f9a2e"}.get(key, COLORS[key]), badge_text(key, gesture)) for key, gesture in uses]
+        self.key_badge = [(fill, key_name(uses[0][0])) for fill, _ in self.all_badges[:1]]
         self.button.setToolTip(self.summary)
         self.button.setProperty("i18nUserTooltip", True)
         self.button.setAccessibleDescription(self.summary)
@@ -171,6 +185,8 @@ class UsageBadges(QWidget):
         total = len(self.all_badges)
         for shown in range(min(3, total), -1, -1):
             badges = self.all_badges[:shown] + ([(None, f"+{total - shown}")] if total > shown else [])
+            if shown == 0 and total == 1:
+                badges = self.key_badge  # "+1" alone says nothing: a single use keeps its key.
             if width(badges) <= room or shown == 0:
                 return badges, width(badges)
         return [], 0
@@ -570,6 +586,22 @@ class ControllerEditor(QWidget):
         actions_box.setSpacing(14)
         self.group_title = label("",size=16)
         actions_box.addWidget(self.group_title)
+        theme_row = QHBoxLayout()
+        theme_row.setSpacing(8)
+        self.themes = []
+        self.theme_buttons = {}
+        self.theme_choice = QButtonGroup(self)
+        for theme in RIDING_THEMES:
+            button = KeyboardButton(theme)
+            button.setObjectName("chip")
+            button.setProperty("i18nUserText", True)
+            button.setCheckable(True)
+            button.clicked.connect(lambda _=False, t=theme: self.show_theme(t))
+            button.hide()
+            self.theme_choice.addButton(button)
+            self.theme_buttons[theme] = button
+            theme_row.addWidget(button, 1)
+        actions_box.addLayout(theme_row)
         self.action_grid = QGridLayout()
         self.action_grid.setHorizontalSpacing(10)
         self.action_grid.setVerticalSpacing(8)
@@ -757,14 +789,6 @@ class ControllerEditor(QWidget):
         margins = self.choices_frame.layout().contentsMargins()
         return min(640, self.picker_room()) - margins.left() - margins.right()
 
-    def tile_width(self, action):
-        """What a tile needs for its symbol, its whole name in bold and at least a "+2" badge."""
-        cell = self.option_cells[action]
-        font = QFont(cell.font())
-        font.setWeight(QFont.Weight.DemiBold)
-        text = QFontMetrics(font).horizontalAdvance(tr(action_text(action, True)))
-        return 12 + 18 + 8 + text + 12 + (44 if self.uses(action) else 0)
-
     def show_actions(self):
         self.choices_frame.setMinimumWidth(self.picker_width(540))
         self.choices_frame.setMaximumWidth(640)
@@ -843,32 +867,9 @@ class ControllerEditor(QWidget):
             self.action_grid.removeWidget(cell)
             cell.hide()
         allowed = self.group_actions(group)
-        basics = [a for a in allowed if a not in OBC_ACTIONS and a not in MYWHOOSH_ONLY]
-        junctions = [a for a in allowed if a.startswith("junction_") and a != "junction_next"]
-        cycle = [a for a in allowed if a == "junction_next"]
-        intensity = [a for a in allowed if a.startswith("intensity_")]
-        moves = [a for a in allowed if a in ("menu_up", "menu_down", "menu_left", "menu_right")]
-        presses = [a for a in allowed if a in ("menu_select", "menu_back")]
-        extras = [a for a in allowed if a in OBC_ACTIONS] + [a for a in allowed if a == "free_ride"]
-        # Lines of a 12-column grid: gears and moving, MyWhoosh's three junction ways, the next
-        # direction on its own (four to a line cut their names), its ERG intensity, its menus (up
-        # and down, left and right, Select and Back), then the app's own buttons three to a line.
-        # Gears and moving go two to a line: "Se décaler à gauche" needs the room.
-        lines = ([(basics[i:i + 2], 6) for i in range(0, len(basics), 2)] + [(junctions, 4), (cycle, 6), (intensity, 6)]
-                 + [(moves[i:i + 2], 6) for i in range(0, len(moves), 2)] + [(presses, 6)])
-        # A short list (Incyclist's four) goes two to a line, so pairs stay together and labels fit;
-        # so does a longer one when a name and its badge would not fit in a third of the picker.
-        third = (self.picker_inside() - 2 * self.action_grid.horizontalSpacing()) // 3
-        per = 2 if len(extras) <= 4 or any(self.tile_width(a) > third for a in extras) else 3
-        lines += [(extras[i:i + per], 12 // per) for i in range(0, len(extras), per)]
-        places = {}
-        row = 0
-        for line, span in lines:
-            if not line:
-                continue
-            for column, action in enumerate(line):
-                places[action] = (row, column * span, span)
-            row += 1
+        self.themes = self.group_themes(allowed) if group == "Riding app" else []
+        for column in range(6):
+            self.action_grid.setColumnStretch(column, 1 if self.themes else 0)
         from swift_click.core.i18n import apply_widgets
         for action in allowed:
             cell = self.option_cells[action]
@@ -876,19 +877,57 @@ class ControllerEditor(QWidget):
             if cell.property("i18nSource_text") != action_text(action, True):
                 cell.setText(action_text(action, True))
                 apply_widgets(cell)
-        # Two tiles to a line, or one when a name would not fit in half the picker.
-        half = (self.picker_inside() - self.action_grid.horizontalSpacing()) / 2
-        columns = 2 if all(self.option_cells[a].sizeHint().width() <= half for a in allowed) else 1
-        for index, action in enumerate(allowed):
-            cell = self.option_cells[action]
-            if group == "Riding app":
-                row, column, span = places[action]
-                self.action_grid.addWidget(cell, row, column, 1, span)
-            else:
-                self.action_grid.addWidget(cell, index // columns, index % columns)
-            cell.show()
+        for button in self.theme_buttons.values():
+            button.hide()
+        if self.themes:
+            for name, _ in self.themes:
+                self.theme_buttons[name].setText(tr(self.theme_name(name)))
+                self.theme_buttons[name].setVisible(len(self.themes) > 1)
+            # Open where the current action is.
+            current = action_id(self.pending) if self.pending is not None else None
+            self.show_theme(next((name for name, actions in self.themes if current in actions), self.themes[0][0]))
+        else:
+            # Two tiles to a line, or one when a name would not fit in half the picker.
+            half = (self.picker_inside() - self.action_grid.horizontalSpacing()) / 2
+            columns = 2 if all(self.option_cells[a].sizeHint().width() <= half for a in allowed) else 1
+            for index, action in enumerate(allowed):
+                self.action_grid.addWidget(self.option_cells[action], index // columns, index % columns)
+                self.option_cells[action].show()
         self.pick_pages.setCurrentIndex(1)
         self.back_to_actions.show()
+        self.fit_stage()
+
+    @staticmethod
+    def group_themes(allowed):
+        """The riding app's actions as [(theme, actions)]. A short list stays whole, and a theme
+        with a single action joins the first."""
+        themes = [(name, [a for a in actions if a in allowed]) for name, actions in RIDING_THEMES.items()]
+        first, others = themes[0], themes[1:]
+        if len(allowed) <= SHORT_LIST:
+            return [(first[0], [a for _, actions in themes for a in actions])]
+        kept = [theme for theme in others if len(theme[1]) > 1]
+        return [(first[0], first[1] + [a for _, actions in others if len(actions) == 1 for a in actions]), *kept]
+
+    @staticmethod
+    def theme_name(theme):
+        """In MyWhoosh every action of a workout is one of its ERG workouts."""
+        from swift_click.core import riding_app
+        return "ERG" if theme == "Workout" and riding_app.current() == riding_app.MYWHOOSH else theme
+
+    def show_theme(self, theme):
+        for cell in self.option_cells.values():
+            self.action_grid.removeWidget(cell)
+            cell.hide()
+        self.theme_buttons[theme].setChecked(True)
+        actions = dict(self.themes)[theme]
+        # Two to a line on a 6-column grid, so pairs stay together; the three junction ways share one.
+        ways = [a for a in actions if a in ("junction_left", "junction_straight", "junction_right")]
+        rest = [a for a in actions if a not in ways]
+        lines = [(ways, 2)] * bool(ways) + [(rest[i:i + 2], 3) for i in range(0, len(rest), 2)]
+        for row, (line, span) in enumerate(lines):
+            for column, action in enumerate(line):
+                self.action_grid.addWidget(self.option_cells[action], row, column * span, 1, span)
+                self.option_cells[action].show()
         self.fit_stage()
 
     def fit_stage(self):
@@ -944,6 +983,8 @@ class ControllerEditor(QWidget):
         self.current_assignment.setFullText(tr("Current action: {action}").format(action=self.binding_text(self.field.action)))
         if self.active_group:
             self.group_title.setText(tr(self.group_name(self.active_group)))
+            for theme, button in self.theme_buttons.items():
+                button.setText(tr(self.theme_name(theme)))
         for action, used in self.usage_labels.items():
             used.set_uses(self.uses(action, detailed=True), self.usage_text(action))
         from swift_click.ui.icons import app_logo

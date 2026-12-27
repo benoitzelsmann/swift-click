@@ -158,7 +158,8 @@ The first category of the action picker is named after the app you ride with, **
 **Incyclist** or **TPV**. It holds gears, steering and the app's own buttons: Brake, Pause, Resume,
 Next interval, Previous interval, Difficulty + and −, U-turn, Camera view, HUD, Map, Power-ups 1 to 3 and Cruise
 control. Swift Click offers only the buttons the connected app announces; with no app connected
-it uses the list the last app sent. Brake and steering can stay down on a continuous hold.
+it uses the list the last app sent. A long list is behind tabs, **Riding**, **Directions**, **ERG** (**Workout**
+in TPV), **Navigation** and **Display**, and opens on the current action's. Brake and steering can stay down on a continuous hold.
 Junctions and ERG intensity read MyWhoosh's window: they are offered only with MyWhoosh.
 Besides left, straight and right, **Next direction** chooses the way after the one MyWhoosh shows as
 chosen, round again from the left, so one button handles every junction. Quick ERG intensity
@@ -172,6 +173,10 @@ bottom of the ride, presses U-turn and closes the bar again. MyWhoosh must be vi
 In a workout, **Pause / resume**, **Next interval** (MyWhoosh's *Skip*) and **Free ride** press the
 other buttons of the same bar. A free ride's bar does not have them: Swift Click then says so and
 clicks nothing. MyWhoosh has no button to turn ERG off.
+
+**Camera view** opens the same bar, reads which of MyWhoosh's ten views is in use (the blue one),
+presses the next one and closes everything again. With MyWhoosh on another device, Swift Click can only
+send MyWhoosh's camera command, which opens the panel of views there: choose one on that screen.
 
 Choose the app on the **Riding app** page, under *Which app do you ride with?*:
 

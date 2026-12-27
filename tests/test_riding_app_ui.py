@@ -15,7 +15,7 @@ from swift_click.app import STYLE, MainWindow
 from swift_click.ble.controller import Controller
 from swift_click.obc.server import DIRECT_CONNECT, OPENBIKECONTROL
 from swift_click.ui.app_link import APP_KEY, SERVICE_KEY, ask_first_app, current_app, current_service
-from swift_click.ui.desktop import PAGE_BUTTONS, action_text, show_page
+from swift_click.ui.desktop import ACTION_GROUPS, PAGE_BUTTONS, RIDING_THEMES, action_text, badge_text, key_name, show_page
 
 
 class RidingAppWindowTests(unittest.TestCase):
@@ -116,8 +116,13 @@ class RidingAppWindowTests(unittest.TestCase):
         return self.window.editor
 
     def visible(self, editor, group):
+        """The actions of a category, behind all its tabs."""
         editor.show_group(group)
-        return {a for a, cell in editor.option_cells.items() if not cell.isHidden()}
+        shown = {a for a, cell in editor.option_cells.items() if not cell.isHidden()}
+        for theme, _ in editor.themes:
+            editor.show_theme(theme)
+            shown |= {a for a, cell in editor.option_cells.items() if not cell.isHidden()}
+        return shown
 
     def test_riding_app_actions_follow_the_buttons_the_app_accepts(self):
         self.window.service_choice.choose(self.window.service_choice.findData("tpv"))
@@ -284,7 +289,7 @@ class RidingAppWindowTests(unittest.TestCase):
         riding = w.editor.group_actions("Riding app")
         # MyWhoosh announces none of these: Swift Click presses them on screen. Resume is its Pause button.
         self.assertEqual([a for a in riding if a.startswith("obc_") or a == "free_ride"],
-                         ["free_ride", "obc_pause", "obc_skip_interval", "obc_u_turn"])
+                         ["free_ride", "obc_pause", "obc_skip_interval", "obc_u_turn", "obc_camera"])
         self.assertEqual(action_text("obc_pause", True), "Pause / resume")
         self.assertIn("menu_up", riding)
         self.assertIn("profile_navigation", w.editor.group_actions("Configuration"))
@@ -295,6 +300,61 @@ class RidingAppWindowTests(unittest.TestCase):
             self.assertFalse([a for a in w.editor.group_actions("Riding app") if a.startswith("menu_")])
             self.assertEqual(w.editor.group_actions("Configuration"), ["profile_next", "profile_go"])
         w.editor.end_edit()
+
+    def test_mywhoosh_actions_are_behind_tabs(self):
+        w = self.window
+        self.connect_app("mywhoosh", "5.7.0", (1, 2, 0x18, 0x19, 0x40))
+        editor = self.open_picker()
+        editor.show_group("Riding app")
+        self.assertEqual([(name, b.text()) for name, b in editor.theme_buttons.items() if not b.isHidden()],
+                         [("Riding", "Riding"), ("Directions", "Directions"), ("Workout", "ERG"), ("Navigation", "Navigation")])
+        # Every action is behind one tab, and one only.
+        behind = [a for _, actions in editor.themes for a in actions]
+        self.assertEqual(sorted(behind), sorted(editor.group_actions("Riding app")))
+        editor.theme_buttons["Workout"].click()
+        self.assertTrue(editor.option_cells["intensity_up"].isVisible())
+        self.assertFalse(editor.option_cells["shift_up"].isVisible())
+        editor.end_edit()
+        # The picker opens on the tab of the current action.
+        w.controller.config["buttons"]["a"]["short"] = "junction_right"
+        w.bindings["a", "short"].set_action("junction_right")
+        w.bindings["a", "short"].click()
+        editor.show_group("Riding app")
+        self.assertTrue(editor.theme_buttons["Directions"].isChecked())
+        self.assertTrue(editor.option_cells["junction_right"].isVisible())
+        # The other categories have no tabs.
+        editor.show_group("Media")
+        self.assertTrue(all(b.isHidden() for b in editor.theme_buttons.values()))
+
+    def test_every_riding_app_action_has_a_tab(self):
+        behind = [a for actions in RIDING_THEMES.values() for a in actions]
+        self.assertEqual(sorted(behind), sorted(ACTION_GROUPS["Riding app"]))
+
+    def test_a_single_use_shows_its_button(self):
+        from swift_click.core.i18n import apply_widgets, set_language
+        w = self.window
+        editor = w.editor
+        self.connect_app("mywhoosh", "5.7.0", (1, 2, 0x18, 0x19, 0x40))
+        uses = {("b", "short"): "obc_camera", ("plus", "short"): "obc_pause", ("plus", "double"): "obc_skip_interval",
+                ("z", "long"): "obc_u_turn", ("y", "double"): "free_ride"}
+        for (key, gesture), action in uses.items():
+            w.controller.config["buttons"][key][gesture] = action
+        self.addCleanup(set_language, "en")
+        for code in ("en", "fr"):
+            set_language(code)
+            apply_widgets(w)
+            show_page(w, PAGE_BUTTONS)
+            w.editor.edit_action(w.bindings["y", "short"])
+            w.editor.show_group("Riding app")
+            QApplication.processEvents()
+            for (key, gesture), action in uses.items():
+                editor.show_theme(next(name for name, actions in editor.themes if action in actions))
+                QApplication.processEvents()
+                with self.subTest(language=code, action=action):
+                    badges = [text for _, text in w.editor.usage_labels[action].badges]
+                    # In a narrow tile the key alone, never "+1".
+                    self.assertIn(badges, ([badge_text(key, gesture)], [key_name(key)]))
+            w.editor.end_edit()
 
     def test_go_to_a_deleted_configuration_says_so(self):
         import asyncio
@@ -419,6 +479,8 @@ class RidingAppCommandTests(unittest.IsolatedAsyncioTestCase):
         self.shifter.last_error = ""
         self.shifter.app_name.return_value = "TrainingPeaks Virtual"
         self.controller = Controller(self.shifter)
+        # Never this computer's own MyWhoosh.
+        self.controller.windows.run = AsyncMock(side_effect=AssertionError("window action"))
 
     async def asyncTearDown(self):
         self.patch.stop()
@@ -445,7 +507,7 @@ class RidingAppCommandTests(unittest.IsolatedAsyncioTestCase):
     async def test_no_app_is_reported(self):
         self.shifter.supports.return_value = None
         self.shifter.shift.return_value = False
-        self.assertFalse(await self.controller.emit("a", "short", "obc_camera"))
+        self.assertFalse(await self.controller.emit("a", "short", "obc_cruise"))
         self.assertEqual(self.controller.last_command, "No riding app connected")
 
 

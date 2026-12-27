@@ -70,13 +70,14 @@ To assign an action, click the gesture's slot on the diagram and pick a category
 | **Junction left / straight / right** | Chooses your road when MyWhoosh shows its direction tiles. |
 | **U-turn** | *Windows and Mac.* Opens MyWhoosh's ☰ bar, presses U-turn and closes the bar again. |
 | **Pause / resume**, **Next interval**, **Free ride** | *Windows and Mac.* In a workout, press *Pause* (or *Resume*), *Skip* and *Free Ride* in the same bar. |
+| **Camera view** | *Windows and Mac.* Goes to the next of MyWhoosh's ten views, in the same bar. |
 | **Menu up / down / left / right / select / back** | *Windows.* Moves through MyWhoosh's menus with a blue frame: [how it works](docs/ACTIONS.md#mywhoosh-menus). |
 | **Next direction** | Chooses the way after the one MyWhoosh shows as chosen, round again from the left: one button handles every junction. |
 | **ERG intensity − / +** | Clicks the − or + button of MyWhoosh's *Intensity* bar during an ERG workout, 1 % to 10 % per press (*ERG intensity step* on the **MyWhoosh** card of **Settings**). |
 
-The category also offers the other buttons the connected app announces (Brake, Camera view and more). With TrainingPeaks Virtual it is named **TPV** and has no junction or ERG intensity actions, which read MyWhoosh's screen.
+The category also offers the other buttons the connected app announces. With TrainingPeaks Virtual it is named **TPV** and has no junction or ERG intensity actions, which read MyWhoosh's screen.
 
-![All MyWhoosh actions: gear up and down, move left and right, junction turns and ERG intensity, with coloured badges for the buttons already using them](docs/images/mywhoosh-actions.png)
+![MyWhoosh's actions behind four tabs, Riding, Directions, ERG and Navigation, open on Directions: the junction turns, Next direction and U-turn, with coloured badges for the buttons already using them](docs/images/mywhoosh-actions.png)
 
 **Junctions in detail.** MyWhoosh offers no keyboard shortcut or network command for choosing a direction: you normally have to click one of the two or three tiles it shows, and their position changes with their number. When you press a junction gesture, Swift Click looks at a small band of the MyWhoosh window, finds the tile whose arrow points the way you asked, clicks it and puts the pointer back. If that direction isn't offered, nothing is clicked. The image is analysed in memory on your PC and never saved or sent. *ERG intensity − / +* work the same way: Swift Click finds the *Intensity* bar wherever it sits in the MyWhoosh window and clicks its − or + button; if the bar isn't shown, nothing is clicked.
 

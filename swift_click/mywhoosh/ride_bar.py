@@ -5,7 +5,8 @@ emotes and a ☰ that opens a bar of more buttons along the bottom: Camera, U-tu
 in a free ride; Camera, U-turn, Skip, Pause (Resume once paused), Free Ride, Interface in a
 workout. Open, the ☰ square turns black with a ✕. Each button of the bar has an icon over a
 word, both white. MyWhoosh takes none of them by keyboard or OpenBikeControl, so Swift Click
-opens the bar, presses the button, and closes the bar again. Sizes are counted in heights of
+opens the bar, presses the button, and closes the bar again. Camera opens a panel of ten views,
+the one in use in blue; OpenBikeControl's camera command opens it too and chooses nothing. Sizes are counted in heights of
 the Menu button: MyWhoosh scales its interface with the window and the display.
 """
 from swift_click.mywhoosh import junction_vision
@@ -25,8 +26,15 @@ SPANS = {3: 11.2, 6: 14.4}  # from the first to the last, in Menu heights
 NAMES = {"camera": "Camera", "u_turn": "U-turn", "interface": "Interface",
          "skip_interval": "Next interval", "pause": "Pause", "free_ride": "Free ride"}
 
+# The ten views, five to a line, from the middle of the window and of the Menu button's row up, in
+# Menu widths: a pixel more or less changes a width less than a height, and these reach far. CORNER
+# goes from a tile's middle to its corners, clear of the picture inside.
+VIEWS = tuple((column * .683, line) for line in (-1.376, -.728) for column in range(-2, 3))
+CORNER = .195
+TILE = (57, 66, 81)
+
 # The actions pressed on the bar: those other apps take by OpenBikeControl, and MyWhoosh's own.
-ACTIONS = {"obc_u_turn": "u_turn", "obc_skip_interval": "skip_interval", "obc_pause": "pause",
+ACTIONS = {"obc_camera": "camera", "obc_u_turn": "u_turn", "obc_skip_interval": "skip_interval", "obc_pause": "pause",
            "free_ride": "free_ride"}
 # Those whose place in the bar is known, offered although MyWhoosh does not announce them.
 ON_SCREEN = tuple(action for action, name in ACTIONS.items() if any(name in names for names in LAYOUTS.values()))
@@ -178,6 +186,25 @@ class Screen:
             raise RuntimeError("No {name} button in MyWhoosh's bar".format(name=NAMES.get(name, name)))
         return found[layout.index(name)]
 
+    def views(self):
+        """(middles, index of the view in use) of the camera panel, in the window; None when it is not open."""
+        unit = self.menu[2] - self.menu[0]
+        corner = round(unit * CORNER)
+        middle = (self.menu[1] + self.menu[3]) / 2
+        middles, chosen = [], []
+        for index, (across, up) in enumerate(VIEWS):
+            cx, cy = round(self.width / 2 + across * unit), round(middle + up * unit)
+            points = [(cx + dx, cy + dy) for dx in (-corner, corner) for dy in (-corner, corner)]
+            if any(not (0 <= x < self.width and 0 <= y < self.height) for x, y in points):
+                return None
+            colours = [self.colour(x, y) for x, y in points]
+            if all(blue(*c) for c in colours):
+                chosen.append(index)
+            elif not all(abs(a - b) <= 14 for c in colours for a, b in zip(c, TILE)):
+                return None
+            middles.append((cx, cy))
+        return (middles, chosen[0]) if len(chosen) == 1 else None
+
     def on_screen(self, point):
         return self.origin[0] + point[0], self.origin[1] + point[1]
 
@@ -187,6 +214,24 @@ def look_at(client):
     if width < 200 or height < 150:
         raise RuntimeError("MyWhoosh window unavailable")
     return Screen(junction_vision.grab(left, top, width, height), width, height, width * 4, (left, top))
+
+
+def next_view(camera, look, tap, wait):
+    """Choose the view after the one in use, once Camera has opened its panel, and put the panel away."""
+    for _ in range(LOOKS):
+        wait(SETTLE)
+        screen = look()
+        views = screen.views() if screen.menu is not None else None
+        if views:
+            break
+    else:
+        raise RuntimeError("MyWhoosh did not open its cameras")
+    middles, chosen = views
+    tap(*screen.on_screen(middles[(chosen + 1) % len(middles)]))
+    wait(SLIDE)
+    screen = look()
+    if screen.menu is not None and screen.views():
+        tap(*screen.on_screen(camera))
 
 
 def press(name, look, tap, wait, last=None):
@@ -226,7 +271,10 @@ def press(name, look, tap, wait, last=None):
             screen = look()
             if screen.menu is None or screen.more_state() != "open":
                 raise RuntimeError("MyWhoosh did not open its buttons")
-        tap(*screen.on_screen(point))
+        if name != "camera" or not screen.views():  # the panel may be open already
+            tap(*screen.on_screen(point))
+        if name == "camera":
+            next_view(point, look, tap, wait)
     finally:
         if opened:
             # Back as it was, unless the press closed the bar or left the ride.

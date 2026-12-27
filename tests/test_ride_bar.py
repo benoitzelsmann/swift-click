@@ -145,7 +145,7 @@ class RideScreenTests(unittest.TestCase):
                         bar.button(name)
 
     def test_the_actions_with_a_known_place_are_offered(self):
-        self.assertEqual(set(ride_bar.ON_SCREEN), {"obc_u_turn", "obc_skip_interval", "obc_pause", "free_ride"})
+        self.assertEqual(set(ride_bar.ON_SCREEN), {"obc_camera", "obc_u_turn", "obc_skip_interval", "obc_pause", "free_ride"})
 
     def test_unknown_bar_buttons_are_said(self):
         with self.assertRaisesRegex(RuntimeError, "No Pause button"):
@@ -154,6 +154,72 @@ class RideScreenTests(unittest.TestCase):
     def test_menu_pages_are_no_ride(self):
         for name in ("home", "paused"):
             self.assertIsNone(screen(name).menu, name)
+
+
+def cameras(name, chosen=0, size=None):
+    """The bar with MyWhoosh's camera panel over it, drawn from a capture's measures (1917 pixels wide)."""
+    image = capture(name)
+    painter = QPainter(image)
+    painter.fillRect(699, 770, 520, 230, QColor(0, 0, 0))
+    for index in range(10):
+        x, y = 763 + index % 5 * 98, (834, 927)[index // 5]
+        painter.fillRect(x - 38, y - 38, 77, 77, QColor(60, 90, 214) if index == chosen else QColor(57, 66, 81))
+        painter.fillRect(x - 20, y - 12, 40, 24, QColor("white"))
+    painter.end()
+    return read(image, size)
+
+
+class CameraTests(unittest.TestCase):
+    def test_the_view_in_use_is_read_at_common_window_sizes(self):
+        for name in ("ride-bar-full", "workout-bar", "workout-bar-paused"):
+            for size in SIZES:
+                for chosen in (0, 4, 9):
+                    with self.subTest(name=name, size=size, chosen=chosen):
+                        middles, found = cameras(name, chosen, size).views()
+                        self.assertEqual(found, chosen)
+                        self.assertLessEqual(abs(middles[9][0] - 1155 * size[0] / 1917), 4 * max(1, size[0] / 1917))
+                        self.assertLessEqual(abs(middles[9][1] - 927 * size[1] / 1078), 4 * max(1, size[1] / 1078))
+
+    def test_no_panel_no_view(self):
+        for name in ("ride", "ride-bar-full", "workout-bar", "workout-ride"):
+            self.assertIsNone(screen(name).views(), name)
+
+    def press(self, chosen, opened=False, stays=True):
+        """Taps made on a ride where Camera opens and closes the panel; choosing a view keeps it, or not."""
+        ride, bar = screen("workout-ride"), screen("workout-bar")
+        state = {"shown": cameras("workout-bar", chosen) if opened else ride, "view": chosen, "taps": []}
+        camera = bar.button("camera")
+
+        def tap(x, y):
+            shown = state["shown"]
+            if abs(x - shown.more[0]) <= 3 and abs(y - shown.more[1]) <= 3:
+                state["taps"].append("more")
+                state["shown"] = bar if shown is ride else ride
+            elif abs(x - camera[0]) <= 5 and abs(y - camera[1]) <= 5:
+                state["taps"].append("camera")
+                state["shown"] = cameras("workout-bar", state["view"]) if shown is bar else bar
+            else:
+                state["view"] = shown.views()[0].index((x, y))
+                state["taps"].append(state["view"] + 1)
+                state["shown"] = cameras("workout-bar", state["view"]) if stays else bar
+        ride_bar.press("camera", lambda: state["shown"], tap, lambda seconds: None)
+        return state["taps"]
+
+    def test_the_next_view_is_chosen_and_everything_closed(self):
+        self.assertEqual(self.press(0), ["more", "camera", 2, "camera", "more"])
+        self.assertEqual(self.press(0, stays=False), ["more", "camera", 2, "more"])
+
+    def test_the_first_view_follows_the_last(self):
+        self.assertEqual(self.press(9, stays=False), ["more", "camera", 1, "more"])
+
+    def test_a_panel_already_open_is_used(self):
+        self.assertEqual(self.press(3, opened=True, stays=False), [5])
+
+    def test_a_panel_that_does_not_open_is_said(self):
+        window = Window(ride="workout-ride", bar="workout-bar")
+        with self.assertRaisesRegex(RuntimeError, "did not open its cameras"):
+            ride_bar.press("camera", window.look, window.tap, window.wait)
+        self.assertIs(window.shown, screen("workout-ride"))
 
 
 class Window:

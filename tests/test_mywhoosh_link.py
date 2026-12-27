@@ -250,6 +250,21 @@ class RouteTransportTests(unittest.IsolatedAsyncioTestCase):
         self.shifter.shift.assert_awaited_once()
         self.controller.windows.run.assert_not_awaited()
 
+    async def test_the_camera_is_changed_on_screen_or_by_the_network_elsewhere(self):
+        from swift_click.system.window_actions import AppNotOpen
+        self.shifter.supports.return_value = True  # Announced, but MyWhoosh only opens its panel.
+        self.assertTrue(await self.controller.emit("a", "short", "obc_camera"))
+        self.assertEqual(self.controller.windows.run.await_args.args[0], "obc_camera")
+        self.shifter.shift.assert_not_awaited()
+        # MyWhoosh on another device: the command goes there.
+        self.controller.windows.run.side_effect = AppNotOpen("MyWhoosh is not open: start it, then try again")
+        self.assertTrue(await self.controller.emit("a", "short", "obc_camera"))
+        self.shifter.shift.assert_awaited_once()
+        # Nor there: said as it is.
+        self.shifter.supports.return_value = None
+        self.assertFalse(await self.controller.emit("a", "short", "obc_camera"))
+        self.assertIn("not open", self.controller.last_command)
+
     async def test_gears_step_through_a_menu_while_its_frame_is_up(self):
         from swift_click.mywhoosh.menu_navigation import NoMenu
         self.shifter.supports.return_value = True

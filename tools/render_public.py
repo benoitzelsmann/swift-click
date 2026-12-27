@@ -228,6 +228,7 @@ with tempfile.TemporaryDirectory() as data:
         w.editor.end_edit()
         w.bindings['b','double'].click()
         w.editor.show_group('Riding app')
+        w.editor.show_theme('Directions')
         capture('mywhoosh-actions.png')
         w.editor.end_edit()
         # Screenshot, recording and the last 30 seconds; opening the group assigns nothing.

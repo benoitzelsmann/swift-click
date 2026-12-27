@@ -427,11 +427,23 @@ class Controller:
                     completed = await self.windows.run(binding,copy.deepcopy(self.config),stop,hold=kind == "hold" and not getattr(stop,"released",False))
                 if not completed:
                     return True
-            elif action in RIDE_BUTTONS and riding_app.current() == riding_app.MYWHOOSH and self.shifter.supports(ident) is not True:
-                # MyWhoosh takes these on its screen only: press them in the bar of its ride.
-                ident = None
-                if not await self.windows.run(binding, copy.deepcopy(self.config), stop):
-                    return True
+            elif (action in RIDE_BUTTONS and riding_app.current() == riding_app.MYWHOOSH
+                  and (action == "obc_camera" or self.shifter.supports(ident) is not True)):
+                # MyWhoosh takes these on its screen only: press them in the bar of its ride. It does
+                # announce the camera, but its command only opens the panel of views.
+                from swift_click.system.window_actions import AppNotOpen
+                try:
+                    completed = await self.windows.run(binding, copy.deepcopy(self.config), stop)
+                except AppNotOpen:
+                    if ident is None or self.shifter.supports(ident) is not True:
+                        raise
+                    # MyWhoosh on another device: the command at least opens the panel there.
+                    if not await self.shifter.shift(ident, state=1, duration=.1):
+                        raise RuntimeError(self.shifter.last_error or "No riding app connected")
+                else:
+                    ident = None
+                    if not completed:
+                        return True
             elif ident is not None:
                 if self.shifter.supports(ident) is False:
                     raise RuntimeError(f"Not available in {self.shifter.app_name()}")
