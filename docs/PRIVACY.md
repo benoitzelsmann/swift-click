@@ -102,16 +102,13 @@ export, and uninstalling Swift Click deletes them. The riding app link works as 
 
 - **Nearby devices** finds and connects the controllers; Swift Click does not use it to
   work out your location.
-- **Screen actions** use an Android accessibility service, off until you turn it on. Only
-  when you press an assigned button, it touches the screen; for junctions and ERG
-  intensity it also reads one picture of the screen, in memory, and discards it. The
-  Screenshot action saves that picture. Swift Click does not read what you type.
-- **Video seek** needs Android's notification access to reach the video being played.
-  Swift Click does not read your notifications.
-- **Screen recording** starts only after you allow it, and Android asks again at each
-  session. While Save last 30 seconds is assigned, the last 30 seconds are kept on the
-  phone until the session stops. Videos go to *Movies/Swift Click*, without sound, and stay
-  there after uninstalling. Anything on screen can appear in them.
+- **Allow screen video** lets Swift Click take screenshots and film the screen. It starts only
+  after you allow it, and Android asks again at each session. While it is allowed, the last 30
+  seconds are kept in the phone's memory until the session stops. Screenshots go to
+  *Pictures/Swift Click* and videos to *Movies/Swift Click*, without sound; they stay there after
+  uninstalling. Anything on screen can appear in them.
+- Swift Click for Android asks for neither accessibility nor notification access: it does not
+  touch the screen or read your notifications.
 - **Check for updates** contacts GitHub, as on a computer. Nothing is installed by itself.
 
 These permissions can be withdrawn at any time in Android's settings.

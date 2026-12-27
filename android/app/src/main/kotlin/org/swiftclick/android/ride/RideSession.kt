@@ -22,8 +22,6 @@ import org.swiftclick.android.ble.ClickLink
 import org.swiftclick.android.ble.Di2Link
 import org.swiftclick.android.ble.Scanner
 import org.swiftclick.android.net.ObcServer
-import org.swiftclick.android.screen.MediaAccess
-import org.swiftclick.android.screen.ScreenActions
 import org.swiftclick.core.Actions
 import org.swiftclick.core.Binding
 import org.swiftclick.core.Gesture
@@ -63,7 +61,6 @@ class RideSession(context: Context) {
     val scanner = Scanner(this.context)
     val hub = ObcHub(log = { Log.i(TAG, it) })
     private val media = MediaActions(this.context)
-    private val screen = ScreenActions(this.context)
     val recorder = org.swiftclick.android.screen.ScreenRecorder(this.context, ::problem)
     private fun now() = System.nanoTime() / 1e9
     val clickRouter = PressRouter(scope, emit = { _, _, _, _ -> null }, config = { settings.value.buttonMap() }, clock = ::now)
@@ -150,26 +147,6 @@ class RideSession(context: Context) {
         set(value) = prefs.edit().putString("theme", value).apply()
 
     fun tr(text: String) = i18n.tr(text)
-
-    /** Save a point of this phone's screen chosen over the riding app; then hands the new position's id. */
-    fun aimPosition(name: String, saved: (String) -> Unit): Boolean {
-        val touch = org.swiftclick.android.screen.TouchService.running
-        if (touch == null) {
-            problem(SCREEN_ACTIONS_OFF)
-            return false
-        }
-        touch.aim(::tr) { x, y, w, h ->
-            try {
-                val (updated, id) = settings.value.addPosition(name, x, y, w, h, context.resources.displayMetrics.densityDpi, android.os.Build.MODEL)
-                save { updated }
-                saved(id)
-                event("${tr("Position saved")} · $name ($x, $y)")
-            } catch (e: Exception) {
-                event(e.message ?: "")
-            }
-        }
-        return true
-    }
 
     /** Keep the buttons the connected apps take, so the action list stays right while they are closed (app_link.py). */
     fun rememberApps(apps: List<org.swiftclick.core.AppInfo>) {
@@ -282,9 +259,9 @@ class RideSession(context: Context) {
                 if (!sent) throw IllegalStateException(hub.lastError.ifEmpty { "No riding app connected" })
                 val app = hub.appName(button)
                 lastCommand.value = Command(if (app.isNotEmpty()) "Sent to $app" else "Sent to the app")
-            } else if (action in Actions.VIDEO) {
-                withContext(Dispatchers.Main) { MediaAccess.seek(context, action == "seek_forward") }
-                lastCommand.value = Command("Action completed")
+            } else if (action == "capture_screenshot") {
+                withContext(NonCancellable + Dispatchers.IO) { recorder.screenshot() }
+                lastCommand.value = Command("Screenshot saved in Pictures/Swift Click")
             } else if (action == "capture_record") {
                 // To its end, even if the press is cancelled: the rider must know whether it records.
                 val on = withContext(NonCancellable + Dispatchers.IO) { recorder.toggleRecording() }
@@ -292,9 +269,6 @@ class RideSession(context: Context) {
             } else if (action == "capture_replay") {
                 withContext(NonCancellable + Dispatchers.IO) { recorder.saveReplay() }
                 lastCommand.value = Command("Last 30 seconds saved in Movies/Swift Click")
-            } else if (action in Actions.SCREEN) {
-                if (!screen.run(action, binding, settings.value)) return@carryOut null  // A newer press replaced it.
-                lastCommand.value = Command("Action completed")
             } else if (action != Binding.NONE) {
                 throw IllegalStateException("$label is not available on Android yet")
             }
@@ -305,7 +279,6 @@ class RideSession(context: Context) {
 
     companion object {
         const val TAG = "SwiftClick"
-        const val SCREEN_ACTIONS_OFF = "Turn on screen actions in Settings first"
 
         /** What an app announced before Swift Click ever saw it: MyWhoosh takes gears and steering only. */
         private val KNOWN_BUTTONS = mapOf(RidingApp.MYWHOOSH to setOf(0x01, 0x02, 0x18, 0x19))

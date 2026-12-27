@@ -2,8 +2,13 @@ package org.swiftclick.android.screen
 
 import android.content.ContentValues
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.PixelFormat
+import android.graphics.Point
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
+import android.media.Image
+import android.media.ImageReader
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
@@ -16,6 +21,8 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.provider.MediaStore
 import android.util.Log
+import android.view.Display
+import android.view.Surface
 import android.view.WindowManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,11 +30,14 @@ import org.swiftclick.core.ScreenVideo
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * Screen video while a session runs, once the rider allowed it (MediaProjection): one H.264 encoder
  * keeps the last seconds in memory for "Save last 30 seconds" and feeds a file during "Start / stop
- * recording". Videos go to Movies/Swift Click. Android 14 asks again at each session. [problem] is told
+ * recording". A screenshot borrows the same copy of the screen for a moment. Videos go to Movies/Swift Click,
+ * screenshots to Pictures/Swift Click. Android 14 asks again at each session. [problem] is told
  * why a recording ended by itself.
  */
 class ScreenRecorder(private val context: Context, private val problem: (String) -> Unit) {
@@ -36,9 +46,13 @@ class ScreenRecorder(private val context: Context, private val problem: (String)
     }
 
     private val lock = Any()
+    /** Two screenshots at once would take the copy of the screen from each other. */
+    private val oneAtATime = Any()
     private var projection: MediaProjection? = null
     private var display: VirtualDisplay? = null
     private var encoder: MediaCodec? = null
+    /** Where the video is drawn, and its size: given back to the display after a screenshot. */
+    private var film: Film? = null
     private var thread: HandlerThread? = null
     private var format: MediaFormat? = null
     private val recent = ArrayDeque<Sample>()
@@ -116,6 +130,7 @@ class ScreenRecorder(private val context: Context, private val problem: (String)
         }, Handler(worker.looper))
         display = granted.createVirtualDisplay("Swift Click", width, height, context.resources.displayMetrics.densityDpi,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, surface, null, null)
+        film = Film(surface, width, height)
         _ready.value = true
     }
 
@@ -180,7 +195,7 @@ class ScreenRecorder(private val context: Context, private val problem: (String)
     }
 
     private fun needReady(): MediaFormat {
-        if (!_ready.value) throw IllegalStateException("Allow screen capture for this session first")
+        if (!_ready.value) throw IllegalStateException(NOT_ALLOWED)
         return synchronized(lock) { format } ?: throw IllegalStateException("The screen video is starting, try again")
     }
 
@@ -231,6 +246,81 @@ class ScreenRecorder(private val context: Context, private val problem: (String)
         return true
     }
 
+    /**
+     * Save a picture of the whole screen in Pictures/Swift Click. Android gives one copy of the screen per
+     * permission: it goes to the picture, then back to the video, which holds its last image meanwhile.
+     */
+    fun screenshot() {
+        val picture = synchronized(oneAtATime) { picture() }
+        try {
+            savePicture(picture)
+        } catch (e: Exception) {
+            Log.w(TAG, "screenshot not saved", e)
+            throw IllegalStateException("The screenshot could not be saved: check the free storage")
+        } finally {
+            picture.recycle()
+        }
+    }
+
+    private fun picture(): Bitmap {
+        val (shown, video, worker) = synchronized(lock) { Triple(display, film, thread) }
+        if (!_ready.value || shown == null || video == null || worker == null) throw IllegalStateException(NOT_ALLOWED)
+        // The screen as it is turned now, in its own pixels: the video is smaller.
+        val size = Point()
+        @Suppress("DEPRECATION")
+        context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).getRealSize(size)
+        val dpi = context.resources.displayMetrics.densityDpi
+        val reader = ImageReader.newInstance(size.x, size.y, PixelFormat.RGBA_8888, 2)
+        try {
+            val arrived = CountDownLatch(1)
+            reader.setOnImageAvailableListener({ arrived.countDown() }, Handler(worker.looper))
+            try {
+                // Without a surface while the size changes: neither the video nor the picture gets a half-sized image.
+                shown.surface = null
+                shown.resize(size.x, size.y, dpi)
+                shown.surface = reader.surface
+                arrived.await(PICTURE_WAIT_MS, TimeUnit.MILLISECONDS)
+            } finally {
+                // Refused when the session ended meanwhile: nothing left to film.
+                runCatching {
+                    shown.surface = null
+                    shown.resize(video.width, video.height, dpi)
+                    shown.surface = video.surface
+                }.onFailure { Log.w(TAG, "video not resumed", it) }
+            }
+            return reader.acquireLatestImage()?.use(::bitmap) ?: throw IllegalStateException("Screenshot failed")
+        } finally {
+            reader.close()
+        }
+    }
+
+    private fun bitmap(image: Image): Bitmap {
+        val plane = image.planes[0]
+        // A line of the picture can be padded at its end.
+        val padded = Bitmap.createBitmap(plane.rowStride / plane.pixelStride, image.height, Bitmap.Config.ARGB_8888)
+        padded.copyPixelsFromBuffer(plane.buffer)
+        if (padded.width == image.width) return padded
+        return Bitmap.createBitmap(padded, 0, 0, image.width, image.height).also { padded.recycle() }
+    }
+
+    private fun savePicture(picture: Bitmap) {
+        val name = "Swift Click Screenshot ${SimpleDateFormat("yyyy-MM-dd HH.mm.ss", Locale.ROOT).format(Date())}.png"
+        val files = context.contentResolver
+        val uri = files.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, name)
+            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Swift Click")
+            put(MediaStore.Images.Media.IS_PENDING, 1)
+        }) ?: throw IllegalStateException("no place for the screenshot")
+        try {
+            files.openOutputStream(uri)!!.use { check(picture.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            files.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
+        } catch (e: Exception) {
+            runCatching { files.delete(uri, null, null) }
+            throw e
+        }
+    }
+
     /** Finish the open recording and let the screen go. Called from any thread, also twice at once. */
     fun release() {
         val held = synchronized(lock) {
@@ -240,7 +330,7 @@ class ScreenRecorder(private val context: Context, private val problem: (String)
             format = null
             _ready.value = false
             _recording.value = false
-            Held(projection, display, encoder, thread).also { projection = null; display = null; encoder = null; thread = null }
+            Held(projection, display, encoder, thread).also { projection = null; display = null; encoder = null; thread = null; film = null }
         }
         // Outside the lock: the encoder waits for its callback, which takes it.
         held.display?.release()
@@ -249,10 +339,14 @@ class ScreenRecorder(private val context: Context, private val problem: (String)
         held.thread?.quitSafely()
     }
 
+    private class Film(val surface: Surface, val width: Int, val height: Int)
+
     private class Held(val projection: MediaProjection?, val display: VirtualDisplay?, val encoder: MediaCodec?, val thread: HandlerThread?)
 
     companion object {
         private const val TAG = "SwiftClick"
+        private const val NOT_ALLOWED = "Allow screen video for this session first"
+        private const val PICTURE_WAIT_MS = 2000L
         private const val NOT_SAVED = "The video could not be saved: check the free storage"
         private const val BIT_RATE = 6_000_000
         private const val REPLAY_US = 30_000_000L

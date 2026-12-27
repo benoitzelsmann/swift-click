@@ -43,13 +43,13 @@ Five editable timing controls were added in 1.4.0. Existing configurations recei
 | System | Android 12 (API 31) or newer, phone or tablet with Bluetooth Low Energy. Signed APK from GitHub Releases; not on the Play Store |
 | Controllers | Zwift Click V2 right, Zwift Click V1 and Shimano Di2 (button mode with the passkey, or D-Fly), alone or together; keep-awake for the right Click V2 1.2.0 |
 | Riding app on another device | MyWhoosh and Incyclist through OpenBikeControl (mDNS over Wi-Fi), TPV through Wahoo Direct Connect; the computer, tablet or TV needs no Swift Click |
-| Riding app on the phone | Same link on the phone, plus screen actions through an accessibility service: junctions, ERG intensity, saved positions, screenshots. Junction and ERG detection share the desktop's image analysis and test images |
-| Media | Volume, mute, play / pause, previous / next track; video seek through the playing app's media session (notification access) |
-| Captures | Screen recording and last 30 seconds through MediaProjection, H.264 without sound, allowed on the Riding app page at each session; files in Movies/Swift Click |
+| Riding app on the phone | Same link on the phone: gears, steering and the buttons the app accepts, plus captures. No accessibility service, which Google Play Protect refuses in some countries in an APK downloaded with a browser |
+| Media | Volume, mute, play / pause, previous / next track |
+| Captures | Screenshots, screen recording and last 30 seconds through MediaProjection, H.264 without sound, allowed on the Riding app page at each session; files in Pictures/Swift Click and Movies/Swift Click |
 | Settings | Same `controller.json` as the desktop: backups move between phone and computer; desktop-only actions are kept and marked *computer only* |
-| Not available | Keyboard shortcuts, routines, window and browser-tab actions, MyWhoosh's menus and the buttons of its ☰ bar (U-turn, Pause / resume, Next interval, Free ride), changing configuration from the controller, the developer panel |
+| Not available | Junctions, ERG intensity, saved positions, video seek, keyboard shortcuts, routines, window and browser-tab actions, MyWhoosh's menus and the buttons of its ☰ bar (U-turn, Pause / resume, Next interval, Free ride), changing configuration from the controller, the developer panel |
 | Checked | Samsung Galaxy S25 (Android 17) with a Zwift Click V2 right (firmware 1.2.0), a Di2 RD-R8150 in button mode and MyWhoosh on a PC. Keep-awake with the Click V2 checked on 2026-12-21 |
-| Not checked yet | Zwift Click V1 and D-Fly channels on Android; a ride with MyWhoosh, TPV or Incyclist on the phone itself, junctions, ERG intensity and recordings included; TPV and Incyclist on another device driven from the phone; MyWhoosh on an Apple TV or iPad; other phones and tablets |
+| Not checked yet | Zwift Click V1 and D-Fly channels on Android; a ride with MyWhoosh, TPV or Incyclist on the phone itself, captures included; TPV and Incyclist on another device driven from the phone; MyWhoosh on an Apple TV or iPad; other phones and tablets |
 
 More in the [Android guide](ANDROID.md).
 

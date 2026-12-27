@@ -1,5 +1,7 @@
 package org.swiftclick.core
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
@@ -173,22 +175,19 @@ class SettingsTest {
         assertEquals("AA:BB:CC:DD:EE:FF", saved.withPreferredModel("auto").address)
     }
 
-    /** A position saved on the phone is in the desktop's format and a gesture can touch it. */
-    @Test fun positionsAreSavedAssignedAndForgotten() {
-        val (withPoint, id) = Settings.defaults().forApp(RidingApp.MYWHOOSH).addPosition("Ride on", 500, 1200, 1080, 2340, 420, "SM-S931B")
-        val point = withPoint.json["positions"]!!.jsonObject[id]!!.jsonObject
-        assertEquals("android", point["screen"]!!.jsonObject["device"]!!.let { (it as JsonPrimitive).content })
-        val assigned = withPoint.assignPosition("a", Gesture.LONG, id)
-        val binding = assigned.binding("a", Gesture.LONG)
-        assertEquals("mouse_position", binding.action)
-        assertEquals(JsonPrimitive(id), binding.extra["position_id"])
-        assertTrue(assigned.enabled("a", Gesture.LONG))
-        // Read back as a file, as the computer would.
-        assertEquals(assigned.json, Settings.parse(assigned.toText()).json)
-        val forgotten = assigned.deletePosition(id)
-        assertTrue(forgotten.binding("a", Gesture.LONG).isNone)
-        assertTrue(forgotten.positions().isEmpty())
-        assertThrows(SettingsError::class.java) { Settings.defaults().assign("a", Gesture.SHORT, "mouse_position") }
-        assertThrows(SettingsError::class.java) { withPoint.addPosition("Off", 1080, 0, 1080, 2340, 420, "x") }
+    /** What only the computer carries out comes back unchanged, and is not offered here. */
+    @Test fun computerActionsAreKeptButNotCarriedOut() {
+        val point = """{"action": "mouse_position", "position_id": "p1"}"""
+        val json = Settings.defaults().forApp(RidingApp.MYWHOOSH).assign("b", Gesture.LONG, "junction_left").toText()
+        val saved = Json.parseToJsonElement(json).jsonObject
+        val buttons = saved["buttons"]!!.jsonObject
+        val touched = JsonObject(buttons + ("a" to JsonObject(buttons["a"]!!.jsonObject + ("long" to Json.parseToJsonElement(point)))))
+        val settings = Settings.parse(JsonObject(saved + ("buttons" to touched)).toString())
+        assertEquals("mouse_position", settings.binding("a", Gesture.LONG).action)
+        assertEquals(JsonPrimitive("p1"), settings.binding("a", Gesture.LONG).extra["position_id"])
+        assertEquals(settings.json, Settings.parse(settings.toText()).json)
+        for (action in listOf("junction_left", "intensity_up", "mouse_position", "seek_forward")) assertFalse(action, action in Actions.ANDROID)
+        assertTrue("capture_screenshot" in Actions.ANDROID)
+        assertThrows(SettingsError::class.java) { settings.assign("a", Gesture.SHORT, "mouse_position") }
     }
 }

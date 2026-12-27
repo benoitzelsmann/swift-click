@@ -23,10 +23,8 @@ the Google Play Store: download the APK from the
    and download **SwiftClick-&lt;version&gt;-Android.apk**.
 2. Open the downloaded file. Android asks to allow your browser (or the Files app) to install
    unknown apps: allow it, go back and choose **Install**.
-3. If Google Play Protect warns that the app is unknown, choose **More details → Install anyway**
-   when it is offered. In some countries, Play Protect refuses apps downloaded with a browser that
-   ask for accessibility access, which Swift Click uses for its screen actions: the installation
-   then stops there.
+3. If Google Play Protect warns that the app is unknown, choose **More details → Install anyway**,
+   or let it scan the app when it offers to.
    On a Samsung phone, **Auto Blocker** may stop the installation: turn it off in **Settings →
    Security and privacy → Auto Blocker**, install Swift Click, then turn it on again.
    The APK is signed by the project; you can compare its SHA-256 with the
@@ -53,30 +51,18 @@ On a Windows PC, MyWhoosh itself may ask to install its connection service or Bo
 close and restart MyWhoosh. Use your home Wi-Fi: guest networks and phone hotspots often keep the two
 devices from seeing each other.
 
-Gears, steering and the riding app's other buttons go over the network; music and video
-actions work on the phone. Taps, junctions, ERG intensity and captures need the riding app on
-the phone itself, so they are hidden in this mode.
+Gears, steering and the riding app's other buttons go over the network; music actions work on the
+phone. Captures need the riding app on the phone itself, so they are hidden in this mode.
 
 ### On this phone
 
 MyWhoosh runs on the phone (or tablet) with Swift Click; TPV and Incyclist are not checked yet
-this way. Everything above works, and
-with **Screen actions** turned on Swift Click can also:
+this way. Everything above works, and Swift Click can also take **screenshots**, record the screen
+and save the **last 30 seconds**.
 
-- choose MyWhoosh **junctions** (left, straight, right or the next direction),
-- press MyWhoosh's **ERG intensity − / +**,
-- touch a **position** you saved on the screen (a *Skip* button, for example),
-- take a **screenshot**, saved in the gallery like Android's own.
-
-Screen actions use an Android accessibility service. Swift Click uses it only when you press a
-button assigned to one of these actions: it touches the screen, and for junctions and ERG it
-reads one picture of the screen at that moment, on the phone. Nothing is kept or sent, and it
-does not read what you type or what other apps show.
-
-To turn it on: **Settings → Screen actions → Turn on**, then switch on Swift Click in Android's
-accessibility settings. If Android says the setting is restricted (it does this for apps
-installed outside the Play Store), open **App info** for Swift Click, tap **⋮ → Allow restricted
-settings**, and try again.
+In MyWhoosh, junctions and ERG intensity are chosen by touching the screen: from the controller, they
+need Swift Click on a computer. On Android they would take an accessibility service, and in some
+countries Google Play Protect refuses apps downloaded with a browser that ask for one.
 
 ## Connect
 
@@ -101,19 +87,16 @@ the switches you set to D-Fly Ch.1 to Ch.4.
 | --- | --- |
 | Riding app | Gear up / down, move left / right, and the buttons the app accepts (brake, pause, next interval, difficulty, camera and more in TPV; intensity and intervals in Incyclist) |
 | Media | Volume up / down, mute, play / pause, previous / next track, for what plays on the phone |
-| Video | Seek backward / forward in the video playing on the phone (turn on **Settings → Video seek** once) |
-| On this phone's screen | Junctions, ERG intensity − / +, touch a saved position (with **Screen actions** on) |
-| Captures | Screenshot (with **Screen actions** on), start / stop recording and **Save last 30 seconds**, filming the phone's screen without sound |
+| Captures | Screenshot, start / stop recording and **Save last 30 seconds**; videos have no sound |
 
-Recordings and the last 30 seconds need the riding app on the phone. Once the session runs, tap
-**Allow screen video** on the **Riding app** page: Android asks again at each session. Videos go
+Captures need the riding app on the phone. Once the session runs, tap **Allow screen video** on the
+**Riding app** page: Android asks again at each session. Screenshots go to *Pictures/Swift Click*, as
+the screen is turned at that moment; a recording under way holds its image for that instant. Videos go
 to *Movies/Swift Click*, always in landscape: a riding app on its side fills the picture, whichever
 way the phone was held when you allowed it. If the storage fills up, the recording stops and the ride
 goes on.
 
-Quick presses on ERG intensity add up; any other new action on the screen replaces the one under way.
-
-Keyboard shortcuts, routines, mouse clicks at a pointer, window or browser-tab actions, MyWhoosh's
+Junctions, ERG intensity, saved positions, video seek, keyboard shortcuts, routines, mouse clicks, window or browser-tab actions, MyWhoosh's
 menus and the buttons of its ☰ bar (U-turn, pause, next interval, free ride) and changing
 configuration from the controller are computer actions. A backup restored from a computer keeps them, shown as *computer only*.
 

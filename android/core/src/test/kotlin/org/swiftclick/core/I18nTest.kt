@@ -33,17 +33,14 @@ class I18nTest {
         val nearby = android.tr("Swift Click needs the Nearby devices permission to find controllers. " +
             "If Android no longer asks, allow it in App info › Permissions.")
         assertTrue(nearby, "Infos sur l’appli › Autorisations" in nearby)
-        val seek = android.tr("Video seek needs what Android calls notification access. " +
-            "Swift Click uses it only to find the video being played; it does not read your notifications.")
-        assertTrue(seek, "l’accès aux notifications" in seek)
     }
 
-    @Test fun videosAreInTheMoviesFolder() {
-        for (text in listOf("Recording saved in Movies/Swift Click", "Last 30 seconds saved in Movies/Swift Click",
-            "Films this phone's screen, without sound, into Movies/Swift Click.",
-            "Recording and Save last 30 seconds film this phone's screen during the session, without sound. Videos go to Movies/Swift Click.")) {
+    @Test fun capturesSayTheirFolder() {
+        val both = "For screenshots (Pictures/Swift Click) and videos without sound (Movies/Swift Click)."
+        for ((text, folder) in listOf("Recording saved in Movies/Swift Click" to "Movies", "Last 30 seconds saved in Movies/Swift Click" to "Movies",
+            "Screenshot saved in Pictures/Swift Click" to "Pictures", both to "Movies", both to "Pictures")) {
             val french = android.tr(text)
-            assertTrue(french, french != text && "Movies/Swift Click" in french)
+            assertTrue(french, french != text && "$folder/Swift Click" in french)
         }
     }
 

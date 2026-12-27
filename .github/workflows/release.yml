@@ -112,6 +112,13 @@ jobs:
             cp android/app/build/outputs/apk/release/app-release-unsigned.apk "dist/SwiftClick-$version-Android-unsigned.apk"
             apk="dist/SwiftClick-$version-Android-unsigned.apk"
           fi
+          # Play Protect refuses an APK downloaded with a browser that asks for any of these.
+          aapt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2
+          "$aapt" dump xmltree --file AndroidManifest.xml "$apk" > "$RUNNER_TEMP/manifest.txt"
+          grep -q BLUETOOTH_CONNECT "$RUNNER_TEMP/manifest.txt"
+          if grep -E "ACCESSIBILITY|NOTIFICATION_LISTENER|(RECEIVE|READ)_SMS" "$RUNNER_TEMP/manifest.txt"; then
+            echo "This APK asks for an access that Google Play Protect blocks"; exit 1
+          fi
           (cd dist && sha256sum "$(basename "$apk")" > "SwiftClick-$version-Android-SHA256SUMS.txt")
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:

@@ -2,7 +2,6 @@ package org.swiftclick.core
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -71,12 +70,6 @@ class ActionsUnderWayTest {
         assertEquals(listOf("Android did not answer in time"), failures)
     }
 
-    @Test fun aScreenActionThatTimesOutIsAFailure() = runTest {
-        val turns = ScreenTurns()
-        carryOut({ failures += it }) { if (turns.run(adds = false) { withTimeout(10) { delay(100) } }) true else null }
-        assertEquals(listOf("Android did not answer in time"), failures)
-    }
-
     @Test fun aPressCutWhileItIsSentIsReleased() = runTest {
         val slow = CompletableDeferred<Unit>()
         val app = object : ObcClient {
@@ -98,27 +91,5 @@ class ActionsUnderWayTest {
         slow.complete(Unit)
         runCurrent()
         assertEquals(listOf(1, 0), app.sent)
-    }
-
-    @Test fun ergPressesInARowAddUp() = runTest {
-        val turns = ScreenTurns()
-        val touches = mutableListOf<Long>()
-        val presses = List(3) { async { turns.run(adds = true) { delay(100); touches += testScheduler.currentTime } } }
-        wait(1000)
-        assertEquals(listOf(100L, 200L, 300L), touches)
-        assertTrue(presses.all { it.await() })
-    }
-
-    @Test fun aNewScreenActionReplacesTheOneUnderWay() = runTest {
-        val turns = ScreenTurns()
-        val done = mutableListOf<String>()
-        val first = async { turns.run(adds = false) { delay(100); done += "left" } }
-        val second = async { turns.run(adds = true) { delay(100); done += "erg" } }
-        val third = async { turns.run(adds = false) { delay(100); done += "right" } }
-        wait(1000)
-        assertEquals(listOf("right"), done)
-        assertFalse(first.await())
-        assertFalse(second.await())
-        assertTrue(third.await())
     }
 }

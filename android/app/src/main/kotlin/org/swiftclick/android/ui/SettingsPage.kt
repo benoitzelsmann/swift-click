@@ -12,13 +12,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.CheckCircle
 import android.annotation.SuppressLint
 import android.content.Intent
-import android.content.res.Configuration
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import java.util.Locale
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings as AndroidSettings
@@ -47,15 +45,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.swiftclick.core.Settings
-import org.swiftclick.android.screen.MediaAccess
-import org.swiftclick.android.screen.TouchService
-import androidx.compose.material.icons.outlined.Delete
 import org.swiftclick.core.Timings
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
@@ -197,8 +191,6 @@ fun SettingsPage(appearance: Appearance) {
             }
         }
 
-        ScreenActionsCard()
-
         SettingsCard(tr("Backup")) {
             Muted(tr("The same file as Swift Click on Windows and Mac: restore a computer's backup here, or this phone's on a computer."), small = true)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -246,77 +238,5 @@ private fun Timing(label: String, value: Int, range: IntRange, change: (Int) -> 
             modifier = Modifier.semantics { contentDescription = label },
             colors = SliderDefaults.colors(thumbColor = p.accent, activeTrackColor = p.accent, inactiveTrackColor = p.subtle,
                 activeTickColor = p.accent, inactiveTickColor = p.subtle))
-    }
-}
-
-/** Screen actions (accessibility service), video seek (notification access) and the saved positions. */
-@Composable
-private fun ScreenActionsCard() {
-    val session = LocalSession.current
-    val context = LocalContext.current
-    val settings by session.settings.collectAsStateWithLifecycle()
-    var touch by remember { mutableStateOf(TouchService.enabled(context)) }
-    var media by remember { mutableStateOf(MediaAccess.granted(context)) }
-    var disclosing by remember { mutableStateOf(false) }
-    val open = rememberOpen()
-    LifecycleResumeEffect(Unit) {
-        touch = TouchService.enabled(context)
-        media = MediaAccess.granted(context)
-        onPauseOrDispose { }
-    }
-    SettingsCard(tr("Riding app on this phone")) {
-        Muted(tr("When MyWhoosh runs on this phone, Swift Click can touch its junction arrows, ERG + and − and positions you save, and seek a video playing on the phone."), small = true)
-        Granted(tr("Screen actions"), touch, tr("Turn on")) { disclosing = true }
-        Granted(tr("Video seek"), media, tr("Allow")) {
-            open(Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-        }
-        if (!media) Muted(tr("Video seek needs what Android calls notification access. Swift Click uses it only to find the video being played; it does not read your notifications."), small = true)
-        if (!touch || !media) Muted(tr("If Android says the setting is restricted: App info › ⋮ › Allow restricted settings, then try again."), small = true)
-        val positions = settings.positions().filter { it.device == Settings.ANDROID_SCREEN }
-        if (positions.isNotEmpty()) {
-            Divider()
-            Text(tr("Saved positions"), style = MaterialTheme.typography.labelMedium, color = palette.muted)
-            for (point in positions) Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(point.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = palette.text)
-                Text("${point.x}, ${point.y}", style = MaterialTheme.typography.labelMedium, color = palette.muted)
-                androidx.compose.material3.IconButton({ session.save { it.deletePosition(point.id) } }) {
-                    androidx.compose.material3.Icon(Icons.Outlined.Delete, tr("Delete"), tint = palette.danger)
-                }
-            }
-        }
-    }
-    if (disclosing) androidx.compose.material3.AlertDialog(
-        onDismissRequest = { disclosing = false },
-        title = { Text(tr("Screen actions")) },
-        text = {
-            // In the language chosen in the app, which may not be the phone's.
-            val chosen = Configuration(LocalConfiguration.current).apply { setLocale(Locale.forLanguageTag(session.language)) }
-            Text(context.createConfigurationContext(chosen).getString(org.swiftclick.android.R.string.touch_service_description),
-                Modifier.verticalScroll(rememberScrollState()))
-        },
-        confirmButton = {
-            androidx.compose.material3.TextButton({
-                disclosing = false
-                open(Intent(AndroidSettings.ACTION_ACCESSIBILITY_SETTINGS))
-            }) { Text(tr("Continue")) }
-        },
-        dismissButton = { androidx.compose.material3.TextButton({ disclosing = false }) { Text(tr("Cancel")) } },
-    )
-}
-
-@Composable
-private fun Granted(label: String, on: Boolean, action: String, grant: () -> Unit) {
-    val state = @Composable { place: Modifier ->
-        Column(place) {
-            Text(label, style = MaterialTheme.typography.bodyLarge, color = palette.text)
-            StateText(tr(if (on) "On" else "Off"), on = on, small = true)
-        }
-    }
-    if (isTight()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        state(Modifier.fillMaxWidth())
-        if (!on) SecondaryButton(action, grant)
-    } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        state(Modifier.weight(1f))
-        if (!on) SecondaryButton(action, grant)
     }
 }

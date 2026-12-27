@@ -34,7 +34,7 @@ object Actions {
         "obc_power_up_3" to "Power-up 3", "obc_cruise" to "Cruise control",
         "volume_down" to "Volume down", "volume_up" to "Volume up", "volume_mute" to "Mute / unmute",
         "media_play_pause" to "Play / pause", "media_previous" to "Previous track", "media_next" to "Next track",
-        // Desktop actions: kept when a backup is restored, not carried out on Android yet.
+        // Desktop actions: kept when a backup is restored, not carried out on Android.
         "seek_back" to "Seek backward", "seek_forward" to "Seek forward", "mouse_click" to "Left click",
         "mouse_position" to "Click saved position", "junction_left" to "Junction left",
         "junction_straight" to "Junction straight", "junction_right" to "Junction right",
@@ -49,15 +49,14 @@ object Actions {
     )
     val RIDING = listOf("shift_up", "shift_down", "whoosh_left", "whoosh_right") + ObcButtons.ACTIONS.keys.filter { it.startsWith("obc_") }
     val MEDIA = listOf("volume_up", "volume_down", "volume_mute", "media_play_pause", "media_previous", "media_next")
-    /** On the phone's own screen, when the riding app runs on it (an accessibility service touches and reads it). */
-    val SCREEN = listOf("junction_left", "junction_straight", "junction_right", "junction_next", "intensity_down", "intensity_up",
-        "mouse_position", "capture_screenshot")
-    /** Screen video while a session runs, once the rider allowed it. */
-    val CAPTURE = listOf("capture_record", "capture_replay")
-    /** Video in the app playing on the phone. */
-    val VIDEO = listOf("seek_back", "seek_forward")
-    /** What Android can do: the riding app over the network, the phone's media and its screen. */
-    val ANDROID = (listOf("none") + RIDING + MEDIA + VIDEO + SCREEN + CAPTURE).toSet()
+    /** Pictures and video of the phone's screen while a session runs, once the rider allowed them. */
+    val CAPTURE = listOf("capture_screenshot", "capture_record", "capture_replay")
+    /**
+     * What Android can do: the riding app over the network, the phone's media and captures. Touching the screen
+     * or finding the video playing would need accessibility or notification access, and in some
+     * countries Google Play Protect refuses an APK downloaded with a browser that asks for either.
+     */
+    val ANDROID = (listOf("none") + RIDING + MEDIA + CAPTURE).toSet()
     /** Allowed on Continuous hold. */
     val REPEATABLE = setOf("volume_down", "volume_up", "seek_back", "seek_forward", "whoosh_left", "whoosh_right", "obc_brake", "none")
     val ALL = LABELS.keys

@@ -12,7 +12,7 @@
     <!-- A ride keeps going with the screen off. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
-    <!-- Screen video during a session, only after the rider allows it each time. -->
+    <!-- Screenshots and screen video during a session, only after the rider allows it each time. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -41,26 +41,5 @@
             android:name=".ride.RideService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice|mediaProjection" />
-        <!-- Touches and reads the screen only when a controller button asks (screen actions with the riding app on this phone). -->
-        <service
-            android:name=".screen.TouchService"
-            android:exported="true"
-            android:label="@string/app_name"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data android:name="android.accessibilityservice" android:resource="@xml/touch_service" />
-        </service>
-        <!-- Notification access only to find the playing video's media session (seek backward / forward); notifications are not read. -->
-        <service
-            android:name=".screen.MediaAccess"
-            android:exported="true"
-            android:label="@string/media_access_label"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
     </application>
 </manifest>

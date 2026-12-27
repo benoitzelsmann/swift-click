@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.swiftclick.core.RidingApp
-import org.swiftclick.android.screen.TouchService
 
 /** How each app finds Swift Click (swift_click/ui/app_link.py). */
 val PAIRING_HINTS = mapOf(
@@ -39,12 +38,6 @@ fun RidingAppPage() {
     val active by session.active.collectAsStateWithLifecycle()
     val service by session.server.state.collectAsStateWithLifecycle()
     val command by session.lastCommand.collectAsStateWithLifecycle()
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var screenActions by remember { mutableStateOf(TouchService.enabled(context)) }
-    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
-        screenActions = TouchService.enabled(context)
-        onPauseOrDispose { }
-    }
     val apps = rememberConnectedApps()
     val connected = active && apps.isNotEmpty()
     val name = RidingApp.NAMES.getValue(app)
@@ -66,9 +59,8 @@ fun RidingAppPage() {
             leading = { Icon(if (it == "phone") Icons.Outlined.PhoneAndroid else Icons.Outlined.Devices, null,
                 Modifier.size(20.dp), tint = if (it == host) p.accent else p.muted) }) { session.appHost = it }
         // Junctions and ERG are MyWhoosh's only.
-        if (host != "phone" || app == RidingApp.MYWHOOSH) Muted(named(tr(
-            if (host == "phone") "Taps, junctions and ERG then work on this phone's screen."
-            else "Same Wi-Fi as this phone: no need for Swift Click on the computer.")), small = true)
+        if (host != "phone") Muted(tr("Same Wi-Fi as this phone: no need for Swift Click on the computer."), small = true)
+        else if (app == RidingApp.MYWHOOSH) Muted(tr("Gears and steering go to MyWhoosh; touch the screen for junctions and ERG intensity."), small = true)
 
         Card(live = connected) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -94,9 +86,7 @@ fun RidingAppPage() {
                 tr("Start the session (button below).") to active,
                 named(tr("Open {app} on this phone.")) to connected,
                 tr(PAIRING_HINTS.getValue(app)) to connected,
-            ) + (if (app == RidingApp.MYWHOOSH) listOf(
-                tr("For junctions, ERG and saved positions: turn on Screen actions in Settings.") to screenActions) else emptyList())
-            else listOf(
+            ) else listOf(
                 named(tr("Connect the device running {app} to the same Wi-Fi as this phone.")) to connected,
                 tr("Start the session (button below).") to active,
                 tr(PAIRING_HINTS.getValue(app)) to connected,
@@ -119,7 +109,7 @@ fun RidingAppPage() {
     }
 }
 
-/** Screen video for the session: Android asks the rider each time; the encoder then runs until the session stops. */
+/** Screenshots and screen video for the session: Android asks the rider each time; the encoder then runs until the session stops. */
 @Composable
 private fun CaptureCard(active: Boolean) {
     val session = LocalSession.current
@@ -133,7 +123,7 @@ private fun CaptureCard(active: Boolean) {
     }
     Card {
         Text(tr("Screen video"), style = MaterialTheme.typography.titleMedium, color = palette.text)
-        Muted(tr("Films this phone's screen, without sound, into Movies/Swift Click."), small = true)
+        Muted(tr("For screenshots (Pictures/Swift Click) and videos without sound (Movies/Swift Click)."), small = true)
         when {
             recording -> StateText(tr("Recording…"), on = true)
             ready -> StateText(tr("Allowed for this session"), on = true)
