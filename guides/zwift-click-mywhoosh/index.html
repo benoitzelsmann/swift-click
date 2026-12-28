@@ -31,7 +31,7 @@
  "description": "Yes, a Zwift Click works with MyWhoosh, but not on its own. What you need and a five-step setup with the free Swift Click app for PC, Mac and Android.",
  "inLanguage": "en",
  "url": "https://swiftclick.org/guides/zwift-click-mywhoosh/",
- "dateModified": "2026-12-27",
+ "dateModified": "2026-12-28",
  "image": "https://swiftclick.org/images/og.png",
  "author": {
   "@type": "Person",
@@ -127,7 +127,7 @@
 }
 </script>
 <link rel="preload" href="../../fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../guides.css?v=20261221">
+<link rel="stylesheet" href="../../guides.css?v=20261228">
 </head>
 <body>
 <header>
@@ -150,7 +150,7 @@
   <nav class="crumbs" aria-label="Breadcrumb"><a href="https://swiftclick.org/">Home</a> <span aria-hidden="true">/</span> <a href="https://swiftclick.org/guides/">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">How to connect a Zwift Click to MyWhoosh</span></nav>
   <h1>How to connect a Zwift Click to MyWhoosh</h1>
   <p class="lead">Yes, a Zwift Click works with MyWhoosh, but not on its own: MyWhoosh doesn't pair with it directly. You need a Windows PC, a Mac or an Android phone near the bike, with the free Swift Click app to make the link. The setup takes five steps.</p>
-  <p class="stamp">Updated 27 December 2026</p>
+  <p class="stamp">Updated 28 December 2026</p>
 
 <section class="need"><h2>What you need</h2><ul>
 <li>A <strong>Windows 10 22H2 or Windows 11</strong> PC (64-bit), or a <strong>Mac with Apple Silicon</strong> (M1 or later, macOS 13 or newer), or a phone or tablet with <strong>Android 12</strong> or newer (see the <a href="../zwift-click-mywhoosh-android/">Android guide</a>). Intel Macs, iPhone, iPad and Apple TV can't run Swift Click.</li>
@@ -176,7 +176,7 @@
 <li><h3>Connect MyWhoosh</h3>
 <p>In Swift Click, open <strong>Riding app</strong>, keep <em>MyWhoosh</em> selected and choose <strong>Connect</strong>. On the MyWhoosh pairing screen, check that <strong>LAN is blue</strong>, click the <strong>handlebar icon on the far right</strong> (OpenBikeControl) and answer <strong>YES</strong> to <em>OpenBikeControl Instance Found</em>.</p>
 <p>The first time, MyWhoosh may show <em>Dircon Service Unavailable</em>: choose <strong>YES</strong>, let it install the service, restart MyWhoosh and click the handlebar again.</p>
-<figure><img src="../../images/guides/mywhoosh-confirm.png" alt="MyWhoosh message OpenBikeControl Instance Found, asking to connect, with NO and YES buttons" width="1800" height="576" loading="lazy"><figcaption>Accept the connection with YES.</figcaption></figure>
+<figure><img src="../../images/guides/mywhoosh-confirm.webp" alt="MyWhoosh message OpenBikeControl Instance Found, asking to connect, with NO and YES buttons" width="1800" height="576" loading="lazy"><figcaption>Accept the connection with YES.</figcaption></figure>
 </li>
 <li><h3>Assign your buttons and ride</h3>
 <p>Open <strong>Buttons</strong> and put <strong>Gear up</strong> and <strong>Gear down</strong> on two presses. Start a ride in MyWhoosh and press them: the gear shown in MyWhoosh changes. Gears go over the network, so MyWhoosh doesn't need to be the window in front.</p></li>
@@ -194,8 +194,9 @@
 <h2>What else the Click can do in MyWhoosh</h2>
 <ul>
 <li><strong>Steer</strong>: move left and right on the road.</li>
-<li><strong>Choose your road</strong> at junctions: left, straight or right (<a href="../mywhoosh-junctions-zwift-click/">junctions guide</a>).</li>
-<li><strong>Change ERG intensity</strong> by 1 % to 10 % per press (<a href="../mywhoosh-erg-intensity-zwift-click/">ERG guide</a>).</li>
+<li><strong>Choose your road</strong> at junctions: left, straight, right or the next direction (<a href="../mywhoosh-junctions-zwift-click/">junctions guide</a>).</li>
+<li><strong>Change ERG intensity</strong> by 1% to 10% per press (<a href="../mywhoosh-erg-intensity-zwift-click/">ERG guide</a>).</li>
+<li><strong>Use MyWhoosh's own buttons</strong> when it runs on the same computer: U-turn, next camera view, Pause / resume, Next interval and Free ride, and its menus on Windows.</li>
 <li><strong>Control music and video</strong>: play / pause, tracks, volume.</li>
 <li><strong>Take screenshots and record</strong> your ride (<a href="../record-mywhoosh-rides-zwift-click/">recording guide</a>).</li>
 </ul>
@@ -208,7 +209,7 @@
   <section class="faq" id="questions"><h2>Questions</h2><details><summary>Does a Zwift Click work with MyWhoosh?</summary><p>Yes, but not on its own: MyWhoosh doesn't pair with the Click directly. With the free Swift Click app on a Windows PC, a Mac or an Android phone, it changes gears and steers. With MyWhoosh on the same computer, it also chooses junctions and changes the ERG intensity.</p></details><details><summary>Do I need a Zwift subscription or account?</summary><p>No. Swift Click connects to the right-hand Click V2 or the Click V1 directly over Bluetooth. Neither needs the Zwift app or a Zwift account.</p></details><details><summary>Can MyWhoosh run on an Apple TV, an iPad or a phone?</summary><p>Yes. Swift Click itself runs on a Windows PC, an Apple Silicon Mac or an Android phone near the bike, and MyWhoosh can run on any device on the same local network.</p></details><details><summary>Does the left Click V2 work?</summary><p>No. It stays locked until the Zwift app has it unlocked by Zwift's servers, about once a day. Swift Click uses the right-hand side, which is never locked and has the Y, A, B, Z and + buttons.</p></details><details><summary>Is Swift Click free?</summary><p>Yes, and open source under the GNU GPL v3. No account, no subscription and no telemetry. Settings and logs stay on your device.</p></details></section>
   <aside class="help"><h2>Still stuck?</h2><p>Ask in the <a href="https://www.facebook.com/groups/1113287361465366/">Swift Click community</a> or <a href="https://github.com/benoitzelsmann/swift-click/issues">open an issue on GitHub</a>. In the app, <strong>Help → Feedback and support → Copy technical details</strong> gives the versions and connection states, with no personal data.</p></aside>
   <aside class="cta"><div><h2>Get Swift Click</h2><p>Free for Windows, Mac and Android, no account, no subscription, no telemetry. Open source under the GNU GPL v3.</p></div><div class="actions"><a class="btn btn-solid" href="../../#install"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></svg>Download for Windows, Mac and Android</a><a class="btn btn-line" href="https://github.com/benoitzelsmann/swift-click/releases/latest">All downloads on GitHub</a></div></aside>
-  <section class="related"><h2>More guides</h2><div class="cards"><a class="card" href="../zwift-click-mywhoosh-windows/"><h3>How to use a Zwift Click with MyWhoosh on Windows</h3><p>Install Swift Click, connect the Click and MyWhoosh, assign your buttons. About ten minutes.</p></a><a class="card" href="../zwift-click-mywhoosh-mac/"><h3>How to use a Zwift Click with MyWhoosh on a Mac</h3><p>Install on an Apple Silicon Mac, allow the right permissions, then connect and ride.</p></a><a class="card" href="../zwift-click-v1-mywhoosh/"><h3>Zwift Click V1 with MyWhoosh: setup for the two-button Click</h3><p>The first Click, with only + and −: connect it, then fit up to eight actions on two buttons.</p></a><a class="card" href="../mywhoosh-zwift-click-troubleshooting/"><h3>Zwift Click and MyWhoosh not connecting: fixes</h3><p>Waiting for an app, Click not found, gears not changing: the fixes.</p></a><a class="card" href="../zwift-cog-mywhoosh/"><h3>Use a Zwift Cog and Click with MyWhoosh</h3><p>One sprocket on the trainer, 30 virtual gears in MyWhoosh, and the Click to change them.</p></a><a class="card" href="../mywhoosh-virtual-shifting/"><h3>Virtual shifting in MyWhoosh: how to change gears</h3><p>Every way to shift: keyboard, touch screen, Link app, Zwift Click or Shimano Di2.</p></a></div><p class="more"><a href="../">All guides →</a></p></section>
+  <section class="related"><h2>More guides</h2><div class="cards"><a class="card" href="../zwift-click-mywhoosh-windows/"><h3>How to use a Zwift Click with MyWhoosh on Windows</h3><p>Install Swift Click, connect the Click and MyWhoosh, assign your buttons. About ten minutes.</p></a><a class="card" href="../zwift-click-mywhoosh-mac/"><h3>How to use a Zwift Click with MyWhoosh on a Mac</h3><p>Install on an Apple Silicon Mac, allow the right permissions, then connect and ride.</p></a><a class="card" href="../zwift-click-mywhoosh-android/"><h3>Use a Zwift Click with MyWhoosh on Android</h3><p>Install the APK, connect the Click or the Di2, and ride on the phone or on a TV.</p></a><a class="card" href="../mywhoosh-zwift-click-troubleshooting/"><h3>Zwift Click and MyWhoosh not connecting: fixes</h3><p>Waiting for an app, Click not found, gears not changing: the fixes.</p></a></div><p class="more"><a href="../">All guides →</a></p></section>
 </article>
 </main>
 

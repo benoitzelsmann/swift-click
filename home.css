@@ -211,6 +211,7 @@ h2 .tag{vertical-align:middle;margin-left:10px;position:relative;top:-.15em}
 .dl p{font-size:15px;color:var(--muted);margin:4px 0 14px}
 .dl .btn{min-height:44px;font-size:15px;padding:8px 18px;white-space:normal}
 .dl .actions{margin-top:0;gap:10px}
+.dl .store-wait{margin:12px 0 0}
 .fine{font-size:14.5px;color:var(--muted);margin-top:18px}
 
 /* faq */
@@ -308,6 +309,9 @@ footer a:hover{color:var(--ink);text-decoration:underline}
   .menu-btn{padding:8px 12px}
   .feat{grid-template-columns:minmax(0,1fr)}
   .hero-top .actions .btn{flex:1 1 100%}
+  /* On a phone the Android app is the one to install, so it comes first. */
+  .hero-top .dl-android{order:-1;background:var(--accent);border-color:var(--accent);color:#fff}
+  .hero-top .dl-win{background:var(--surface);border-color:var(--ink);color:var(--ink)}
   .trow,.axis{grid-template-columns:62px minmax(0,1fr)}
   .timing{padding:4px 14px 12px}
   .faq-list{padding:2px 16px}
