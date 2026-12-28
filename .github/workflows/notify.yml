@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # The default branch's script, also for pull_request_target: never the pull request's.
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           sparse-checkout: .github/scripts
           persist-credentials: false
@@ -52,12 +52,12 @@ jobs:
     env:
       DOWNLOAD_STATE: .notify/download-counts.json
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           sparse-checkout: .github/scripts
           persist-credentials: false
       - name: Restore the last counts
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830  # v4.3.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: .notify/download-counts.json
           key: download-counts-${{ github.run_id }}-${{ github.run_attempt }}
@@ -72,7 +72,7 @@ jobs:
         run: python3 .github/scripts/notify.py downloads
       - name: Keep the counts for the next run
         if: hashFiles('.notify/download-counts.json') != ''
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830  # v4.3.0
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: .notify/download-counts.json
           key: download-counts-${{ github.run_id }}-${{ github.run_attempt }}
