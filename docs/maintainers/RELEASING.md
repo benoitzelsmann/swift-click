@@ -17,7 +17,8 @@ of a public repository shows its author email.
 ## Publish a beta
 
 1. Set `VERSION` (three integers) and write `docs/release-notes/<VERSION>-beta.md`; its text must
-   contain "Swift Click <VERSION>".
+   contain "Swift Click <VERSION>" and say that the Windows installer is not code-signed and the Mac
+   app not notarized: the workflows add nothing to it.
 2. Update the documentation and screenshots (`tools/render_public.py` writes `docs/images`).
 3. Commit, then push the release branch, not `main` yet: `main` carries the README that announces the
    version. Run **Actions → Release → Run workflow** on that branch: it builds and tests everything
@@ -33,8 +34,7 @@ The **Release** workflow checks that the tag matches `VERSION`, builds the three
 upgrades and uninstalls an isolated Windows copy, verifies every checksum and publishes
 "Swift Click <VERSION> beta" with seven files: `Setup.exe`, its `SHA256SUMS.txt` and `release.json`,
 the macOS `.dmg` and its `macOS-SHA256SUMS.txt`, the `Android.apk` and its `Android-SHA256SUMS.txt`.
-An unsigned Windows build gets a line saying so in the notes. A tag push fails if the Android
-signing secrets are missing (see [Android signing key](#android-signing-key)).
+A tag push fails if the Android signing secrets are missing (see [Android signing key](#android-signing-key)).
 
 A prerelease is never marked latest, so the app's **Check for updates** (which reads
 `releases/latest`) does not offer it. The README and the Android guide link to the latest release

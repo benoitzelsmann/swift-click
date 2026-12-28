@@ -2,7 +2,8 @@
 
 Swift Click is published in the Microsoft Store as an **MSIX** package, under the name
 **Swift Click Controller** (Store ID `9P98HKQ8D164`, https://apps.microsoft.com/detail/9P98HKQ8D164).
-Version 4.1.0.0 was submitted for certification on 2026-12-08 and published on 2026-12-09. The listing's privacy policy URL is
+Version 4.1.0.0 was submitted for certification on 2026-12-08 and published on 2026-12-09.
+4.3.0.0 followed; 5.0.0.0 was submitted on 2026-12-28. The listing's privacy policy URL is
 https://github.com/benoitzelsmann/swift-click/blob/main/docs/PRIVACY.md. The Store
 re-signs MSIX packages with Microsoft's certificate, so no code-signing certificate is
 needed, Store installs show no SmartScreen warning, and the Store installs updates.

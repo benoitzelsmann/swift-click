@@ -38,5 +38,5 @@ body:
   - type: textarea
     id: context
     attributes:
-      label: Controller, MyWhoosh or display details
+      label: Controller (Click V2, V1 or Di2), riding app and display details
       description: Firmware version or display scaling if relevant. Do not share Bluetooth addresses, account names or personal screen content. Redact personal paths from logs.

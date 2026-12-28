@@ -157,9 +157,6 @@ jobs:
           grep -q "Swift Click $version" "$notes"
           (cd dist && sha256sum -c "SwiftClick-$version-SHA256SUMS.txt" "SwiftClick-$version-macOS-SHA256SUMS.txt" "SwiftClick-$version-Android-SHA256SUMS.txt")
           cp "$notes" "$RUNNER_TEMP/notes.md"
-          if ! grep -q '"signed": true' "dist/SwiftClick-$version-release.json"; then
-            printf '\nThis installer is unsigned. Windows may display a publisher warning.\n' >> "$RUNNER_TEMP/notes.md"
-          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Publish the prerelease
         env:

@@ -1,7 +1,7 @@
 # Design notes and version history
 
 Behaviour decisions recorded release by release, kept for maintainers. For the code layout see
-the [README](../../README.md#codebase); for day-to-day development see [DEVELOPMENT.md](../DEVELOPMENT.md).
+the [code map](../DEVELOPMENT.md#code-map); for day-to-day development see [DEVELOPMENT.md](../DEVELOPMENT.md).
 
 ## Product overview
 
@@ -12,7 +12,7 @@ Choose the controller on the Controller page (Zwift Click, Shimano Di2 or Both; 
 controller** clears the saved one. Every controller card is built alike (card_parts.py): Guide, Settings and Connect
 at the top right, the everyday option, a settings tray opened in place and the Button input line at its foot. Guides open
 in a panel at the page's right edge, over the page when the window is too narrow for both. Click V1 support (+ and −) uses manufacturer
-byte 0x09 and the 0x37 ClickKeyPadStatus message; it is not yet qualified on real hardware and
+byte 0x09 and the 0x37 ClickKeyPadStatus message; it was checked on a Mac on 2026-12-08, and
 keep-awake/idle reconnection stay Click V2 only.
 
 The left-hand Click V2 (0x0B) is not supported: it stays locked until the Zwift app has its
@@ -25,7 +25,24 @@ Zwift controls, but using the hardware should not require a Zwift subscription.
 MyWhoosh provides a free riding option; this app bridges the right controller to
 its OpenBikeControl connection. The [README](../../README.md) explains the motivation.
 
-## Next version: every OpenBikeControl app on the network
+## Threads, cancellation and keep-awake
+
+- The interface, Bluetooth and the riding app link share one qasync loop. Actions on windows, the
+  mouse and the keyboard run in a thread, so the loop stays responsive. Each press carries a
+  cancellation signal: a lost Bluetooth link or quitting cancels held repeats and pending actions.
+- The Windows mouse hook lives for one click only (`PhysicalMouse` in
+  `swift_click/system/mouse_controls.py`). It tells real mouse movement from injected movement.
+- Keep-awake is limited to the right Click V2 with firmware 1.2.0, once the rider has agreed. Each
+  session opened can erase the firmware's secondary slot; no image block or activation command is
+  sent. The controller ends a session about 15 s after it opens (reply `08 05`) but stays awake while
+  its status is read every 15 s. Version 4.0 below says why a new session opens every three minutes.
+- If a session cannot be opened, preventive reconnection (`idle_recovery_s`) takes over. When Swift
+  Click disconnects, it cancels the session and waits for the confirmation; if the link had dropped,
+  it reconnects for that, for 12 s at most.
+- The sequence was first measured for ten minutes on a real controller. Long-term wear of the
+  secondary slot has not been measured.
+
+## Version 4.3: every OpenBikeControl app on the network
 
 Commands no longer go to MyWhoosh only: every connected app that names itself (message 0x04)
 receives the buttons it announces (`swift_click/obc/`, moved from `swift_click/mywhoosh/`, which now
@@ -39,7 +56,7 @@ app actions (`OBC_ACTIONS`) were added to `ACTIONS`. The action picker shows the
 connected app, or the last one seen (`apps/<service>/buttons`), accepts them. Known apps keep their
 slot when the service is full; an app restarting on the same device replaces its old link.
 
-## Next version: Shimano Di2 (experimental)
+## Version 4.3: Shimano Di2 (experimental)
 
 A second controller beside the Click (`swift_click/ble/di2.py`, `etube.py`, `pairing.py`). Settings
 schema 7 adds `devices` (click, di2 or both), a `di2` block (address, name, input, passkey) and the keys

@@ -1,98 +1,77 @@
 # Swift Click privacy
 
-Swift Click reads the controller over Bluetooth and sends gear changes to your riding
-app (MyWhoosh, Incyclist or TrainingPeaks Virtual) on the local network. Computer commands are
-sent directly to Windows or macOS. This page describes the Windows and Mac app first;
-[Android](#android) has its own section.
+Swift Click needs no account and has no telemetry or analytics. It reads the controller over Bluetooth and sends
+button presses to your riding app on the local network, or to Windows or macOS. This page describes the Windows
+and Mac app first; [Android](#android) has its own section.
 
-Named mouse positions, display characteristics, button assignments, the controller's
-Bluetooth reference and activity logs are stored locally in your Windows or macOS
-user account. A local mouse-motion detector preserves physical pointer movements when
-restoring the pointer after a click. When you capture a mouse position, Swift Click
-saves a small still image around that point and the window's identity with the
-position. The image stays in your local settings and is replaced on recapture.
-Remove personal screen content before sharing settings or backups.
+## What is stored on your computer
 
-With a Shimano Di2, its Bluetooth address and name, the input mode and the passkey
-Swift Click uses for button mode are stored in `controller.json`. The passkey is saved
-in plain text there and in every settings backup you export. On Windows the pairing
-with the Di2 is kept by Windows until you remove the device. Swift Click never writes a
-setting to the Di2.
+Settings and logs stay in your user account: button assignments, saved applications, websites and routines,
+mouse positions, display characteristics, the controller's Bluetooth reference, activity logs, the interface
+language, appearance and choices.
 
-The riding app link stays on the local network. Swift Click announces itself with mDNS
-(Bonjour) on the adapter chosen under **Local network** in Settings: the OpenBikeControl
-service (TCP 8080) for MyWhoosh and Incyclist, or Wahoo Direct Connect (TCP 36866) for TrainingPeaks
-Virtual, another free port if that one is taken. The app connects to it directly; no
-server or account is involved, and the link has no password, so use it on a network you
-trust. Button presses go to the app; the app can send its name, version and the buttons it
-accepts, which Swift Click remembers in its local interface preferences.
+- **Mouse positions**: capturing one saves a small still image around the point and the identity of the window
+  under it. The image is replaced when you capture the point again.
+- **Shimano Di2**: its Bluetooth address and name, the input mode and the passkey, in plain text. On Windows, the
+  pairing with the Di2 is kept by Windows until you remove the device.
+- **Backups**: **Export settings** writes all of this to one local file, and **Restore settings** first keeps a
+  copy of the current settings. Keep these files private, and remove personal screen content before sharing one.
 
-Junction actions read a small band of the MyWhoosh window only when you press the
-assigned gesture, to find the direction tiles and their arrows. ERG intensity actions
-read the MyWhoosh window the same way, to find the − and + buttons of the Intensity bar.
-Menu actions, U-turn, Pause / resume, Next interval, Free ride and Camera view read it too, to
-find the buttons and cards of the page. The pixels are
-analysed in memory on your PC and discarded immediately; nothing is saved or sent.
+## The riding app link
 
-Capture actions (Screenshot, Start / stop recording, Save last 30 seconds) save PNG
-images and MP4 videos of the MyWhoosh window or of the entire screen, only when you
-press the assigned gesture or a button in Settings. They are written to the folder you
-chose (Videos\Swift Click by default, Movies/Swift Click on a Mac) and nowhere else; the chosen folder and capture
-choice are kept in your local settings. Anything on screen at that moment can appear in
-them, so check them before sharing. While Save last 30 seconds is assigned to an
-enabled press and the controller session runs, the last 30 seconds of images are kept
-in memory only, never written to disk until you press, and dropped when the session
-stops. Recordings have no sound. Captures are never uploaded or sent anywhere.
+The link stays on the local network. Swift Click announces itself with mDNS (Bonjour) on the adapter chosen
+under **Local network** in Settings, and the app connects to it directly; no server is involved. The link has
+no password, so use it on a network you trust. The app can send its name, version and the buttons it accepts,
+which Swift Click remembers locally.
 
-Selecting a window reads the titles and application paths of open windows. Only
-the saved application identities and titles are stored locally, along with
-named routine settings. Temporary window handles stay in memory for the session.
-They are not uploaded. No browser page contents are read. When a routine or a test
-selects a saved website, Swift Click reads the address shown in the browser's address bar
-(through Windows UI Automation, or Apple Events on a Mac) to find the matching tab; the
-address is compared in memory and not stored or logged.
-Automatic detection reads media sessions exposed by Windows, including application
-identifiers and current media titles, to match an open player window. Media titles
-are used in memory only and are not logged or uploaded. Detection does not inspect
-browser history or page contents. Ambiguous matches require a manual selection.
-The **Open** button of the riding app (Open MyWhoosh, Open Incyclist or Open TPV) looks up the app's
-local Start-menu registration, or the Applications folder on a Mac. It does not send
-an installation inventory to a server.
+## What is read on your screen
 
-The interface language, appearance and expanded-guide choices are also saved locally.
-Export settings writes a local backup containing assignments, targets, previews and
-controller information. Restore settings preserves a recovery copy before replacing
-configuration. Treat these backup files as private.
+- **MyWhoosh**: junctions, ERG intensity, menus and the buttons of the ☰ bar read MyWhoosh's window when you press
+  the assigned gesture, to find what to click. The pixels are analysed in memory and discarded; nothing is
+  saved or sent.
+- **Windows and tabs**: selecting a window reads the titles and application paths of open windows; only those you
+  save are stored. When a routine or a test uses a saved website, Swift Click reads the addresses of the
+  browser's tabs or its address bar to find the right one. They are compared in memory, not stored or logged.
+  Page contents and history are never read.
+- **Media**: to find the window that is playing, for video seek, Swift Click reads the media sessions exposed by
+  Windows, with application identifiers and current media titles. On a Mac, it looks for known media
+  applications and for browser tabs on known streaming sites. This is used in memory only.
+- **Opening the riding app** looks up its Start-menu registration, or the Applications folder on a Mac.
 
-Check for updates contacts GitHub only when selected. At the top of the Controller page, Swift Click
-also asks once whether it may check for new versions automatically; if you accept, it
-sends the same request at most once a day, and you can turn it off at any time in
-Settings → Updates. GitHub receives the normal network request, including the
-connection's IP address. No settings or logs are included, and nothing is downloaded
-or installed: GitHub's answer contains the latest version number and its release notes.
-When a new version is out, Swift Click shows those notes and
-Download opens GitHub in your browser. Skip this version is remembered locally.
-Copies installed from the Microsoft Store are updated by the Store and never check
-GitHub. Copy technical details places
-app/system versions, language/appearance, connection states and saved-item counts
-on the clipboard. This report excludes saved names, paths, Bluetooth references
-and activity logs. Contact
-links open the user's browser or email application only when selected.
+On a Mac, reading window titles and pixels needs your permission (Screen Recording), and so does asking a
+browser for its tab addresses (Automation). You can withdraw them in System Settings → Privacy & Security.
 
-The app requires no Swift Click account and includes no telemetry or remote
-analytics. The local status page is off by default. Starting Swift Click with
-`--panel` enables it, only through the local loopback interface.
+## Screenshots and recordings
 
-On a Mac, macOS asks your permission before Swift Click can read window titles and
-screen pixels (Screen Recording, used for window titles, junction and ERG
-intensity detection, and screenshots and recordings) or ask a browser for its tab addresses (Automation). These
-permissions can be withdrawn at any time in System Settings → Privacy & Security.
+Captures save images and videos, without sound, of the riding app's window or of the entire screen, only when
+you press the assigned button. They go to the folder shown in Settings and nowhere else, and are never
+uploaded. Anything on screen at that moment can appear in them: check them before sharing.
 
-The Windows uninstaller removes the program and keeps preferences and configuration
-backups for reinstallation. To remove them, close Swift Click and delete its
-SwiftClick folder in the Windows account's local application data. On a Mac, delete
-`~/Library/Application Support/SwiftClick` and `~/Library/Logs/SwiftClick`.
-Screenshots and recordings stay in their folder after uninstalling; delete them there.
+While **Save last 30 seconds** is on an enabled press and the session runs, the last 30 seconds of images are
+kept in memory. They are written to disk only when you press, and dropped when the session stops. On a new
+installation with a Click V2, a long press of **+** already has this action, and a double press takes a
+screenshot. Set the long press to **None** if you do not want the last 30 seconds kept.
+
+## Updates and support
+
+Swift Click contacts GitHub when you choose **Check for updates**, and at most once a day if you accepted the
+automatic check, which you can turn off in Settings → Updates. GitHub receives a normal network request, with
+your IP address, but no settings or logs. The answer holds the latest version number and its release notes;
+nothing is downloaded or installed. Microsoft Store copies are updated by the Store and never check GitHub.
+
+**Copy technical details** puts app and system versions, language, appearance, connection states and counts of
+saved items on the clipboard, without names, paths, Bluetooth references or logs. Links open your browser or
+email application only when you choose them.
+
+A local status page for developers is off by default. Starting Swift Click with `--panel` enables it, for this
+computer only.
+
+## Removing your data
+
+Uninstalling keeps your settings, backups and logs for a later installation. To remove them, close Swift Click
+and delete `%LOCALAPPDATA%\SwiftClick` on Windows, or `~/Library/Application Support/SwiftClick` and
+`~/Library/Logs/SwiftClick` on a Mac. The Microsoft Store copy removes its settings when you uninstall it.
+Screenshots and recordings stay in their folder.
 
 ## Android
 
@@ -102,6 +81,8 @@ export, and uninstalling Swift Click deletes them. The riding app link works as 
 
 - **Nearby devices** finds and connects the controllers; Swift Click does not use it to
   work out your location.
+- **Notifications** shows the ride session. Turning battery optimisation off, if you choose to, keeps a ride
+  going with the screen off.
 - **Allow screen video** lets Swift Click take screenshots and film the screen. It starts only
   after you allow it, and Android asks again at each session. While it is allowed, the last 30
   seconds are kept in the phone's memory until the session stops. Screenshots go to

@@ -135,7 +135,7 @@ def page(kind, lang):
         "headline": headline, "sub": f'<p class="sub">{sub}</p>' if sub else "",
         "works": WORKS[lang], "apps": apps,
         "chips": "".join(f'<span class="chip">{chip}</span>' for chip in CHIPS[lang]),
-        "click": data_uri(SITE / "images" / "controller.png"), "di2": data_uri(ASSETS / "di2-levers.png"),
+        "click": data_uri(SITE / "images" / "controller.webp"), "di2": data_uri(ASSETS / "di2-levers.png"),
         "notice": NOTICE[lang],
     }
 
@@ -148,7 +148,7 @@ def kofi_page():
         "css": KOFI_CSS % {"font": font, "w": KOFI_WIDTH, "h": KOFI_HEIGHT, "side": KOFI_SIDE, "art": KOFI_ART},
         "icon": data_uri(SITE / "images" / "icon.svg"), "works": WORKS["en"], "apps": apps,
         "chips": "".join(f'<span class="chip">{chip}</span>' for chip in KOFI_CHIPS),
-        "click": data_uri(SITE / "images" / "controller.png"), "di2": data_uri(ASSETS / "di2-levers.png"),
+        "click": data_uri(SITE / "images" / "controller.webp"), "di2": data_uri(ASSETS / "di2-levers.png"),
         "notice": NOTICE["en"],
     }
 

@@ -69,11 +69,8 @@ update (remove the old Swift Click entry, then allow the new one).
 ## Known points
 
 - Screen Recording: Swift Click asks macOS at the first junction or ERG detection
-  (`mac_native.grab`), which adds it to the Screen Recording list. The first 4.0.0
-  disk image (SHA-256 d8bfcb66…, published 2026-12-02 13:15 UTC) never asked; it was
-  replaced on the v4.0.0 release by a rebuild of main 7c97d49 (14e188a1…) the same
-  day. Quit and reopen Swift Click after allowing it: macOS applies Screen Recording
-  to new launches only.
+  (`mac_native.grab`), which adds it to the Screen Recording list. Quit and reopen
+  Swift Click after allowing it: macOS applies Screen Recording to new launches only.
 - macOS 15 shows its own reminder for apps that capture the screen with the legacy
   Quartz API (`CGWindowListCreateImage`), at most once a month: allow it.
 - The application firewall, when on, asks whether Swift Click may accept incoming
