@@ -181,7 +181,7 @@
    "name": "Je ne peux mettre qu’une action par bouton.",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Seul Simple est actif par défaut. Allez dans Boutons → Gérer les appuis, cochez Double, Long ou Maintien, choisissez Terminer, puis attribuez des actions aux nouveaux emplacements."
+    "text": "Allez dans Boutons → Gérer les appuis, cochez Double, Long ou Maintien, choisissez Terminer, puis attribuez des actions aux nouveaux emplacements. Sur une Click V2, la configuration de départ en utilise déjà quelques-uns."
    }
   },
   {
@@ -197,7 +197,7 @@
    "name": "Puis-je enregistrer ma sortie ?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Oui, depuis la 4.1. Sur la page Boutons, donnez à un appui l’une des actions Capture : Capture d’écran, Démarrer / arrêter l’enregistrement ou 30 dernières secondes. Les vidéos sont des fichiers MP4 sans son, enregistrés dans le dossier de votre choix ; rien n’est envoyé en ligne. Le guide de l’enregistrement l’explique pas à pas."
+    "text": "Oui. Sur la page Boutons, donnez à un appui l’une des actions Capture : Capture d’écran, Démarrer / arrêter l’enregistrement ou 30 dernières secondes. Les vidéos sont des fichiers MP4 sans son, enregistrés dans le dossier de votre choix ; rien n’est envoyé en ligne. Le guide de l’enregistrement l’explique pas à pas."
    }
   },
   {
@@ -404,7 +404,7 @@
     <div class="row">
       <div>
         <h2>Quatre appuis sur chaque bouton</h2>
-        <p>Seul <em>Simple</em> est actif par défaut, pour que chaque appui réagisse aussitôt. Choisissez <strong>Gérer les appuis</strong> pour activer Double, Long ou Maintien là où vous en avez besoin. Les délais se règlent sur la page Boutons, sous <strong>Durées</strong>.</p>
+        <p>Sur une Click V2, la configuration de départ utilise déjà quelques appuis <em>Double</em>, <em>Long</em> et <em>Maintien</em>. Choisissez <strong>Gérer les appuis</strong> pour les activer ou les désactiver, bouton par bouton. Laissez Double désactivé là où vous voulez une réaction immédiate. Les délais se règlent sur la page Boutons, sous <strong>Durées</strong>.</p>
       </div>
       <div class="timing" role="img" aria-label="Délais des appuis : Simple se déclenche au relâchement d’un appui court, Double correspond à deux appuis en moins de 300 millisecondes, Long se déclenche après 650 millisecondes, Maintien commence après 1,5 seconde et se répète tant qu’on maintient">
         <div class="trow"><b>Simple</b><div class="track"><span class="seg" style="left:0;width:12%"></span></div><span class="tlabel">Appui court, déclenché au relâchement</span></div>
@@ -468,7 +468,7 @@
         </ul>
         <p style="margin-top:16px">Si vous changez de fenêtre vous-même, la routine s’arrête au lieu de reprendre la main. MyWhoosh n’est jamais réduit ni déplacé.</p>
       </div>
-      <img class="shot" src="../images/fr/app-routines.webp" alt="Page Routines, éditeur visuel : activer YouTube, cliquer sur la position Passer la pub, puis revenir à la fenêtre de départ" width="1100" height="720" loading="lazy">
+      <img class="shot" src="../images/fr/app-routines.webp" alt="Page Routines : les routines enregistrées, avec les boutons Modifier, Dupliquer, Tester et Supprimer en dessous" width="1100" height="720" loading="lazy">
     </div>
     <div class="row flip">
       <div>
@@ -551,9 +551,9 @@
       <details><summary>J’utilise Swift Click 4.3, 4.1, 4.0 ou 3.5. Comment mettre à jour&nbsp;?</summary><p>Fermez Swift Click, puis lancez l’<a href="https://github.com/benoitzelsmann/swift-click/releases/download/v5.0.0/SwiftClick-5.0.0-Setup.exe">installateur 5.0.0</a> par-dessus votre version actuelle. Sur Mac, remplacez l’application dans Applications par l’<a href="https://github.com/benoitzelsmann/swift-click/releases/download/v5.0.0/SwiftClick-5.0.0-macOS-arm64.dmg">image disque 5.0.0</a>. Tout ce que vous avez réglé est conservé. Depuis la 3.5, vos anciens réglages sont aussi enregistrés sous <code>controller.pre-v6.json</code> au cas où vous voudriez revenir en arrière. Pour revenir à la 3.5, voir le <a href="https://github.com/benoitzelsmann/swift-click/blob/main/docs/INSTALLATION.md">guide d’installation</a> (en anglais).</p></details>
       <details><summary>Mon appli vélo ne se connecte pas.</summary><p>Vérifiez que les deux sont sur le même réseau, et que la page Appli vélo indique le service que votre appli utilise. Pour MyWhoosh, choisissez Connecter, puis cliquez sur l’icône OpenBikeControl dans MyWhoosh et acceptez avec YES. Pour TrainingPeaks Virtual, appairez Swift Click sur l’écran d’appairage de TPV. Pour Incyclist, activez Swift Click sous Controller dans l’écran d’appairage d’Incyclist. Si Windows le demande, autorisez Swift Click sur les réseaux privés. Toujours rien&nbsp;? Redémarrez l’appli et reconnectez.</p></details>
       <details><summary>Il manque des actions MyWhoosh, TPV ou Incyclist.</summary><p>Une appli vélo annonce les boutons qu’elle accepte, et Swift Click ne montre que ceux-là. Les intersections et l’intensité ERG lisent l’écran de MyWhoosh&nbsp;: elles n’apparaissent que lorsque MyWhoosh est l’appli vélo choisie.</p></details>
-      <details><summary>Je ne peux mettre qu’une action par bouton.</summary><p>Seul Simple est actif par défaut. Allez dans Boutons → Gérer les appuis, cochez Double, Long ou Maintien, choisissez Terminer, puis attribuez des actions aux nouveaux emplacements.</p></details>
+      <details><summary>Je ne peux mettre qu’une action par bouton.</summary><p>Allez dans Boutons → Gérer les appuis, cochez Double, Long ou Maintien, choisissez Terminer, puis attribuez des actions aux nouveaux emplacements. Sur une Click V2, la configuration de départ en utilise déjà quelques-uns.</p></details>
       <details><summary>Les boutons d’intersection ne font rien.</summary><p>MyWhoosh doit être visible à l’écran quand les vignettes de direction apparaissent. Si la direction demandée n’est pas proposée, rien n’est cliqué, volontairement.</p></details>
-      <details><summary>Puis-je enregistrer ma sortie&nbsp;?</summary><p>Oui, depuis la 4.1. Sur la page Boutons, donnez à un appui l’une des actions Capture&nbsp;: Capture d’écran, Démarrer / arrêter l’enregistrement ou 30 dernières secondes. Les vidéos sont des fichiers MP4 sans son, enregistrés dans le dossier de votre choix&nbsp;; rien n’est envoyé en ligne. Le <a href="guides/record-mywhoosh-rides-zwift-click/">guide de l’enregistrement</a> l’explique pas à pas.</p></details>
+      <details><summary>Puis-je enregistrer ma sortie&nbsp;?</summary><p>Oui. Sur la page Boutons, donnez à un appui l’une des actions Capture&nbsp;: Capture d’écran, Démarrer / arrêter l’enregistrement ou 30 dernières secondes. Les vidéos sont des fichiers MP4 sans son, enregistrés dans le dossier de votre choix&nbsp;; rien n’est envoyé en ligne. Le <a href="guides/record-mywhoosh-rides-zwift-click/">guide de l’enregistrement</a> l’explique pas à pas.</p></details>
       <details><summary>Est-ce open source&nbsp;?</summary><p>Oui. Swift Click est un logiciel libre et gratuit sous licence GNU GPL v3. Tout son code, moteur Bluetooth compris, est <a href="https://github.com/benoitzelsmann/swift-click">sur GitHub</a>.</p></details>
     </div>
     <form class="ask" id="ask" action="https://api.web3forms.com/submit" method="post" data-sending="Envoi…" data-ok="Merci ! Votre question est bien partie. Si vous avez laissé votre e-mail, la réponse arrivera là." data-fail="L’envoi n’a pas marché. Réessayez dans un instant, ou posez votre question dans la communauté Facebook.">
