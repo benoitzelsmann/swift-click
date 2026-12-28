@@ -93,7 +93,7 @@
    "name": "Is Swift Click really free?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Yes, and it is open source. No account, no subscription and no telemetry. Settings, positions and logs stay on your device. If it makes your rides better, you can buy me a coffee on Ko-fi."
+    "text": "Yes, and it is open source, under the GNU GPL v3: all of its code is on GitHub. No account, no subscription and no telemetry. Settings, positions and logs stay on your device. If it makes your rides better, you can buy me a coffee on Ko-fi."
    }
   },
   {
@@ -101,15 +101,7 @@
    "name": "Which riding apps work?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "MyWhoosh, Incyclist and TrainingPeaks Virtual (through Wahoo Direct Connect) are supported. Other OpenBikeControl apps should work. Apps that only accept Bluetooth controllers, and Zwift, can't be used. See the full list."
-   }
-  },
-  {
-   "@type": "Question",
-   "name": "How do I use it with TrainingPeaks Virtual?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "On the Riding app page, choose TrainingPeaks Virtual and connect, then pair Swift Click on the pairing screen in TPV. The TrainingPeaks Virtual guide explains it step by step."
+    "text": "MyWhoosh, Incyclist and TrainingPeaks Virtual (through Wahoo Direct Connect) are supported. The TrainingPeaks Virtual guide explains its pairing. Other OpenBikeControl apps should work. Apps that only accept Bluetooth controllers, and Zwift, can't be used. See the full list."
    }
   },
   {
@@ -117,15 +109,7 @@
    "name": "Which controllers are supported?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "The right-hand Zwift Click V2 (buttons Y, A, B, Z and +) and the Zwift Click V1 (+ and −). Shimano Di2 levers are supported too, alone or beside a Click. Zwift Play and Zwift Ride are not supported. The compatibility page lists every controller, Di2 groupset, app and computer."
-   }
-  },
-  {
-   "@type": "Question",
-   "name": "Does it work with Shimano Di2?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "Yes. Swift Click reads the lever switches of a 12-speed Bluetooth Di2, or of a wired 11-speed system with its wireless unit. In Buttons mode the derailleur does not shift while Swift Click is connected, so use it on a trainer. The Di2 guide has the details."
+    "text": "The right-hand Zwift Click V2 (buttons Y, A, B, Z and +) and the Zwift Click V1 (+ and −). Shimano Di2 levers are supported too, alone or beside a Click: see the Di2 guide. Zwift Play and Zwift Ride are not supported. The compatibility page lists every controller, Di2 groupset, app and computer."
    }
   },
   {
@@ -138,26 +122,10 @@
   },
   {
    "@type": "Question",
-   "name": "Can I use Swift Click on my phone?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "Yes, on Android since 5.0. Download the APK from GitHub on the phone and open it. The phone connects to the Click or the Di2 and sends gears and more to MyWhoosh on the phone itself, or to MyWhoosh, TPV or Incyclist on a computer, tablet or TV on the same Wi-Fi. TPV and Incyclist driven from the phone have not been tried on a ride yet. The Android guide explains it step by step."
-   }
-  },
-  {
-   "@type": "Question",
    "name": "Does it work on Mac, iPad, Android or Apple TV?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Swift Click runs on Windows, on Macs with Apple Silicon (M1 and later, macOS 13 or newer) and, since 5.0, on Android phones and tablets (Android 12 or newer). It doesn't run on Intel Macs, iPhone, iPad or Apple TV, but your riding app can: with Swift Click on a computer or an Android phone on the same network, MyWhoosh can run on an Apple TV or an iPad."
-   }
-  },
-  {
-   "@type": "Question",
-   "name": "I use Swift Click 4.3, 4.1, 4.0 or 3.5. How do I upgrade?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "Close Swift Click, then run the 5.0.0 installer over your current version. On a Mac, replace the app in Applications with the 5.0.0 disk image. Everything you set up is kept. Coming from 3.5, your old settings are also saved as controller.pre-v6.json in case you want to go back. To return to 3.5, see the installation guide."
+    "text": "Swift Click runs on Windows, on Macs with Apple Silicon (M1 and later, macOS 13 or newer) and, since 5.0, on Android phones and tablets (Android 12 or newer): the Android guide explains how to install the APK. It doesn't run on Intel Macs, iPhone, iPad or Apple TV, but your riding app can: with Swift Click on a computer or an Android phone on the same network, MyWhoosh can run on an Apple TV or an iPad."
    }
   },
   {
@@ -181,7 +149,7 @@
    "name": "I can only set one action per button.",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Only Simple is on by default. Go to Buttons → Manage presses, tick Double, Long or Hold, choose Done, then assign actions to the new slots."
+    "text": "Go to Buttons → Manage presses, tick Double, Long or Hold, choose Done, then assign actions to the new slots. On a Click V2, the starting layout already uses some of them."
    }
   },
   {
@@ -190,22 +158,6 @@
    "acceptedAnswer": {
     "@type": "Answer",
     "text": "MyWhoosh must be visible on screen when the direction tiles appear. If the direction you asked for isn't offered, nothing is clicked, on purpose."
-   }
-  },
-  {
-   "@type": "Question",
-   "name": "Can I record my ride?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "Yes, since 4.1. On the Buttons page, give a press one of the Capture actions: Screenshot, Start / stop recording or Save last 30 seconds. Videos are MP4 files without sound, saved in the folder you choose; nothing is uploaded. The recording guide explains it step by step."
-   }
-  },
-  {
-   "@type": "Question",
-   "name": "Is it open source?",
-   "acceptedAnswer": {
-    "@type": "Answer",
-    "text": "Yes. Swift Click is free and open-source software under the GNU GPL v3. All of its code, including the Bluetooth engine, is on GitHub."
    }
   }
  ]
@@ -361,13 +313,10 @@
       <p class="muted">The Click only pairs with Zwift. Swift Click reads it over Bluetooth, then sends each press where it belongs: to your riding app, to your music, to your screen.</p>
     </div>
     <div class="feat">
-      <div><h3>Gears, moving across the road, brake</h3><p>Gear up and down in the connected app over your network, even when it isn't in front: one of the ways to <a href="guides/mywhoosh-virtual-shifting/">change gears in MyWhoosh</a>. Moving left or right and braking last as long as you hold.</p></div>
-      <div><h3>Riding app actions</h3><p>Gears in every app, moving across the road in MyWhoosh and TPV. Incyclist adds intensity and intervals; TrainingPeaks Virtual takes many more: pause, next interval, difficulty, camera, HUD, map, power-ups, cruise control. Swift Click offers the ones the connected app accepts.</p></div>
+      <div><h3>Gears and riding app actions</h3><p>Gear up and down over your network, even when the app isn't in front: one of the ways to <a href="guides/mywhoosh-virtual-shifting/">change gears in MyWhoosh</a>. Move across the road in MyWhoosh and TPV for as long as you hold. Incyclist adds intensity and intervals; TrainingPeaks Virtual takes many more: brake, pause, next interval, difficulty, camera, HUD, map, power-ups, cruise control.</p></div>
       <div><h3>Junctions and ERG, in MyWhoosh</h3><p>Pick left, straight or right at a junction, and raise or lower an ERG workout by 1% to 10% per press. A press also makes a U-turn, pauses a workout, skips an interval or changes the camera view. Swift Click reads the MyWhoosh screen to do it. On Windows, it moves through the MyWhoosh menus too.</p></div>
       <div><h3>Music and video</h3><p>Volume, mute, play / pause, previous / next track and video seek, with Spotify, Deezer, YouTube, Netflix and more.</p></div>
       <div><h3>Mouse and keyboard</h3><p>Click a saved spot on screen, like a "Skip ad" button, and the pointer goes back where it was. Or replay any keyboard shortcut, such as Ctrl + Shift + S.</p></div>
-      <div><h3>Screenshots and recordings</h3><p>Take a screenshot, record a video, or save the last 30 seconds after a sprint, in MyWhoosh, TPV or Incyclist, all with a press. No other program needed.</p></div>
-      <div><h3>Routines</h3><p>Chain steps behind one press: show YouTube, skip the ad, come back to your riding app.</p></div>
     </div>
   </div>
 </section>
@@ -393,7 +342,6 @@
 <tr><td>Hood button</td><td data-z="left-hood">Junction left</td><td data-z="right-hood">Junction right</td></tr>
 </tbody></table>
         <p class="fine">The layout Swift Click starts with in MyWhoosh: the inner paddles make it harder. Every press is yours to change on the Buttons page.</p>
-        <img class="shot" style="margin-top:20px" src="images/app-di2-buttons.webp" alt="Buttons page for a Shimano Di2: the two levers drawn in the middle, each switch with its action" width="1060" height="800" loading="lazy">
       </div>
     </div>
   </div>
@@ -404,7 +352,7 @@
     <div class="row">
       <div>
         <h2>Four presses on every button</h2>
-        <p>Only <em>Simple</em> is on by default, so every press reacts instantly. Choose <strong>Manage presses</strong> to switch on Double, Long or Hold where you need them. The timings can be adjusted on the Buttons page, under <strong>Timings</strong>.</p>
+        <p>On a Click V2, the starting layout already uses some <em>Double</em>, <em>Long</em> and <em>Hold</em> presses. Choose <strong>Manage presses</strong> to switch them on or off, button by button. Leave Double off where you want an instant reaction. The timings can be adjusted on the Buttons page, under <strong>Timings</strong>.</p>
       </div>
       <div class="timing" role="img" aria-label="Press timings: Simple fires on release of a short press, Double is two presses within 300 milliseconds, Long fires after 650 milliseconds, Hold starts after 1.5 seconds and repeats while held">
         <div class="trow"><b>Simple</b><div class="track"><span class="seg" style="left:0;width:12%"></span></div><span class="tlabel">Short press, fires on release</span></div>
@@ -413,18 +361,6 @@
         <div class="trow"><b>Hold</b><div class="track"><span class="seg" style="left:0;width:100%;background:linear-gradient(90deg,var(--ink) 75%,var(--accent) 75%)"></span><span class="tick" style="left:75%"></span></div><span class="tlabel">Held past 1.5 s, repeats while held</span></div>
         <div class="axis"><div></div><div><span style="left:0">0</span><span style="left:15%">300 ms</span><span style="left:32.5%">650 ms</span><span style="left:75%">1.5 s</span><span style="left:100%">2 s</span></div></div>
       </div>
-    </div>
-    <div class="row flip" id="controllers">
-      <div>
-        <h2>Click V1 or Click V2</h2>
-        <p>On the <strong>Controller</strong> page, connect your Click. The gear button on its card lets you pick <em>Auto-detect</em>, <em>Zwift Click V1</em> or <em>Zwift Click V2 · right side</em>; <strong>Forget this controller</strong>, in the same place, lets you switch pods at any time, and every button keeps its actions.</p>
-        <ul class="ctrl-list">
-          <li><span class="key">V2 right</span>Y, A, B, Z and +</li>
-          <li><span class="key">V1</span>+ and −</li>
-          <li><span class="key no">V2 left</span><span class="muted">Not supported: it needs a daily unlock from Zwift's servers</span></li>
-        </ul>
-      </div>
-      <img class="shot" src="images/app-controller.webp" alt="Swift Click Controller page with everything connected: a Zwift Click V2 and a Shimano Di2, each with its battery level and the last button received, and MyWhoosh in the side rail" width="900" height="760" loading="lazy">
     </div>
     <div class="row">
       <div>
@@ -436,24 +372,6 @@
   </div>
 </section>
 
-<section class="band" id="actions">
-  <div class="in">
-    <div class="row flip">
-      <div>
-        <h2>Riding app actions, as the app allows</h2>
-        <p>When a riding app connects, it announces the buttons it accepts. In the category named after your app, MyWhoosh, TPV or Incyclist, Swift Click lists those and hides the rest. With no app connected, it reuses the list from last time.</p>
-        <ul>
-          <li><strong>MyWhoosh</strong>: gears and move left / right over the network, plus junctions and ERG intensity, which Swift Click handles by reading the MyWhoosh screen</li>
-          <li><strong>TrainingPeaks Virtual</strong>: gears, move left / right and brake, pause and resume, next interval, difficulty + / −, U-turn, camera view, HUD, map, three power-ups and cruise control</li>
-          <li>Moving and braking last as long as you hold the button</li>
-        </ul>
-        <p style="margin-top:16px">Each action is a press and a release: brake strength, a chosen gear or a cruise-control target in watts are not sent.</p>
-      </div>
-      <img class="shot" src="images/app-button-editor.webp" alt="Buttons page, editing the Double press of B: MyWhoosh’s actions behind four tabs, Riding, Directions, ERG and Navigation, open on Directions with the junction turns, Next direction and U-turn" width="1240" height="820" loading="lazy">
-    </div>
-  </div>
-</section>
-
 <section class="band" id="routines">
   <div class="in">
     <div class="row">
@@ -461,21 +379,14 @@
         <h2>Routines in one press</h2>
         <p>Build a routine visually: drag steps into the sequence, pick their target, reorder them, then test it before saving.</p>
         <ul>
-          <li><strong>Open</strong> or <strong>activate</strong> an app or a website tab</li>
+          <li><strong>Open</strong> or <strong>activate</strong> an app or a website tab, in Edge, Chrome and similar browsers, or Safari on a Mac</li>
           <li><strong>Switch</strong> between two windows on each press</li>
           <li><strong>Click</strong> a saved position, after checking it's visible</li>
           <li><strong>Seek</strong> in a video, <strong>wait</strong>, <strong>minimize</strong> or <strong>close</strong> a window</li>
         </ul>
         <p style="margin-top:16px">If you switch windows yourself, the routine stops instead of pulling focus back. MyWhoosh is never minimized or moved.</p>
       </div>
-      <img class="shot" src="images/app-routines.webp" alt="Routines page, visual editor: activate YouTube, click the Skip ad position, then return to the starting window" width="1100" height="720" loading="lazy">
-    </div>
-    <div class="row flip">
-      <div>
-        <h2>Apps and websites</h2>
-        <p>Save MyWhoosh, any application, or a browser tab such as YouTube, Netflix or Deezer. Tabs are matched by address, so a new video title doesn't break them, and the right tab is selected in Edge, Chrome and similar browsers, or Safari on a Mac.</p>
-      </div>
-      <img class="shot" src="images/app-applications.webp" alt="Applications and media page: MyWhoosh and a YouTube tab in Edge" width="1100" height="720" loading="lazy">
+      <img class="shot" src="images/app-routines.webp" alt="Routines page: the saved routines, with the Edit, Duplicate, Test and Delete buttons below" width="1100" height="720" loading="lazy">
     </div>
   </div>
 </section>
@@ -540,21 +451,15 @@
     <div class="faq-list">
       <details><summary>Does a Zwift Click work with MyWhoosh?</summary><p>Not on its own: MyWhoosh doesn't pair with a Zwift Click for shifting. Swift Click makes the link. It reads the Click over Bluetooth on your Windows PC, Mac or Android phone and sends gear changes and steering to MyWhoosh over your network. On a computer, it also chooses junctions and changes the ERG intensity. MyWhoosh keeps its own connection to your smart trainer.</p></details>
       <details><summary>How do I use a Zwift Click with MyWhoosh?</summary><p>Install Swift Click, close the Zwift app and connect the Click under Controller. In MyWhoosh, turn on Direct Connect and Virtual Shifting, then choose Connect under Riding app in Swift Click and accept the OpenBikeControl prompt in MyWhoosh with YES. Put Gear up and Gear down on two buttons and ride. The guide on <a href="guides/zwift-click-mywhoosh/">how to connect a Zwift Click to MyWhoosh</a> covers Windows, Mac and Android.</p></details>
-      <details><summary>Is Swift Click really free?</summary><p>Yes, and it is open source. No account, no subscription and no telemetry. Settings, positions and logs stay on your device. If it makes your rides better, you can <a href="https://ko-fi.com/E0R52AQP7G">buy me a coffee on Ko-fi</a>.</p></details>
-      <details><summary>Which riding apps work?</summary><p>MyWhoosh, Incyclist and TrainingPeaks Virtual (through Wahoo Direct Connect) are supported. Other OpenBikeControl apps should work. Apps that only accept Bluetooth controllers, and Zwift, can't be used. See the <a href="guides/riding-apps-zwift-click-openbikecontrol/">full list</a>.</p></details>
-      <details><summary>How do I use it with TrainingPeaks Virtual?</summary><p>On the Riding app page, choose TrainingPeaks Virtual and connect, then pair Swift Click on the pairing screen in TPV. The <a href="guides/zwift-click-trainingpeaks-virtual/">TrainingPeaks Virtual guide</a> explains it step by step.</p></details>
-      <details><summary>Which controllers are supported?</summary><p>The right-hand Zwift Click V2 (buttons Y, A, B, Z and +) and the Zwift Click V1 (+ and −). Shimano Di2 levers are supported too, alone or beside a Click. Zwift Play and Zwift Ride are not supported. The <a href="compatibility/">compatibility page</a> lists every controller, Di2 groupset, app and computer.</p></details>
-      <details><summary>Does it work with Shimano Di2?</summary><p>Yes. Swift Click reads the lever switches of a 12-speed Bluetooth Di2, or of a wired 11-speed system with its wireless unit. In Buttons mode the derailleur does not shift while Swift Click is connected, so use it on a trainer. The <a href="guides/shimano-di2-remote-mywhoosh-tpv/">Di2 guide</a> has the details.</p></details>
+      <details><summary>Is Swift Click really free?</summary><p>Yes, and it is open source, under the GNU GPL v3: all of its code is <a href="https://github.com/benoitzelsmann/swift-click">on GitHub</a>. No account, no subscription and no telemetry. Settings, positions and logs stay on your device. If it makes your rides better, you can <a href="https://ko-fi.com/E0R52AQP7G">buy me a coffee on Ko-fi</a>.</p></details>
+      <details><summary>Which riding apps work?</summary><p>MyWhoosh, Incyclist and TrainingPeaks Virtual (through Wahoo Direct Connect) are supported. The <a href="guides/zwift-click-trainingpeaks-virtual/">TrainingPeaks Virtual guide</a> explains its pairing. Other OpenBikeControl apps should work. Apps that only accept Bluetooth controllers, and Zwift, can't be used. See the <a href="guides/riding-apps-zwift-click-openbikecontrol/">full list</a>.</p></details>
+      <details><summary>Which controllers are supported?</summary><p>The right-hand Zwift Click V2 (buttons Y, A, B, Z and +) and the Zwift Click V1 (+ and −). Shimano Di2 levers are supported too, alone or beside a Click: see the <a href="guides/shimano-di2-remote-mywhoosh-tpv/">Di2 guide</a>. Zwift Play and Zwift Ride are not supported. The <a href="compatibility/">compatibility page</a> lists every controller, Di2 groupset, app and computer.</p></details>
       <details><summary>Why isn't the left Click V2 supported?</summary><p>The left-hand Click V2 stays locked until the Zwift app has it unlocked by Zwift's servers with your Zwift account, about once a day. That unlock is signed by Zwift and can't be reproduced offline, so Swift Click uses the right-hand side, which is never locked.</p></details>
-      <details><summary>Can I use Swift Click on my phone?</summary><p>Yes, on Android since 5.0. Download the <a href="https://github.com/benoitzelsmann/swift-click/releases/download/v5.0.0/SwiftClick-5.0.0-Android.apk">APK</a> from GitHub on the phone and open it. The phone connects to the Click or the Di2 and sends gears and more to MyWhoosh on the phone itself, or to MyWhoosh, TPV or Incyclist on a computer, tablet or TV on the same Wi-Fi. TPV and Incyclist driven from the phone have not been tried on a ride yet. The <a href="guides/zwift-click-mywhoosh-android/">Android guide</a> explains it step by step.</p></details>
-      <details><summary>Does it work on Mac, iPad, Android or Apple TV?</summary><p>Swift Click runs on Windows, on Macs with Apple Silicon (M1 and later, macOS 13 or newer) and, since 5.0, on Android phones and tablets (Android 12 or newer). It doesn't run on Intel Macs, iPhone, iPad or Apple TV, but your riding app can: with Swift Click on a computer or an Android phone on the same network, MyWhoosh can run on an <a href="guides/zwift-click-mywhoosh-apple-tv/">Apple TV or an iPad</a>.</p></details>
-      <details><summary>I use Swift Click 4.3, 4.1, 4.0 or 3.5. How do I upgrade?</summary><p>Close Swift Click, then run the <a href="https://github.com/benoitzelsmann/swift-click/releases/download/v5.0.0/SwiftClick-5.0.0-Setup.exe">5.0.0 installer</a> over your current version. On a Mac, replace the app in Applications with the <a href="https://github.com/benoitzelsmann/swift-click/releases/download/v5.0.0/SwiftClick-5.0.0-macOS-arm64.dmg">5.0.0 disk image</a>. Everything you set up is kept. Coming from 3.5, your old settings are also saved as <code>controller.pre-v6.json</code> in case you want to go back. To return to 3.5, see the <a href="https://github.com/benoitzelsmann/swift-click/blob/main/docs/INSTALLATION.md">installation guide</a>.</p></details>
+      <details><summary>Does it work on Mac, iPad, Android or Apple TV?</summary><p>Swift Click runs on Windows, on Macs with Apple Silicon (M1 and later, macOS 13 or newer) and, since 5.0, on Android phones and tablets (Android 12 or newer): the <a href="guides/zwift-click-mywhoosh-android/">Android guide</a> explains how to install the APK. It doesn't run on Intel Macs, iPhone, iPad or Apple TV, but your riding app can: with Swift Click on a computer or an Android phone on the same network, MyWhoosh can run on an <a href="guides/zwift-click-mywhoosh-apple-tv/">Apple TV or an iPad</a>.</p></details>
       <details><summary>My riding app won't connect.</summary><p>Make sure both are on the same network, and that the Riding app page shows the service your app uses. For MyWhoosh, choose Connect, then click the OpenBikeControl icon in MyWhoosh and accept with YES. For TrainingPeaks Virtual, pair Swift Click on TPV's pairing screen. For Incyclist, turn on Swift Click under Controller on Incyclist's pairing screen. If Windows asks, allow Swift Click on private networks. Still nothing? Restart the app and connect again.</p></details>
       <details><summary>Some MyWhoosh, TPV or Incyclist actions are missing.</summary><p>A riding app announces the buttons it accepts, and Swift Click shows only those. Junctions and ERG intensity read the MyWhoosh screen, so they only appear when MyWhoosh is the chosen riding app.</p></details>
-      <details><summary>I can only set one action per button.</summary><p>Only Simple is on by default. Go to Buttons → Manage presses, tick Double, Long or Hold, choose Done, then assign actions to the new slots.</p></details>
+      <details><summary>I can only set one action per button.</summary><p>Go to Buttons → Manage presses, tick Double, Long or Hold, choose Done, then assign actions to the new slots. On a Click V2, the starting layout already uses some of them.</p></details>
       <details><summary>The junction buttons don't do anything.</summary><p>MyWhoosh must be visible on screen when the direction tiles appear. If the direction you asked for isn't offered, nothing is clicked, on purpose.</p></details>
-      <details><summary>Can I record my ride?</summary><p>Yes, since 4.1. On the Buttons page, give a press one of the Capture actions: Screenshot, Start / stop recording or Save last 30 seconds. Videos are MP4 files without sound, saved in the folder you choose; nothing is uploaded. The <a href="guides/record-mywhoosh-rides-zwift-click/">recording guide</a> explains it step by step.</p></details>
-      <details><summary>Is it open source?</summary><p>Yes. Swift Click is free and open-source software under the GNU GPL v3. All of its code, including the Bluetooth engine, is <a href="https://github.com/benoitzelsmann/swift-click">on GitHub</a>.</p></details>
     </div>
     <form class="ask" id="ask" action="https://api.web3forms.com/submit" method="post" data-sending="Sending…" data-ok="Thanks! Your question is on its way. If you left your email, the answer will come there." data-fail="It didn't go through. Try again in a moment, or ask in the Facebook community.">
       <h3>Didn't find your answer?</h3>
